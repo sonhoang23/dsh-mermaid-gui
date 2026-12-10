@@ -8,7 +8,7 @@ Implemented = code committed; partial = incomplete; accepted = applicable tests 
 | MG-001 | Partial | Initial upstream and DSH audit; per-kind audit remains |
 | MG-002 | Implemented | Core import, provenance, master plan, design contract |
 | MG-003 | Partial | CI passed at 53932cb, 856a2ef and f45f6de; user reports local running. Lockfile not committed. New integration CI pending. |
-| MG-101 | Implemented | Native registration; user reports local running but specific DSH host acceptance not recorded |
+| MG-101 | Partial | Native client now injects both `slots` and `sidebarRightTabs`, matching the working Mindmap integration. `pnpm check` passes (44 tests); live server publishes bundle revision `a6d97e620a39` with HTTP 200. Browser tab acceptance pending. |
 | MG-102 | Partial | Four views, import/export; new/import reset history and warn before replacing edited drafts |
 | MG-103 | Partial | Responsive inspector, toolbar and keyboard controls; mobile acceptance pending |
 | MG-201 | Partial | 13 shapes, add/duplicate/delete/connect, fit and layout |
@@ -23,7 +23,7 @@ Implemented = code committed; partial = incomplete; accepted = applicable tests 
 
 Baseline CI: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48450191082 (success). User confirms prior version runs locally; exact environment/DSH host scope unspecified. Local dependency installation unavailable in assistant environment. Session 002 final CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48453023683. Session 003 CI results must be checked independently. No stable release. No lockfile.
 
-Next: verify current CI, install into actual DSH profile, run docs/DSH_INTEGRATION.md acceptance including external-change conflict; then MG-203 subgraph and MG-401–404 adapters. Verify host write guard in actual Better Sidebar. Native renderer and file viewer may require host runtime fixes.
+Next: hard-refresh the active DSH page and confirm Mermaid Studio appears in the guide; inspect live client activation and registry state if absent. Run docs/DSH_INTEGRATION.md acceptance including external-change conflict. Then MG-203 subgraph and MG-401–404 adapters. Verify host write guard in actual Better Sidebar. Native renderer and file viewer may require host runtime fixes.
 
 Follow-up: guarded stale async mutations/import, reset dirty tracking against opened document, pruned deleted-node position memory, reserved unsafe object-key IDs, fixed shape palette labels with punctuation.
 

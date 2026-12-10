@@ -55,10 +55,9 @@ function registerSidebar(service:BetterSidebarService):()=>void{
 }
 export function apply(ctx: Context): void {
   ctx.effect(() => {
-    const seat = ctx.inject(['sidebarRightTabs'], injected => {
-      const tabs = (injected as unknown as { get(name: string): unknown }).get('sidebarRightTabs') as Tabs | undefined
+    const seat = ctx.inject(['slots', 'sidebarRightTabs'], injected => {
+      const { slots, sidebarRightTabs: tabs } = injected as unknown as { slots: Slots; sidebarRightTabs?: Tabs }
       if (!tabs) return
-      const slots = (ctx as unknown as { slots: Slots }).slots
       const disposeTab = tabs.register({
         id: KEY, kind: ID, keepMounted: true, priority: 'extension',
         title: () => 'Mermaid Studio',
@@ -75,7 +74,7 @@ export function apply(ctx: Context): void {
   }, 'dsh-mermaid-gui: native studio')
   ctx.effect(()=>{
     const seat=ctx.inject(['betterSidebar'],injected=>{
-      const service=(injected as unknown as {get(name:string):unknown}).get('betterSidebar') as BetterSidebarService|undefined
+      const service=(injected as unknown as {betterSidebar?:BetterSidebarService}).betterSidebar
       return service?registerSidebar(service):undefined
     })
     return ()=>{void seat.dispose()}
