@@ -1,7 +1,5 @@
-import {useState} from 'react'
-import {GANTT_STATUS,ganttReferenced,planningId} from '../core/safe-planning'
+import {GANTT_STATUS,ganttReferenced} from '../core/safe-planning'
 import type {GanttIR,GanttTask,KanbanIR,PlanningIR} from '../core/safe-planning'
-import {safeLabel} from '../core/safe-flowchart'
 const val=(f:FormData,k:string)=>String(f.get(k)??'').trim()
 function reorder<T>(items:T[],index:number,delta:number){const [item]=items.splice(index,1);items.splice(index+delta,0,item)}
 function TaskForm({task,busy,apply,remove}:{task?:GanttTask;busy:boolean;apply:(task:GanttTask)=>void;remove?:()=>void}){

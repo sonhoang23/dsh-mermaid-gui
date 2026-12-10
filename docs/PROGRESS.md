@@ -171,3 +171,8 @@ Parent: 842a994d0669ec6e4a88337c857eefdded7a9a4f. Checkpoint: commit containing 
 - SD-05 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468403114. ED-01 code checks passed at start of this slice; browser CI pending.
 - Added strict Gantt and Kanban models/templates and structured editors. Gantt: explicit ISO date format, sections, ordered tasks, unique IDs, dates/durations/status and earlier-task dependencies; guarded deletion and atomic dependency rename. Kanban: explicit columns/cards, ordered moves across columns and edit/remove controls. Both preserve source via bounded semantic round-trip and local validation.
 - Added unit corpus and Chromium mutation smoke; new CI pending. Complex date directives, implicit tasks, multi-task dependencies, Kanban card metadata, arbitrary directives and advanced nesting remain source-only, not silently discarded. No timeline or card drag yet. Next ED-03 architecture/block and ED-04 charts.
+
+### Session 008 — ED-02 type narrowing and Kanban identity correction
+Parent: fe488d54147f94477f8c307fbc2381ddd043ec40. Checkpoint: commit containing this entry.
+- ED-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468583144. ED-02 run 48468909511 failed typecheck due to combined kind discriminator; split the Gantt/Kanban result cases to ensure correct UI narrowing. Use a separate Kanban ID policy so a column named Done is not rejected as a Gantt status token. New CI pending.
+- Next verify ED-02 and continue ED-03/04; live DSH acceptance deferred by user.

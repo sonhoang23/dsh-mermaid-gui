@@ -9,7 +9,7 @@ import type {StateIR} from './safe-state'
 import {readMindmap,writeMindmap} from './safe-mindmap'
 import type {MindmapIR} from './safe-mindmap'
 import {readGantt,writeGantt,readKanban,writeKanban} from './safe-planning'
-import type {PlanningIR} from './safe-planning'
+import type {PlanningIR,GanttIR,KanbanIR} from './safe-planning'
 
 export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
@@ -45,7 +45,8 @@ export type DiagramResult=
   |{ok:true;kind:'class'|'er';label:string;ir:RecordIR}
   |{ok:true;kind:'state';label:string;ir:StateIR}
   |{ok:true;kind:'mindmap';label:string;ir:MindmapIR}
-  |{ok:true;kind:'gantt'|'kanban';label:string;ir:PlanningIR}
+  |{ok:true;kind:'gantt';label:string;ir:GanttIR}
+  |{ok:true;kind:'kanban';label:string;ir:KanbanIR}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)

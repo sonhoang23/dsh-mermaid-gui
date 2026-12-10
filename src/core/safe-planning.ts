@@ -61,6 +61,7 @@ export function writeGantt(ir:GanttIR):string{
   return source
 }
 export function ganttReferenced(ir:GanttIR,id:string):boolean{return ir.sections.some(s=>s.tasks.some(t=>t.start==='after '+id))}
+const kanbanId=(s:string)=>safeId(s)&&s.toLowerCase()!=='kanban'
 const kanbanToken=/^([A-Za-z][A-Za-z0-9_]*)\[([^\[\]]+)\]$/
 export function readKanban(source:string):PlanningResult<KanbanIR>{
   if(source.length>100000)return fail(1,'Diagram exceeds 100 KB.')
@@ -71,7 +72,7 @@ export function readKanban(source:string):PlanningResult<KanbanIR>{
   for(let i=first+1;i<lines.length;i++){
     const raw=lines[i],s=raw.trim();if(!s)continue
     const indent=raw.length-raw.trimStart().length,m=kanbanToken.exec(s)
-    if(raw.includes('\t')||!m||!planningId(m[1])||!simpleLabel(m[2])||ids.has(m[1])||ids.size>=500)return fail(i+1,'Only unique explicit column/card IDs and plain bracket labels are supported.')
+    if(raw.includes('\t')||!m||!kanbanId(m[1])||!simpleLabel(m[2])||ids.has(m[1])||ids.size>=500)return fail(i+1,'Only unique explicit column/card IDs and plain bracket labels are supported.')
     ids.add(m[1])
     if(columnIndent===undefined)columnIndent=indent
     if(indent===columnIndent){
