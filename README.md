@@ -37,3 +37,6 @@ Run `pnpm check` then `pnpm pack:verify`. CI uploads a verified tarball and SHA-
 - [Upstream audit](docs/UPSTREAM.md)
 
 Reference: [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui). Selected core files are reused under MIT; see LICENSE and docs/UPSTREAM.md.
+
+### Workspace navigation (experimental)
+With Better Sidebar 0.32.1, use More → Open from Workspace / Save to Workspace (Save As for a bound file), or the Workspace Mermaid Studio tab. Markdown files offer Edit Mermaid blocks in Files; choose one supported fence and Save. New files use exclusive create then guarded write, never overwrite existing files by Save As. See integration guide for limits and recovery.

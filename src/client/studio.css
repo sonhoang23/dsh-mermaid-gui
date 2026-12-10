@@ -250,3 +250,5 @@
 .dsh-mermaid-studio .mg-preview-scroll.mg-preview-zoomed{display:block}
 .dsh-mermaid-studio .mg-preview-scroll.mg-preview-zoomed img{display:block;height:auto;object-fit:contain}
 .dsh-mermaid-studio[data-compact=true] .mg-preview-controls button{min-height:44px;min-width:44px}
+
+.dsh-mermaid-studio .mg-workspace-picker{display:flex;flex-direction:column;gap:6px;max-height:65%;overflow:auto}.dsh-mermaid-studio .mg-workspace-picker label{display:flex;flex-direction:column;gap:4px}.dsh-mermaid-studio .mg-workspace-picker input{font-size:16px;min-height:36px}.dsh-mermaid-studio .mg-workspace-entries{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}.dsh-mermaid-studio .mg-workspace-entries button{text-align:left;min-height:40px;overflow-wrap:anywhere}.dsh-mermaid-studio .mg-workspace-path{overflow-wrap:anywhere}.dsh-mermaid-studio .mg-workspace-picker button{min-height:36px}
