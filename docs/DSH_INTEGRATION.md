@@ -42,3 +42,6 @@ Automated browser tests use a mock route service and are not a substitute for th
     dsh web --dump-config | Select-String 'dsh-mermaid-gui'
 
 If plugin unavailable: check active profile and build output; do not bypass engine version checks. If client fails to load: copy exact browser console error and DSH host log (redact credentials). ReactDOM module resolution requires actual DSH runtime verification.
+
+## Future Markdown fence workflow (not integrated)
+The pure DW-02 index/replacement helper can prepare a proposed Markdown document after exact snapshot and mtime checks. No .md/.markdown path access, Markdown viewer hook or workspace write permission has been added. Verify host APIs, atomic revision enforcement and parser/container semantics before integrating; live acceptance remains outstanding.

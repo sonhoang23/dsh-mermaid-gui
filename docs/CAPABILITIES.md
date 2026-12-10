@@ -22,6 +22,6 @@ Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descript
 | Timeline | Ordered sections, periods and events, continuations | HTML, mixed grouped/ungrouped, advanced directives |
 | Git graph, requirement, C4, packet, treemap, Wardley, Venn, Ishikawa, event modeling, railroad, swimlane | Source/Preview only | Strict structured adapters and renderer-specific fixture audit pending |
 
-Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline new regression pending at the commit introducing them. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
+Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline full CI passed in run 48505421427. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
 
 Release gate: ED-05 and SD-06 remain partial. All shipped visual adapters need per-kind fixtures, successful CI, and real-host smoke. Review source-only families against the pinned renderer before widening the capability map.
