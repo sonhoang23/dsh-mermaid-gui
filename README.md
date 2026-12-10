@@ -43,3 +43,6 @@ With Better Sidebar 0.32.1, use More → Open from Workspace / Save to Workspace
 
 ### Quick editing (Interaction & Productivity)
 Use + for a default node, +… for a named node, select a node for Edit / Next / Connect / More / Delete. Select a connection for Insert / Style / Delete; More includes Reverse and Reconnect. If a thin edge is hard to tap, choose a node → More actions → Connections. On desktop N adds, C starts connection, F fits, Enter edits and Ctrl/Cmd+Enter adds next; Shift variant adds previous. Tab remains focus navigation. Ctrl/Cmd+K opens searchable commands. More contains grouped export, workspace actions and templates. Named mindmap ideas, repeated form entry and Jump to add are available in structured editors. See acceptance notes for real device verification.
+
+### Save node positions in workspace flowcharts
+Drag nodes in an opened .mmd/.mermaid flowchart, then Save or Ctrl/Cmd+S. Positions are persisted in an inert versioned Mermaid comment in the same file, and restored when opened again in Studio. Mermaid's official Preview and external renderers still choose their own layout. No sidecar or automatic workspace writes; Markdown and standalone layouts retain manual JSON export/import.

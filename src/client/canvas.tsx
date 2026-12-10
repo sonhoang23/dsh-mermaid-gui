@@ -58,7 +58,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -541,6 +541,6 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       </aside></>}
     </div>
     {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
-    <small className="mg-muted mg-canvas-hint">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Layout is separate from source; export/import JSON to persist manually. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
+    <small className="mg-muted mg-canvas-hint">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · {persistLayout?'Save stores node positions in the Mermaid file.':'Layout is separate from source; export/import JSON to persist manually.'} Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }
