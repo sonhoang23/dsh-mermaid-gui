@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import type {BetterSidebarService} from 'dsh-better-sidebar'
 import {workspaceRoot,workspaceEntries,saveWorkspaceCopy} from './workspace-fs'
 import type {Scope,WorkspaceEntry} from './workspace-fs'
-import {diagramFilename} from '../core/workspace-navigation'
+import {diagramFilename,pathKey} from '../core/workspace-navigation'
 export interface WorkspaceContext {service:BetterSidebarService;scope:Scope;open:(path:string)=>void}
 export function WorkspacePicker({context,mode,source,filename,busy,onClose}:{context:WorkspaceContext;mode:'open'|'save';source:string;filename:string;busy:boolean;onClose:()=>void}){
   const {service,scope}=context
@@ -30,8 +30,8 @@ export function WorkspacePicker({context,mode,source,filename,busy,onClose}:{con
     try{diagramFilename(name)}catch(err){setError(String(err instanceof Error?err.message:err));return}
     if(!window.confirm('Create a new file in '+folder+' named '+name+'? Existing files will not be overwritten.'))return
     pending.current=true;setSaving(true);setError('')
-    try{const path=await saveWorkspaceCopy(service,scope,folder,name,captured);if(alive.current)setCreated(path)}
-    catch(err){if(alive.current){setError(String(err instanceof Error?err.message:err));setRetry(n=>n+1)}}
+    try{const root=await workspaceRoot(service,scope);if(pathKey(root)!==pathKey(folders[0]))throw Error('Workspace root changed. Close and reopen the picker.');for(let i=1;i<folders.length;i++){const listing=await workspaceEntries(service,scope,folders[i-1]);if(!listing.entries.some(e=>e.isDir&&pathKey(e.path)===pathKey(folders[i])))throw Error('Selected folder changed. Close and reopen the picker.')}const path=await saveWorkspaceCopy(service,scope,folder,name,captured);if(alive.current)setCreated(path)}
+    catch(err){if(alive.current){setError(String(err instanceof Error?err.message:err))}}
     finally{pending.current=false;if(alive.current)setSaving(false)}
   }
   return <section className="mg-candidate mg-workspace-picker" aria-label={mode==='open'?'Open from Workspace':'Save to Workspace'}>

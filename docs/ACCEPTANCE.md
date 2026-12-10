@@ -53,3 +53,6 @@ After check/build run pnpm pack:verify. The experimental-package artifact in CI 
 
 ### Mobile feedback regression (Session 012)
 User reports general functionality OK on live DSH but screenshot shows too little canvas. Retest current commit in the same mobile pane: default canvas uses most vertical space, menu actions accessible, open/close palette and inspector without shrinking canvas, pinch/drag/connect, keyboard input without clipping, Split Diagram/Code switching, theme and portrait/landscape. Confirm desktop pane remains usable. Chromium geometry thresholds are not actual iOS acceptance.
+
+### Session 013 workspace workflow checks
+On actual Better Sidebar 0.32.1: open from native More or Workspace Mermaid Studio, navigate existing folders, Save to Workspace with a new filename and open copy. Verify existing name refusal, original draft preserved and no write outside chosen destination. From a Markdown file action select a fence, save and inspect all surrounding text and other fences; edit document externally and ensure Save refuses. Test re-selection and mobile picker. Mock CI does not establish actual host atomicity.

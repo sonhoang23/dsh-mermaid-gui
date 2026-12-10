@@ -26,6 +26,10 @@ export async function createDiagramCopy(ops:CreateCopyOps,name:string,source:str
   try{
     const baseline=await access.read()
     if(baseline.content!==''||!validMtime(baseline.mtimeMs))throw Error('New file is no longer empty or has no reliable revision.')
-    return source===''?baseline:await saveWorkspace(access,baseline,source)
+    if(source==='')return baseline
+    const saved=await saveWorkspace(access,baseline,source)
+    const actual=await access.read()
+    if(actual.mtimeMs!==saved.mtimeMs||actual.content.replace(/\r\n/g,'\n')!==source.replace(/\r\n/g,'\n'))throw Error('Saved copy could not be verified.')
+    return actual
   }catch(err){throw new CopyIncomplete(name,err)}
 }

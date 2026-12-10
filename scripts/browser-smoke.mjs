@@ -480,6 +480,84 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  const navContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  const navPage=await navContext.newPage()
+  navPage.on('pageerror',error=>errors.push('workspace navigation: '+error.message))
+  const tick=String.fromCharCode(96).repeat(3),notes='Intro\n'+tick+'mermaid\nflowchart TD\n A[First]\n'+tick+'\nBetween\n'+tick+'mermaid\nflowchart LR\n B[Second]\n'+tick+'\nTail\n'
+  const files=new Map([['/test/notes.md',{content:notes,mtimeMs:1}],['/test/existing.mmd',{content:'flowchart TD\n A[Existing]\n',mtimeMs:1}]])
+  let createCount=0,writeCount=0
+  await navPage.route('**/mock/sidebar/**',async route=>{
+    const req=route.request(),u=new URL(req.url()),body=u.pathname.endsWith('/write')?Object.fromEntries(u.searchParams):req.postDataJSON()
+    const respond=(status,value)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
+    const ok=value=>respond(200,{ok:true,value})
+    const fail=(status,message)=>respond(status,{ok:false,error:{message}})
+    assert.equal(body.sessionId,'fixture-session');assert.equal(body.cwd,'/test')
+    if(u.pathname.endsWith('/session.cwd'))return ok({sessionId:'fixture-session',cwd:'/test'})
+    if(u.pathname.endsWith('/fs.tree')){
+      const parent=body.path
+      if(!['/test','/test/diagrams'].includes(parent))return fail(403,'outside root')
+      const rows=[...files.keys()].filter(p=>p.slice(0,p.lastIndexOf('/'))===parent).map(p=>({path:p,name:p.split('/').pop(),isDir:false,hidden:false,isSymlink:false,broken:false}))
+      if(parent==='/test')rows.push({path:'/test/diagrams',name:'diagrams',isDir:true,hidden:false,isSymlink:false,broken:false},{path:'/test/link',name:'link',isDir:true,hidden:false,isSymlink:true,broken:false})
+      return ok({path:parent,entries:rows,truncated:false})
+    }
+    if(u.pathname.endsWith('/fs.createFile')){
+      createCount++;const path=body.path+'/'+body.name
+      if(files.has(path))return fail(409,'already exists')
+      files.set(path,{content:'',mtimeMs:1});return ok({path})
+    }
+    const file=files.get(body.path)
+    if(!file)return fail(404,'not found')
+    if(u.pathname.endsWith('/fs.read'))return ok({kind:'text',...file,size:Buffer.byteLength(file.content)})
+    if(u.pathname.endsWith('/write')){
+      if(Number(body.expectedMtimeMs)!==file.mtimeMs)return fail(409,'revision mismatch')
+      writeCount++;files.set(body.path,{content:req.postData(),mtimeMs:file.mtimeMs+1});return ok({mtimeMs:file.mtimeMs+1})
+    }
+    return fail(404,'unknown route')
+  })
+  try{
+    await navPage.goto(url+'/workspace?navigation=1')
+    await visible(navPage.getByRole('button',{name:'Studio actions'}))
+    await navPage.getByRole('button',{name:'Source',exact:true}).click()
+    const area=navPage.getByRole('textbox',{name:'Mermaid source',exact:true})
+    const draft='flowchart TD\n A[New copy]\n'
+    await area.fill(draft)
+    await action(navPage,'Save to Workspace')
+    const savePicker=navPage.getByRole('region',{name:'Save to Workspace',exact:true})
+    await visible(savePicker.getByRole('button',{name:'Folder · diagrams',exact:true}))
+    assert.equal(await savePicker.getByRole('button',{name:'Folder · link',exact:true}).count(),0)
+    await savePicker.getByRole('button',{name:'Folder · diagrams',exact:true}).click()
+    await enabled(savePicker.getByRole('button',{name:'Create and save copy',exact:true}))
+    await savePicker.getByRole('textbox',{name:'New filename'}).fill('copy.mmd')
+    navPage.once('dialog',dialog=>dialog.accept())
+    await savePicker.getByRole('button',{name:'Create and save copy',exact:true}).click()
+    await visible(savePicker.getByText('Saved new file: /test/diagrams/copy.mmd',{exact:false}))
+    assert.equal(files.get('/test/diagrams/copy.mmd').content,draft);assert.equal(await area.inputValue(),draft)
+    await savePicker.getByRole('button',{name:'Close workspace picker',exact:true}).click()
+    await action(navPage,'Save to Workspace')
+    await visible(savePicker.getByRole('button',{name:'Folder · diagrams',exact:true}))
+    await savePicker.getByRole('textbox',{name:'New filename'}).fill('existing.mmd')
+    navPage.once('dialog',dialog=>dialog.accept())
+    await savePicker.getByRole('button',{name:'Create and save copy',exact:true}).click()
+    await visible(savePicker.getByRole('alert').filter({hasText:'already exists'}))
+    assert.equal(writeCount,1);assert.equal(createCount,2)
+    await savePicker.getByRole('button',{name:'Close workspace picker',exact:true}).click()
+    await action(navPage,'Open from Workspace')
+    const openPicker=navPage.getByRole('region',{name:'Open from Workspace',exact:true})
+    await openPicker.getByRole('button',{name:'File · notes.md',exact:true}).click()
+    await navPage.getByRole('button',{name:/Edit Mermaid block at line 2/}).click()
+    await navPage.getByRole('button',{name:'Source',exact:true}).click()
+    await area.fill('flowchart TD\n A[Edited first]\n')
+    await navPage.getByRole('button',{name:'Save',exact:true}).click()
+    await visible(navPage.getByText('Saved to workspace.',{exact:true}))
+    assert.equal(files.get('/test/notes.md').content,notes.replace('A[First]','A[Edited first]'))
+    await area.fill('flowchart TD\n A[Unsaved]\n')
+    const current=files.get('/test/notes.md');files.set('/test/notes.md',{content:current.content.replace('Tail','External tail'),mtimeMs:current.mtimeMs+1})
+    await navPage.getByRole('button',{name:'Save',exact:true}).click()
+    await visible(navPage.getByText('File changed on disk.',{exact:false}))
+    assert.equal(writeCount,2);assert.match(files.get('/test/notes.md').content,/External tail/)
+    await navPage.screenshot({path:join(output,'workspace-markdown-mobile.png')})
+    console.log('PASS workspace navigation: scoped folder list, symlink exclusion, exclusive copy, existing file refusal, selected Markdown fence and external conflict')
+  }finally{await navContext.close()}
   await (await import('node:fs/promises')).writeFile(join(output,'render-profile.json'),JSON.stringify({version:1,measurements:profile},null,2))
   assert.deepEqual(errors,[],'Unexpected uncaught browser errors')
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await rm(fixtureDir,{recursive:true,force:true})}

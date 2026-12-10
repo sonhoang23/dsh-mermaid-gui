@@ -1,6 +1,17 @@
-import { createRoot } from 'react-dom/client'
-import type { BetterSidebarService } from 'dsh-better-sidebar'
-import { WorkspaceStudio } from '../../src/client/workspace-studio'
+import {createRoot} from 'react-dom/client'
+import {useState} from 'react'
+import type {BetterSidebarService} from 'dsh-better-sidebar'
+import {WorkspaceStudio} from '../../src/client/workspace-studio'
+import {MarkdownWorkspace} from '../../src/client/markdown-workspace'
+import {Studio} from '../../src/client/studio'
+import type {WorkspaceContext} from '../../src/client/workspace-picker'
 const root=document.getElementById('root')
 const service={hostRouteUrl:(route:string)=>'/mock/'+route} as BetterSidebarService
-if(root)createRoot(root).render(<WorkspaceStudio path="/test/diagram.mmd" scope={{sessionId:'fixture-session',cwd:'/test'}} service={service}/>)
+const scope={sessionId:'fixture-session',cwd:'/test'}
+function Fixture(){
+  const [opened,setOpened]=useState(''),context:WorkspaceContext={service,scope,open:path=>setOpened(path)}
+  const nav=new URLSearchParams(location.search).has('navigation')
+  if(!nav)return <WorkspaceStudio path="/test/diagram.mmd" scope={scope} service={service}/>
+  return <div style={{height:'100%',display:'flex',flexDirection:'column'}}><div role="status" data-testid="opened-path">{opened}</div><div style={{flex:1,minHeight:0}}>{opened.endsWith('.md')?<MarkdownWorkspace key={opened} path={opened} scope={scope} service={service} context={context}/>:opened?<WorkspaceStudio key={opened} path={opened} scope={scope} service={service} context={context}/>:<Studio workspaceContext={context}/>}</div></div>
+}
+if(root)createRoot(root).render(<Fixture/>)
