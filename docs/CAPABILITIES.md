@@ -1,0 +1,27 @@
+# Diagram capability matrix
+Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descriptive, not proof of renderer support for a particular statement. Visual editing is available only for the strict grammar of the corresponding adapter. Opening, previewing and switching views do not rewrite source. Unknown syntax stays editable in Source / Preview, subject to the local renderer security gate.
+
+| Family | Visual subset | Protected / deferred examples |
+|---|---|---|
+| Flowchart | 13 shapes, links, explicit nested groups, safe hex styles/classes, plain comments, layout memory | Implicit membership, advanced shapes/styles, directives |
+| Sequence | Explicit participants, messages, bounded fragments | Implicit participants, notes, activation, advanced arrows |
+| Class | Explicit classes, fields/methods, relationships | Generics, namespaces, complex members |
+| ER | Explicit entities, attributes/keys, cardinalities | Implicit entities, subgraphs, advanced syntax |
+| State | Explicit states, aliases, local transitions and composites | Cross-scope, notes, choice/fork/join |
+| Mindmap | Bounded single-root tree, five shapes | Icons, styles, duplicate identities |
+| Gantt | ISO dates, explicit sections/tasks, earlier-task dependency | Complex date directives, implicit tasks |
+| Kanban | Explicit columns and cards | Metadata, complex nesting |
+| Architecture | Explicit groups, services, junctions, built-in icons, links | Custom icon packs, group-edge syntax |
+| Block | Columns, labeled blocks, spans, spaces, links | Composite blocks, advanced shapes/styles |
+| Pie | Title, showData, positive slices | Custom config |
+| XY | Categorical axis, numeric y-range, bar/line | Labeled points, other axis forms |
+| Radar | Plain axes, named curves, min/max | Aliases, key-value curves, additional options |
+| Sankey | Positive acyclic unquoted flows | Quoted CSV, cycles |
+| Quadrant | Axis/quadrant labels, normalized points | Styles and advanced directives |
+| Journey | Sections, tasks, scores, actors | Implicit sections, directives |
+| Timeline | Ordered sections, periods and events, continuations | HTML, mixed grouped/ungrouped, advanced directives |
+| Git graph, requirement, C4, packet, treemap, Wardley, Venn, Ishikawa, event modeling, railroad, swimlane | Source/Preview only | Strict structured adapters and renderer-specific fixture audit pending |
+
+Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline new regression pending at the commit introducing them. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
+
+Release gate: ED-05 and SD-06 remain partial. All shipped visual adapters need per-kind fixtures, successful CI, and real-host smoke. Review source-only families against the pinned renderer before widening the capability map.

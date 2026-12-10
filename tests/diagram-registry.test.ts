@@ -19,6 +19,12 @@ describe('diagram kind registry',()=>{
     expect(readDiagram(writeDiagram(result.kind,result.ir))).toMatchObject({ok:true,kind:'flowchart'})
     expect(()=>writeDiagram('sequence',result.ir)).toThrow()
   })
+  it('recognizes remaining Mermaid families without enabling unimplemented mutations',()=>{
+    for(const [source,kind] of [['gitGraph','gitgraph'],['requirementDiagram','requirement'],['C4Context','c4'],['packet-beta','packet'],['treemap-beta','treemap'],['wardley-beta','wardley'],['venn-beta','venn'],['ishikawa-beta','ishikawa'],['eventmodeling','eventmodeling'],['railroad-ebnf-beta','railroad'],['swimlane-beta','swimlane']]){
+      expect(detectDiagram(source)?.kind).toBe(kind)
+      expect(readDiagram(source)).toMatchObject({ok:false,kind})
+    }
+  })
   it('has unique descriptors and templates with matching capability',()=>{
     expect(new Set(DIAGRAMS.map(d=>d.kind)).size).toBe(DIAGRAMS.length)
     const templates=DIAGRAMS.flatMap(d=>d.template?[d.template.id]:[])

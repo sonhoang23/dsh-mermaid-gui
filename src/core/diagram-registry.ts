@@ -17,7 +17,10 @@ import type {LayoutIR,ArchitectureIR,BlockIR} from './safe-layout-diagram'
 import {readChart,writeChart} from './safe-chart'
 import type {ChartIR} from './safe-chart'
 
-export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'unknown'
+import {readStory,writeStory} from './safe-story'
+import type {StoryIR} from './safe-story'
+
+export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'journey'|'timeline'|'gitgraph'|'requirement'|'c4'|'packet'|'treemap'|'wardley'|'venn'|'ishikawa'|'eventmodeling'|'railroad'|'swimlane'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
 export interface DiagramDescriptor {
   kind:Exclude<DiagramKind,'unknown'>;label:string;header:RegExp;visual:boolean;template?:DiagramTemplate
@@ -37,7 +40,20 @@ export const DIAGRAMS:readonly DiagramDescriptor[]=[
   {kind:'xy',label:'XY chart',header:/^xychart(?:-beta)?(?:\s|$)/,visual:true,template:{id:'xy-basic',label:'Revenue chart',source:"xychart-beta\n  title \"Revenue\"\n  x-axis [Q1, Q2, Q3]\n  y-axis \"Sales\" 0 --> 100\n  bar [30, 50, 70]\n"}},
   {kind:'radar',label:'Radar',header:/^radar-beta(?:\s|$)/,visual:true,template:{id:'radar-basic',label:'Team score',source:"radar-beta\n  axis Speed, Cost, Quality\n  curve TeamA{3, 4, 5}\n  max 5\n"}},
   {kind:'sankey',label:'Sankey',header:/^sankey(?:-beta)?(?:\s|$)/,visual:true,template:{id:'sankey-basic',label:'Resource flow',source:"sankey-beta\n\nInput,Process,10\nProcess,Output,8\n"}},
-  {kind:'quadrant',label:'Quadrant',header:/^quadrantChart(?:\s|$)/,visual:true,template:{id:'quadrant-basic',label:'Priority matrix',source:"quadrantChart\n  title Priorities\n  x-axis Low effort --> High effort\n  y-axis Low impact --> High impact\n  quadrant-1 Strategic\n  TaskA: [0.2, 0.8]\n"}}
+  {kind:'quadrant',label:'Quadrant',header:/^quadrantChart(?:\s|$)/,visual:true,template:{id:'quadrant-basic',label:'Priority matrix',source:"quadrantChart\n  title Priorities\n  x-axis Low effort --> High effort\n  y-axis Low impact --> High impact\n  quadrant-1 Strategic\n  TaskA: [0.2, 0.8]\n"}},
+  {kind:'journey',label:'Journey',header:/^journey(?:\s|$)/,visual:true,template:{id:'journey-basic',label:'User onboarding',source:"journey\n  title Onboarding\n  section Start\n    Register : 4 : User\n    Confirm : 3 : User, Team\n"}},
+  {kind:'timeline',label:'Timeline',header:/^timeline(?:\s|$)/,visual:true,template:{id:'timeline-basic',label:'Project history',source:"timeline\n  title Project history\n  section Planning\n    2026 : Research : Design\n    2027 : Release\n"}},
+  {kind:'gitgraph',label:'Git graph',header:/^gitGraph(?:\s|:|$)/,visual:false},
+  {kind:'requirement',label:'Requirement',header:/^requirementDiagram(?:\s|$)/,visual:false},
+  {kind:'c4',label:'C4',header:/^C4(?:Context|Container|Component|Dynamic|Deployment)(?:\s|$)/,visual:false},
+  {kind:'packet',label:'Packet',header:/^packet(?:-beta)?(?:\s|$)/,visual:false},
+  {kind:'treemap',label:'Treemap',header:/^treemap(?:-beta)?(?:\s|$)/,visual:false},
+  {kind:'wardley',label:'Wardley map',header:/^wardley-beta(?:\s|$)/,visual:false},
+  {kind:'venn',label:'Venn',header:/^venn-beta(?:\s|$)/,visual:false},
+  {kind:'ishikawa',label:'Ishikawa',header:/^ishikawa-beta(?:\s|$)/,visual:false},
+  {kind:'eventmodeling',label:'Event modeling',header:/^eventmodeling(?:-beta)?(?:\s|$)/,visual:false},
+  {kind:'railroad',label:'Railroad',header:/^railroad(?:-ebnf|-abnf|-peg)?-beta(?:\s|$)/,visual:false},
+  {kind:'swimlane',label:'Swimlane',header:/^swimlane-beta(?:\s|$)/,visual:false}
 ]
 export const DEFAULT_TEMPLATE=DIAGRAMS[0].template!
 /** Header detection is descriptive only; the local renderer and adapter remain authoritative. */
@@ -60,6 +76,8 @@ export type DiagramResult=
   |{ok:true;kind:'radar';label:string;ir:ChartIR<'radar'>}
   |{ok:true;kind:'sankey';label:string;ir:ChartIR<'sankey'>}
   |{ok:true;kind:'quadrant';label:string;ir:ChartIR<'quadrant'>}
+  |{ok:true;kind:'journey';label:string;ir:StoryIR<'journey'>}
+  |{ok:true;kind:'timeline';label:string;ir:StoryIR<'timeline'>}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)
@@ -80,9 +98,11 @@ export function readDiagram(source:string):DiagramResult{
   if(descriptor?.kind==='radar')return {...readChart(source,'radar'),kind:'radar',label:descriptor.label}
   if(descriptor?.kind==='sankey')return {...readChart(source,'sankey'),kind:'sankey',label:descriptor.label}
   if(descriptor?.kind==='quadrant')return {...readChart(source,'quadrant'),kind:'quadrant',label:descriptor.label}
+  if(descriptor?.kind==='journey')return {...readStory(source,'journey'),kind:'journey',label:descriptor.label}
+  if(descriptor?.kind==='timeline')return {...readStory(source,'timeline'),kind:'timeline',label:descriptor.label}
   return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
 }
-export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR
+export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR|StoryIR
 export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if(kind==='flowchart'&&'nodes' in ir)return writeEditableFlow(ir)
   if(kind==='sequence'&&'participants' in ir)return writeSequence(ir)
@@ -93,5 +113,6 @@ export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if(kind==='kanban'&&'columns' in ir&&ir.kind==='kanban')return writeKanban(ir)
   if((kind==='architecture'||kind==='block')&&'rows' in ir&&ir.kind===kind)return writeLayout(ir)
   if('chartRows' in ir&&ir.kind===kind)return writeChart(ir)
+  if((kind==='journey'||kind==='timeline')&&'sections' in ir&&ir.kind===kind)return writeStory(ir)
   throw Error('Visual adapter or model does not match this diagram kind.')
 }

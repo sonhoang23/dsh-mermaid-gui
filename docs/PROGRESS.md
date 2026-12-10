@@ -204,3 +204,9 @@ Parent: 49712a87be39225cd89c0f23bf30c6f41a578623. Checkpoint: commit containing 
 - ED-03 corrected full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504386121. ED-04 check job passed 193/193 unit tests across 20 files, frozen install, typecheck/build (run 48504733232); browser still pending at review.
 - Sankey mutation fixture now adds a unique source label Archive, not Output which is already present in the template; undo assertion therefore actually checks removal of the new edge. Add early node --check on the browser script before build and browser tooling installation.
 - New CI pending. Next inspect browser runs; ED-04 remaining-family audit and ED-05/SD-06 gates pending. Live DSH/mobile not run.
+
+### Session 009 — ED-04 further diagram families / ED-05 capability matrix
+Parent: 1e3f3aa32b317a9e653df6e6e72b154a0b7bb58f. Checkpoint: commit containing this entry.
+- ED-04 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504927790 (193/193 tests, typecheck/build and Chromium). Original run failed only the known Sankey undo assertion; correction verified.
+- Added bounded Journey and Timeline adapters with ordered section/entry editing, validated scores/actors and period/event continuations, templates, six unit cases and Chromium mutation/undo cases. Added descriptive source-only registry entries for eleven remaining families, capability matrix and a registry fallback unit case.
+- New CI pending. ED-04 remains partial: remaining-family visual editors not implemented and pinned-renderer compatibility must be verified per family. ED-05/SD-06 release gates partial: matrix and fixtures present, live host/mobile not run. Next verify new CI; continue further family adapters or independent DW-02 pure fence primitives and AI-01 inspection by dependency; host writes remain gated.
