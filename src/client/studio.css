@@ -178,3 +178,59 @@
 .dsh-mermaid-studio .mg-preferences label{display:flex;align-items:center;gap:5px}
 @container(max-width:540px){.dsh-mermaid-studio .mg-toolbar{gap:4px;padding:5px}.dsh-mermaid-studio .mg-toolbar button{padding:5px 7px}.dsh-mermaid-studio .mg-sequence-fields label{flex:1 1 125px}.dsh-mermaid-studio .mg-preferences{gap:5px}.dsh-mermaid-studio .mg-candidate{max-height:55%}}
 @media(pointer:coarse){.dsh-mermaid-studio button,.dsh-mermaid-studio select,.dsh-mermaid-studio summary{min-height:40px}.dsh-mermaid-studio summary{display:flex;align-items:center}.dsh-mermaid-studio input,.dsh-mermaid-studio textarea,.dsh-mermaid-studio select{font-size:16px}}
+
+/* QP-01 canvas-first compact layout. The measured host pane selects the mode. */
+.dsh-mermaid-studio{position:relative;isolation:isolate}
+.dsh-mermaid-studio.mg-expanded{position:fixed}
+.dsh-mermaid-studio [hidden]{display:none!important}
+.dsh-mermaid-studio .mg-document-title,.dsh-mermaid-studio .mg-primary-actions,.dsh-mermaid-studio .mg-studio-actions,.dsh-mermaid-studio .mg-canvas-tools{display:contents}
+.dsh-mermaid-studio .mg-menu-backdrop{display:none}
+.dsh-mermaid-studio[data-compact=true]{min-height:0;font-size:13px}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-header{position:relative;z-index:40;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:5px;padding:5px 6px;min-height:48px}
+.dsh-mermaid-studio[data-compact=true] .mg-document-title{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px;line-height:1.2}
+.dsh-mermaid-studio[data-compact=true] .mg-document-title strong,.dsh-mermaid-studio[data-compact=true] .mg-document-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-mermaid-studio[data-compact=true] .mg-document-title strong{font-size:12px}
+.dsh-mermaid-studio[data-compact=true] .mg-document-title span{font-size:10px}
+.dsh-mermaid-studio[data-compact=true] .mg-primary-actions{display:flex;flex:none;gap:3px;align-items:center}
+.dsh-mermaid-studio[data-compact=true] :is(.mg-primary-actions,.mg-mode-tabs,.mg-canvas-toolbar,.mg-split-switch) button{font-size:12px;padding:3px 6px;min-height:44px;white-space:nowrap;line-height:1.15}
+.dsh-mermaid-studio[data-compact=true] .mg-menu-backdrop{display:block;position:absolute;inset:100% 0 auto;width:100%;height:100dvh;z-index:1;background:#0005;border:0;border-radius:0;cursor:default}
+.dsh-mermaid-studio[data-compact=true] :is(.mg-studio-actions,.mg-canvas-tools){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px;padding:8px;position:absolute;top:100%;left:4px;right:4px;z-index:2;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:10px;box-shadow:0 8px 22px #0005;max-height:min(60dvh,420px);overflow:auto;overscroll-behavior:contain}
+.dsh-mermaid-studio[data-compact=true] :is(.mg-studio-actions,.mg-canvas-tools) button{white-space:normal;min-height:44px;text-align:left;overflow-wrap:anywhere;font-size:13px}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-actions .mg-preferences{grid-column:1/-1;display:flex;justify-content:space-between;padding:4px;gap:5px;border:0}
+.dsh-mermaid-studio[data-compact=true] .mg-preferences select{font-size:14px;min-height:40px}
+.dsh-mermaid-studio[data-compact=true] .mg-mode-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;flex:none}
+.dsh-mermaid-studio[data-compact=true] .mg-split-switch{display:flex;flex:none;gap:4px;padding:3px 6px;border-bottom:1px solid var(--mg-border)}
+.dsh-mermaid-studio[data-compact=true] .mg-split-switch button{flex:1}
+.dsh-mermaid-studio[data-compact=true] .mg-workspace{overflow:hidden;min-height:0;flex:1}
+.dsh-mermaid-studio[data-compact=true] .mg-mode-split>*{min-height:0}
+.dsh-mermaid-studio[data-compact=true] .mg-visual{position:relative;min-height:0;overflow:hidden}
+.dsh-mermaid-studio[data-compact=true] .mg-visual-body{position:relative;display:flex;flex-direction:row;overflow:hidden;min-height:0;flex:1}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas{min-height:0;min-width:0;width:100%;height:100%;flex:1;touch-action:none}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas-toolbar{position:relative;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px 4px;flex:none}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas-toolbar>button:not(.mg-menu-backdrop){padding:3px 2px;font-size:11px}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas-tools{max-height:min(54dvh,360px)}
+.dsh-mermaid-studio[data-compact=true] :is(.mg-palette,.mg-inspector,.mg-group-bar){position:absolute;z-index:12;left:5px;right:5px;bottom:5px;width:auto;max-height:65%;min-height:0;overflow:auto;padding:8px;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:10px;box-shadow:0 -3px 16px #0005;overscroll-behavior:contain}
+.dsh-mermaid-studio[data-compact=true] .mg-group-bar{max-height:52%;bottom:8px}
+.dsh-mermaid-studio[data-compact=true] .mg-palette-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.dsh-mermaid-studio[data-compact=true] button.mg-palette-item{width:auto;min-height:52px;font-size:10px}
+.dsh-mermaid-studio[data-compact=true] .mg-inspector form{display:flex;flex-direction:row;flex-wrap:wrap;align-items:end;gap:7px}
+.dsh-mermaid-studio[data-compact=true] .mg-inspector label{flex:1 1 115px;max-width:none}
+.dsh-mermaid-studio[data-compact=true] .mg-inspector input,.dsh-mermaid-studio[data-compact=true] .mg-inspector select{min-height:42px;font-size:16px}
+.dsh-mermaid-studio[data-compact=true] .mg-search-bar{position:absolute;top:50px;left:5px;right:5px;z-index:14;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:8px;box-shadow:0 4px 14px #0004}
+.dsh-mermaid-studio[data-compact=true] .mg-search-bar input{width:min(55cqw,240px);font-size:16px}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas-hint,.dsh-mermaid-studio[data-compact=true] .mg-panel-resize{display:none}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-footer{display:flex;flex-wrap:nowrap;gap:5px;padding:4px 6px;font-size:10px;line-height:1.25;overflow:hidden;border-top:1px solid var(--mg-border);border-bottom:0}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-footer span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-footer .mg-file-state{display:none}
+.dsh-mermaid-studio[data-compact=true] .mg-studio-footer .mg-render-status{margin-left:auto}
+.dsh-mermaid-studio[data-compact=true] > :is(.mg-template-picker,.mg-inspection,.mg-candidate){position:absolute;z-index:30;left:5px;right:5px;bottom:28px;max-height:70%;overflow:auto;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:10px;box-shadow:0 -4px 20px #0005;overscroll-behavior:contain}
+.dsh-mermaid-studio[data-compact=true] .mg-template-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dsh-mermaid-studio[data-compact=true] .mg-status{flex:none;max-height:56px;padding:4px 6px;overflow:auto}
+.dsh-mermaid-studio[data-compact=true] .mg-source-editor{min-height:0}
+.dsh-mermaid-studio[data-compact=true] .mg-source{min-height:0;font-size:16px}
+.dsh-mermaid-studio[data-compact=true] .mg-preview{min-height:0;padding:8px}
+.dsh-mermaid-studio[data-compact=true] .mg-sequence-editor{min-height:0;overflow:auto;overscroll-behavior:contain}
+.dsh-mermaid-studio[data-compact=true] .react-flow__controls button{width:38px;height:38px;min-height:38px;padding:8px}
+.dsh-mermaid-studio[data-compact=true] .react-flow__handle{width:14px;height:14px;min-width:14px;min-height:14px}
+.dsh-mermaid-studio[data-compact=true] .react-flow__minimap{max-width:32%;max-height:28%}
+@media(pointer:coarse){.dsh-mermaid-studio[data-compact=true] .mg-canvas .react-flow__handle{width:18px;height:18px;min-width:18px;min-height:18px}.dsh-mermaid-studio[data-compact=true] .mg-primary-actions button{min-width:44px}}

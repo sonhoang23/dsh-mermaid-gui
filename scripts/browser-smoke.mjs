@@ -34,8 +34,13 @@ async function visible(locator){await locator.waitFor({state:'visible',timeout:2
 async function imageReady(locator){await visible(locator);await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Preview has no decoded dimensions.')})}
 async function enabled(locator){await locator.waitFor({state:'visible',timeout:20000});await locator.page().waitForFunction(el=>!el.disabled,await locator.elementHandle(),{timeout:20000})}
 async function checkSource(page,pattern){const area=page.getByRole('textbox',{name:'Mermaid source',exact:true});await visible(area);assert.match(await area.inputValue(),pattern)}
-async function ready(page){await enabled(page.getByRole('button',{name:'Add Process',exact:true}))}
+async function compact(page){return await page.locator('.dsh-mermaid-studio').getAttribute('data-compact')==='true'}
+async function openActions(page){const more=page.getByRole('button',{name:'Studio actions',exact:true});if(await more.isVisible()&&await more.getAttribute('aria-expanded')!=='true')await more.click()}
+async function closeActions(page){const more=page.getByRole('button',{name:'Studio actions',exact:true});if(await more.isVisible()&&await more.getAttribute('aria-expanded')==='true')await more.click()}
+async function action(page,name){await openActions(page);await page.getByRole('button',{name,exact:true}).click()}
+async function ready(page){const add=page.getByRole('button',{name:'Add Process',exact:true});if(await compact(page)&&!await add.isVisible())await page.getByRole('button',{name:'Elements',exact:true}).click();await enabled(add)}
 async function download(page,name,verify){
+  await openActions(page)
   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name,exact:true}).click()])
   const path=await file.path();assert.ok(path)
   await verify(await readFile(path),file.suggestedFilename())
@@ -47,8 +52,31 @@ try{
     const page=await context.newPage()
     page.on('pageerror',error=>errors.push(name+': '+error.message))
     try{
-      const started=performance.now();await page.goto(url);await ready(page);profile.push({viewport:name,initialEditorReadyMs:Math.round(performance.now()-started)})
+      const started=performance.now();await page.goto(url);
+      if(name==='narrow'){
+        await visible(page.getByRole('button',{name:'Studio actions',exact:true}))
+        const root=page.locator('.dsh-mermaid-studio'),canvas=page.locator('.mg-canvas')
+        await visible(canvas)
+        const [r,c]=await Promise.all([root.boundingBox(),canvas.boundingBox()])
+        assert.ok(c.height/r.height>=0.68,'Mobile canvas occupies '+Math.round(c.height/r.height*100)+'% of Studio')
+        assert.ok(c.width>=r.width-8,'Mobile canvas must occupy full pane width')
+        assert.equal(await page.getByRole('complementary',{name:'Shape palette'}).isVisible(),false)
+        assert.equal(await page.getByRole('complementary',{name:'Inspector'}).isVisible(),false)
+        await page.screenshot({path:join(output,'mobile-canvas-first.png')})
+        await page.getByRole('button',{name:'Elements',exact:true}).tap()
+        await visible(page.getByRole('complementary',{name:'Shape palette'}))
+        const opened=await canvas.boundingBox();assert.equal(opened.height,c.height)
+        await page.getByRole('button',{name:'Close elements',exact:true}).tap()
+        await page.getByRole('button',{name:'Split',exact:true}).tap()
+        await page.getByRole('button',{name:'Code',exact:true}).tap()
+        await visible(page.getByRole('textbox',{name:'Mermaid source',exact:true}))
+        await page.getByRole('button',{name:'Diagram',exact:true}).tap()
+        await visible(canvas)
+        await page.getByRole('button',{name:'Visual',exact:true}).tap()
+      }
+      await ready(page);profile.push({viewport:name,initialEditorReadyMs:Math.round(performance.now()-started)})
       await page.screenshot({path:join(output,name+'-initial.png')})
+      await openActions(page)
       await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('vi')
       await visible(page.getByRole('button',{name:'Mã nguồn',exact:true}))
       await page.getByRole('combobox',{name:'Giao diện',exact:true}).selectOption('dark')
@@ -59,14 +87,15 @@ try{
       await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption('dark')
       await page.screenshot({path:join(output,name+'-dark.png')})
       await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption('host')
-      await page.getByRole('button',{name:'Inspect',exact:true}).click()
+      await closeActions(page)
+      await action(page,'Inspect')
       const inspection=page.getByRole('region',{name:'Diagram inspection'})
       await visible(inspection.getByText('nodes: 3',{exact:true}))
       await page.getByRole('button',{name:'Source',exact:true}).click()
       await checkSource(page,/A\[Start\] --> B\{Valid\?\}/)
       await inspection.getByRole('button',{name:'Close inspection',exact:true}).click()
       const original=await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue()
-      await page.getByRole('button',{name:'Review change',exact:true}).click()
+      await action(page,'Review change')
       const review=page.getByRole('region',{name:'Review proposed change'})
       const proposal=review.getByRole('textbox',{name:'Proposed Mermaid source'})
       await proposal.fill(original.replace('Start','Proposed'))
@@ -74,7 +103,7 @@ try{
       await imageReady(review.getByRole('img',{name:'Proposed diagram preview'}))
       assert.equal(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),original)
       await review.getByRole('button',{name:'Cancel review',exact:true}).click()
-      await page.getByRole('button',{name:'Review change',exact:true}).click()
+      await action(page,'Review change')
       await proposal.fill(original.replace('Start','Proposed'))
       await review.getByRole('button',{name:'Validate proposal',exact:true}).click()
       await enabled(review.getByRole('button',{name:'Apply reviewed source',exact:true}))
@@ -83,14 +112,14 @@ try{
       await page.getByRole('button',{name:'Undo',exact:true}).click()
       assert.equal(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),original)
       if(name==='desktop'){
-        await page.getByRole('button',{name:'Review change',exact:true}).click()
+        await action(page,'Review change')
         await review.getByRole('button',{name:'Convert to mindmap',exact:true}).click()
         // Default flowchart contains a decision node, so conversion must refuse it.
         await visible(review.getByRole('alert'))
         await review.getByRole('button',{name:'Cancel review',exact:true}).click()
         const area=page.getByRole('textbox',{name:'Mermaid source',exact:true})
         await area.fill('flowchart TD\n A[Root] --> B[Child]\n')
-        await page.getByRole('button',{name:'Review change',exact:true}).click()
+        await action(page,'Review change')
         await review.getByRole('button',{name:'Convert to mindmap',exact:true}).click()
         await visible(review.getByText('Conversion loss report',{exact:true}))
         await review.getByRole('button',{name:'Validate proposal',exact:true}).click()
@@ -135,6 +164,7 @@ try{
       await area.fill(draft)
       await page.getByRole('button',{name:'Visual',exact:true}).click()
       await ready(page)
+      if(name==='narrow')await page.getByRole('button',{name:'Search',exact:true}).click()
       const search=page.getByPlaceholder('ID or label')
       await search.fill('N1');await page.getByRole('button',{name:'N1 · Process',exact:true}).click()
       await visible(page.getByText('ID: N1',{exact:true}))

@@ -55,7 +55,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -100,10 +100,14 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
   },[menu])
   useEffect(()=>{setMenu(null)},[ir])
   const [instance,setInstance]=useState<ReactFlowInstance<VisualNode,Edge>|null>(null)
-  const [paletteOpen,setPaletteOpen]=useState(true)
+  const [paletteOpen,setPaletteOpen]=useState(!compact)
+  const [toolsOpen,setToolsOpen]=useState(false)
+  const [searchOpen,setSearchOpen]=useState(false)
+  const [selectionOpen,setSelectionOpen]=useState(true)
+  useEffect(()=>{setPaletteOpen(!compact);setInspectorOpen(!compact);setToolsOpen(false);setSearchOpen(false);setGroupsOpen(false);setClassesOpen(false)},[compact])
   const [paletteWidth,setPaletteWidth]=useState<number>(PANEL_LIMITS.palette.initial)
   const [inspectorWidth,setInspectorWidth]=useState<number>(PANEL_LIMITS.inspector.initial)
-  const [inspectorOpen,setInspectorOpen]=useState(true)
+  const [inspectorOpen,setInspectorOpen]=useState(!compact)
   const [minimap,setMinimap]=useState(false)
   const [snap,setSnap]=useState(false)
   const labelInput=useRef<HTMLInputElement>(null)
@@ -139,7 +143,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
     const id=nextNodeId(ir)
     const placement=point?{id,x:point.x,y:point.y}:undefined
     if(await mutate(d=>{d.nodes.push(original?{...original,id}:{id,label:shapeLabel(shape),shape})},placement)){
-      setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});setInspectorOpen(true)
+      setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});if(compact){setPaletteOpen(false);setInspectorOpen(false)}else setInspectorOpen(true)
     }
   }
   const connect = (c: Connection) => {
@@ -157,12 +161,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
   }
   const selectNode=(id:string,edit=false)=>{
     setGroupMode(false);setGroupIds([])
-    setSelected({kind:'node',id});setInspectorOpen(true)
+    setSelected({kind:'node',id});setInspectorOpen(true);if(compact)setPaletteOpen(false)
     setNodes(prev=>prev.map(n=>({...n,selected:n.id===id})))
     if(edit)setFocusRequest(v=>v+1)
   }
   const locate=(id:string)=>{
-    selectNode(id);setQuery('')
+    selectNode(id);setQuery('');setSearchOpen(false)
     void instance?.fitView({nodes:[{id}],padding:0.35,maxZoom:1.4,duration:200})
     canvasRef.current?.focus()
   }
@@ -225,7 +229,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
   }
   const menuNode=menu?.kind==='node'?ir.nodes.find(n=>n.id===menu.id):undefined
   const selectFrame=(id:string)=>{
-    setGroupTarget(id);setGroupsOpen(true);setMenu(null)
+    setGroupTarget(id);setGroupsOpen(true);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setClassesOpen(false);setSearchOpen(false)}
   }
   const nudgeFrame=(id:string,dx:number,dy:number)=>{
     if(busy)return
@@ -234,14 +238,18 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
     setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
   }
   return <div className="mg-visual" onKeyDown={keyDown}>
-    <div className="mg-toolbar">
-      <button aria-pressed={paletteOpen} onClick={()=>setPaletteOpen(v=>!v)}>Elements</button>
-      <button aria-pressed={inspectorOpen} onClick={()=>setInspectorOpen(v=>!v)}>Inspector</button>
+    <div className="mg-toolbar mg-canvas-toolbar">
+      <button aria-pressed={paletteOpen} onClick={()=>{setPaletteOpen(v=>!v);if(compact){setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false);setSearchOpen(false)}}}>Elements</button>
+      <button aria-pressed={inspectorOpen} onClick={()=>{setInspectorOpen(v=>!v);if(compact){setPaletteOpen(false);setGroupsOpen(false);setClassesOpen(false);setSearchOpen(false)}}}>Inspector</button>
+      <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
+      {compact&&<><button aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}>Search</button><button aria-expanded={toolsOpen} aria-label="Canvas tools" onClick={()=>setToolsOpen(v=>!v)}>Tools</button></>}
+      {compact&&toolsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close canvas tools" onClick={()=>setToolsOpen(false)}/>}
+      <div className="mg-canvas-tools" hidden={compact&&!toolsOpen} onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)'))setToolsOpen(false)}}>
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
       <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
-      <button aria-pressed={groupMode} onClick={switchGroup}>Multi-select</button>
-      <button aria-pressed={classesOpen} onClick={()=>setClassesOpen(v=>!v)}>Classes ({ir.classes?.length??0})</button>
-      <button aria-pressed={groupsOpen} onClick={()=>setGroupsOpen(v=>!v)}>Groups ({ir.subgraphs.length})</button>
+      <button aria-pressed={groupMode} onClick={()=>{switchGroup();setSelectionOpen(true);if(compact){setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}}>Multi-select</button>
+      <button aria-pressed={classesOpen} onClick={()=>{setClassesOpen(v=>!v);if(compact){setGroupsOpen(false);setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}}}>Classes ({ir.classes?.length??0})</button>
+      <button aria-pressed={groupsOpen} onClick={()=>{setGroupsOpen(v=>!v);if(compact){setClassesOpen(false);setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}}}>Groups ({ir.subgraphs.length})</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
@@ -263,17 +271,19 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
           commitLayout(next);setNodes(layout(ir,next));setIssue('')
         }catch(e){if(mounted.current)setIssue(String(e instanceof Error?e.message:e))}
       }}/>
-      <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
+
+      {compact&&groupMode&&<button onClick={()=>setSelectionOpen(v=>!v)}>Selection actions</button>}
+      </div>
     </div>
-    <div className="mg-search-bar">
+    <div className="mg-search-bar" hidden={compact&&!searchOpen}>
       <label className="mg-inline">Find node <input ref={searchRef} value={query} placeholder="ID or label" onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
-        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQuery('');canvasRef.current?.focus()}
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQuery('');setSearchOpen(false);canvasRef.current?.focus()}
         if(e.key==='Enter'&&matches.length){e.preventDefault();e.stopPropagation();locate(matches[0].id)}
       }}/></label>
       {query.trim()&&<><small role="status">{matches.length} matches</small><button type="button" onClick={()=>setQuery('')}>Clear</button></>}
       {query.trim()&&matches.length>0&&<div className="mg-search-results" aria-label="Node search results">{matches.slice(0,20).map(n=><button key={n.id} type="button" onClick={()=>locate(n.id)} title={n.label}>{n.id} · {n.label}</button>)}{matches.length>20&&<small>Refine search to see more.</small>}</div>}
     </div>
-    {groupMode&&<div className="mg-group-bar" aria-label="Group actions">
+    {groupMode&&(!compact||selectionOpen)&&<div className="mg-group-bar" aria-label="Group actions">{compact&&<button onClick={()=>setSelectionOpen(false)}>Hide selection actions</button>}
       <div className="mg-actions"><strong>{groupIds.length} selected</strong><button type="button" onClick={()=>setGroupIds(ir.nodes.map(n=>n.id))}>All</button><button type="button" onClick={()=>setGroupIds([])}>Clear</button>
       <button type="button" disabled={!groupIds.length} onClick={copyGroup}>Copy</button><button type="button" disabled={busy||!clipboard} onClick={()=>void pasteGroup()}>Paste</button>
       <button type="button" disabled={busy||!groupIds.length} onClick={()=>void pasteGroup(copyFragment(ir,groupIds))}>Duplicate</button>
@@ -283,7 +293,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
       <div className="mg-group-nodes" aria-label="Select nodes">{ir.nodes.map(n=><button key={n.id} type="button" aria-pressed={groupIds.includes(n.id)} onClick={()=>toggleGroup(n.id)} title={n.label}>{n.id} · {n.label}</button>)}</div>
       <small className="mg-muted">Click nodes to toggle selection. Copy is local to this canvas; only internal connections are copied.</small>
     </div>}
-    {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">
+    {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">{compact&&<button onClick={()=>setGroupsOpen(false)}>Close groups</button>}
       <div className="mg-actions">
         <label className="mg-inline">Group <select value={targetGroup?.id??''} onChange={e=>setGroupTarget(e.target.value)}>
           <option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}
@@ -310,7 +320,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
       </form>
       <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>
     </div>}
-    {classesOpen&&<div className="mg-group-bar" aria-label="Class manager">
+    {classesOpen&&<div className="mg-group-bar" aria-label="Class manager">{compact&&<button onClick={()=>setClassesOpen(false)}>Close classes</button>}
       <form className="mg-actions" onSubmit={async e=>{
         e.preventDefault();const form=e.currentTarget,f=new FormData(form),name=String(f.get('name')).trim(),fill=String(f.get('fill')).trim(),stroke=String(f.get('stroke')).trim()
         if(!safeId(name)||(!fill&&!stroke)||(fill&&!safeColor(fill))||(stroke&&!safeColor(stroke))||ir.classes?.some(c=>c.name===name)){setIssue('Use a unique class ID and at least one #RRGGBB color.');return}
@@ -333,7 +343,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
       <small className="mg-muted">Applying a class replaces direct fill/stroke on selected nodes. Unassign in Properties. Only safe hex colors are supported.</small>
     </div>}
     <div className="mg-visual-body" style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
-      {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
+      {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)} onClose={compact?()=>setPaletteOpen(false):undefined}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
       <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
       }} onDrop={e=>{
@@ -349,12 +359,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
           onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
-          onNodeClick={(_,n)=>{setMenu(null);if(groupMode)toggleGroup(n.id);else setSelected({kind:'node',id:n.id});canvasRef.current?.focus()}}
+          onNodeClick={(_,n)=>{setMenu(null);if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
           onNodeDoubleClick={(_,n)=>selectNode(n.id,true)}
           onEdgeClick={(_,e)=>{setMenu(null);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
           onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
-          onPaneClick={()=>{setSelected(null);setGroupIds([]);setMenu(null);canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
+          onPaneClick={()=>{setSelected(null);setGroupIds([]);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
           <ViewportPortal>
             {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height}}>
               <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id}
@@ -397,6 +407,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
         </div>}
       </div>
       {inspectorOpen&&<><PanelResize panel="inspector" width={inspectorWidth} onResize={setInspectorWidth}/><aside className="mg-inspector" aria-label="Inspector">
+        {compact&&<button type="button" onClick={()=>setInspectorOpen(false)}>Close inspector</button>}
         <div className="mg-panel-heading"><strong>Properties</strong><small>{node?'Node':edge?'Connection':'No selection'}</small></div>
         {node ? <form key={JSON.stringify(node)} onSubmit={e => {
           e.preventDefault()
@@ -428,6 +439,6 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
       </aside></>}
     </div>
     {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Layout is separate from source; export/import JSON to persist manually. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
+    <small className="mg-muted mg-canvas-hint">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Layout is separate from source; export/import JSON to persist manually. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }

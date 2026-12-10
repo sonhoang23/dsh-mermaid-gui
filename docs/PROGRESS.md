@@ -313,3 +313,9 @@ Parent: 3080fa40f9ac1e12249e726d3c1fe8b8185d6cbb. Checkpoint: commit containing 
 - Package/acceptance CI at review: Run 48515224300: completed, success. Portable workflow full CI passed run 48514859051 (271 tests, 33 files). Private package verification check passed in run 48515224300 (two matching archives; SHA256 cddbf67da7c61b6014adb7208f4d8c50bca21a13fac1622823c8ddf13921b90e).
 - Added fixed structured inspection diagnostics (no arbitrary renderer/source snippets), UTF-8 bound before draft history, decoded import and GUI validation, two diagnostic unit tests and browser oversized-draft preservation. New CI pending; live DSH/mobile not run.
 - Next verify final CI/package and use ACCEPTANCE.md on actual host. No stable release or host APIs invented.
+
+### Session 012 — QP-01/FP-01 mobile canvas-first redesign
+Parent: 717a698a64fdd54524dc5d475eb1bc1c99ee5ffe. Checkpoint: commit containing this entry.
+- Session 011 final full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48515486465 (273 tests). User reports real functional spot tests generally OK and supplied mobile screenshot: toolbar wraps, canvas too small. This is feedback, not blanket live acceptance.
+- Added actual pane dimension detection, compact primary header and action menu, four mode buttons, compact Split switch, canvas tools/search menus, on-demand overlay palette/inspector/managers, touch handles and reduced footer; kept desktop command access. Added real viewport geometry and touch assertions to Chromium smoke. New CI pending.
+- Next verify CI and refine responsive preview/scroll/panel interactions and actual DSH mobile feedback. No host API or release changes.

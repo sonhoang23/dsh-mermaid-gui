@@ -23,9 +23,9 @@ export function ShapeIcon({shape}:{shape:NodeShape}){
       <><rect x="3" y="3" width="46" height="22" rx={shape==='stadium'?11:shape==='round'?5:1}/>{shape==='subroutine'&&<path d="M10 3V25M42 3V25" fill="none"/>}</>}
   </svg>
 }
-export function Palette({busy,onAdd}:{busy:boolean;onAdd:(shape:NodeShape)=>void}){
+export function Palette({busy,onAdd,onClose}:{busy:boolean;onAdd:(shape:NodeShape)=>void;onClose?:()=>void}){
   return <aside className="mg-palette" aria-label="Shape palette">
-    <div className="mg-panel-heading"><strong>Elements</strong><small>Flowchart</small></div>
+    <div className="mg-panel-heading"><strong>Elements</strong><small>Flowchart</small>{onClose&&<button type="button" onClick={onClose}>Close elements</button>}</div>
     <div className="mg-palette-grid">{EDITABLE_SHAPES.map(shape=><button key={shape} type="button" className="mg-palette-item"
       title={SHAPE_NAMES[shape]+' — click or drag onto canvas'} aria-label={'Add '+SHAPE_NAMES[shape]} disabled={busy}
       draggable={!busy} onClick={()=>onAdd(shape)} onDragStart={e=>{

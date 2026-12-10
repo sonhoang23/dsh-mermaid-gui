@@ -50,3 +50,6 @@ For rollback, use a separate checkout of the previously recorded working SHA (gi
 ## CI candidate artifact
 
 After check/build run pnpm pack:verify. The experimental-package artifact in CI contains a private tarball and manifest.json. This is an internal install candidate, not a release. Verify SHA-256 against the manifest; do not publish or install in production before host acceptance.
+
+### Mobile feedback regression (Session 012)
+User reports general functionality OK on live DSH but screenshot shows too little canvas. Retest current commit in the same mobile pane: default canvas uses most vertical space, menu actions accessible, open/close palette and inspector without shrinking canvas, pinch/drag/connect, keyboard input without clipping, Split Diagram/Code switching, theme and portrait/landscape. Confirm desktop pane remains usable. Chromium geometry thresholds are not actual iOS acceptance.
