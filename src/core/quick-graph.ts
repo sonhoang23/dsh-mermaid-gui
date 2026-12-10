@@ -11,7 +11,7 @@ export function quickAdd(ir:MermaidIR,mode:AddMode,selected:Selection|null,shape
   if(mode==='insert'&&(!edge||edge.head!=='arrow'))throw Error('Select a directed connection to insert a node.')
   if(mode!=='standalone'&&mode!=='insert'&&!node)throw Error('Select a node first.')
   const from=edge?draft.nodes.find(n=>n.id===edge.source):undefined,to=edge?draft.nodes.find(n=>n.id===edge.target):undefined
-  const group=node?.subgraph??(from?.subgraph===to?.subgraph?from?.subgraph:undefined)
+  const group=mode==='standalone'?undefined:node?.subgraph??(from?.subgraph===to?.subgraph?from?.subgraph:undefined)
   const newNode:IRNode=mode==='duplicate-connected'&&node?{...node,id,label}:{id,label,shape,...(group?{subgraph:group}:{})}
   draft.nodes.push(newNode)
   if(mode==='next'||mode==='duplicate-connected')draft.edges.push(arrow(node!.id,id))

@@ -88,11 +88,15 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [actionsOpen,setActionsOpen]=useState(false)
   const [workspacePicker,setWorkspacePicker]=useState<'open'|'save'>()
   const [commandsOpen,setCommandsOpen]=useState(false)
+  const canvasCommands=useRef<Command[]>([])
+  const [favorites,setFavorites]=useState<string[]>([])
+  const [favoriteOnly,setFavoriteOnly]=useState(false)
+  const [markdownFile,setMarkdownFile]=useState<File>()
   const [templateQuery,setTemplateQuery]=useState('')
   const [exportOpen,setExportOpen]=useState(false)
-  const [recent,setRecent]=useState<string[]>([])
+  const [recentState,setRecentState]=useState<{key:string;paths:string[]}>({key:'',paths:[]})
   const recentKey=workspaceContext?recentScope(workspaceContext.scope):''
-  useEffect(()=>{setRecent([])},[recentKey])
+  const recent=recentState.key===recentKey?recentState.paths:[]
   const [splitPane,setSplitPane]=useState<'visual'|'source'>('visual')
   useEffect(()=>{setActionsOpen(false)},[compact])
   const [locale,setLocale]=useState<Locale>('en')
@@ -149,7 +153,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false)
+    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -248,6 +252,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   },[access,dirty])
   const openPicker=(kind:'open'|'save')=>{setActionsOpen(false);setTemplatesOpen(false);setExportOpen(false);setWorkspacePicker(kind)}
   const commands:Command[]=[
+    ...((mode==='Visual'||mode==='Split'&&(!compact||splitPane==='visual'))&&flow.ok&&flow.kind==='flowchart'?canvasCommands.current.map(c=>({...c,run:()=>{const active=canvasCommands.current.find(x=>x.id===c.id);if(active&&!active.disabled)active.run()}})):[]),
     ...(['Visual','Source','Split','Preview'] as Mode[]).map(m=>({id:m,label:'Show '+m,run:()=>setMode(m)})),
     {id:'undo',label:'Undo',disabled:!history.past.length||busy||fileBusy,run:undo},
     {id:'redo',label:'Redo',disabled:!history.future.length||busy||fileBusy,run:redo},
@@ -297,13 +302,18 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       {!workspace&&<button disabled={busy} aria-pressed={templatesOpen} onClick={()=>{setTemplateQuery('');setTemplatesOpen(v=>!v)}} >{t('Templates')}</button>}
       {!workspace&&<button disabled={busy} onClick={()=>{if(source===savedSource.current||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}} >{t('Import')}</button>}
       {workspace&&<><button disabled={busy||fileBusy} onClick={()=>void reload()}>{t(reloading?'Reloading…':'Reload')}</button>{!workspace.markdown&&<button type="button" disabled={busy||fileBusy||!dirty||!validMtime(baselineTime)} onClick={()=>void compareDisk()} >{t('Compare disk')}</button>}</>}
-      <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
+      <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt,.md,.markdown,.json" onChange={async e=>{
         const el=e.currentTarget;const f=el.files?.[0];el.value=''
         if(!f)return
-        if(f.size>100_000){setIssue('File exceeds 100 KB.');return}
-        try{const base=revision.current;const text=await f.text();ensureTextSize(text);if(revision.current!==base||mutationPending.current){setIssue('Draft changed while reading the file. Import again.');return}openDocument(text,f.name)}catch(err){setIssue(String(err))}
+        if(/\.(md|markdown)$/i.test(f.name)){setMarkdownFile(f);setMarkdownOpen(true);return}
+        const backup=/\.json$/i.test(f.name)
+        if(f.size>(backup?MAX_BACKUP_BYTES:100_000)){setIssue(backup?'Backup exceeds 500 KB.':'File exceeds 100 KB.');return}
+        try{const base=revision.current;const text=await f.text();if(revision.current!==base||mutationPending.current){setIssue('Draft changed while reading the file. Import again.');return}
+          if(backup){const data=readBackup(text);if(!window.confirm('Recover this backup as a standalone draft?'))return;openDocument(data.source,data.filename);setSaved(data.original);savedSource.current=data.original;setMode('Source')}
+          else{ensureTextSize(text);openDocument(text,f.name)}
+        }catch(err){setIssue(String(err instanceof Error?err.message:err))}
       }}/>
-      {!workspace&&<><button type="button" disabled={busy} aria-pressed={markdownOpen} onClick={()=>setMarkdownOpen(v=>!v)}>Import Markdown</button><button type="button" disabled={busy} onClick={()=>backupInput.current?.click()}>Recover draft</button></>}
+      {!workspace&&<><button type="button" disabled={busy} aria-pressed={markdownOpen} onClick={()=>{setMarkdownFile(undefined);setMarkdownOpen(v=>!v)}}>Import Markdown</button><button type="button" disabled={busy} onClick={()=>backupInput.current?.click()}>Recover draft</button></>}
       {markdownBinding&&<button type="button" onClick={()=>{try{download(markdownBinding.filename.replace(/\.(md|markdown)$/i,'')+'-edited.md',exportMarkdown(markdownBinding,source),'text/markdown;charset=utf-8');setExportStatus('Updated Markdown copy exported.')}catch(err){setIssue(String(err instanceof Error?err.message:err))}}}>Export updated Markdown</button>}
       <button type="button" onClick={()=>{try{download(baseName+'.mermaid-draft.json',createBackup(filename,source,saved),'application/json');setExportStatus('Draft backup exported. Keep this file private.')}catch(err){setIssue(String(err instanceof Error?err.message:err))}}}>Backup draft</button>
       {!workspace&&<input ref={backupInput} type="file" hidden accept=".json,application/json" onChange={async e=>{
@@ -335,17 +345,17 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
 
     {compact&&mode==='Split'&&<div className="mg-split-switch" aria-label="Split pane"><button aria-pressed={splitPane==='visual'} onClick={()=>setSplitPane('visual')}>Diagram</button><button aria-pressed={splitPane==='source'} onClick={()=>setSplitPane('source')}>Code</button></div>}
     {commandsOpen&&<CommandPalette commands={commands} onClose={()=>{setCommandsOpen(false);studioRef.current?.focus()}}/>}
-    {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+workspaceContext.scope.sessionId} context={{...workspaceContext,open:path=>{setRecent(v=>rememberRecent(v,path));workspaceContext.open(path)}}} recent={recent} mode={workspacePicker} currentPath={workspace?.path} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}
+    {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+recentKey} context={{...workspaceContext,open:path=>{setRecentState(v=>({key:recentKey,paths:rememberRecent(v.key===recentKey?v.paths:[],path)}));workspaceContext.open(path)}}} recent={recent} mode={workspacePicker} currentPath={workspace?.path} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label={t('Diagram templates')}>
       {compact&&<div className="mg-mobile-sheet-heading"><strong>{t('Templates')}</strong><button type="button" onClick={()=>setTemplatesOpen(false)}>Close templates</button></div>}
-      <label className="mg-template-search">Search templates<input value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)} placeholder="Diagram type"/></label>
-      {DIAGRAMS.flatMap(d=>d.template&&(d.label+' '+d.template.label+' '+d.kind).toLowerCase().includes(templateQuery.trim().toLowerCase())?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
+      <label className="mg-template-search">Search templates<input value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)} placeholder="Diagram type"/></label><label className="mg-template-search"><input type="checkbox" checked={favoriteOnly} onChange={e=>setFavoriteOnly(e.target.checked)}/>Favorites only</label>
+      {[...DIAGRAMS].sort((a,b)=>Number(favorites.includes(b.kind))-Number(favorites.includes(a.kind))).flatMap(d=>d.template&&(!favoriteOnly||favorites.includes(d.kind))&&(d.label+' '+d.template.label+' '+d.kind).toLowerCase().includes(templateQuery.trim().toLowerCase())?[<div className="mg-template-card" key={d.kind}><button type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
         const template=d.template!
         openDocument(template.source,template.id+'.mmd');setMode(d.visual?'Visual':'Source');setTemplatesOpen(false)
-      }}><strong>{d.label}</strong><span>{d.template.label}</span><small>{d.visual?'Visual + Source':'Source + Preview'}</small></button>]:[])}
+      }}><strong>{d.label}</strong><span>{d.template.label}</span><small>{d.visual?'Visual + Source':'Source + Preview'}</small></button><button type="button" className="mg-template-favorite" aria-label={'Favorite '+d.label} aria-pressed={favorites.includes(d.kind)} onClick={()=>setFavorites(v=>v.includes(d.kind)?v.filter(k=>k!==d.kind):[...v,d.kind])}>{favorites.includes(d.kind)?'★':'☆'}</button></div>]:[])}
     </div>}
-    {markdownOpen&&!workspace&&<MarkdownPicker busy={busy} onClose={()=>setMarkdownOpen(false)} onOpen={(text,binding)=>{
+    {markdownOpen&&!workspace&&<MarkdownPicker initialFile={markdownFile} busy={busy} onClose={()=>{setMarkdownOpen(false);setMarkdownFile(undefined)}} onOpen={(text,binding)=>{
       if(mutationPending.current)return
       if(sourceRef.current!==savedSource.current&&!window.confirm('Replace the current draft with this Markdown fence? Export it first if needed.'))return
       openDocument(text,binding.filename.replace(/\.(md|markdown)$/i,'')+'.mmd');setMarkdownBinding(binding);setMode('Visual')
@@ -367,7 +377,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {preview.source===source && preview.error && <div className="mg-status" role="status"><strong>Mermaid validation: </strong>{preview.error}{errorLine&&<button type="button" onClick={()=>{if(mode!=='Source'&&mode!=='Split')setMode('Source');setSplitPane('source');setJump(prev=>({line:errorLine,request:(prev?.request??0)+1}))}}>Go to line {errorLine}</button>}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split'&&(!compact||splitPane==='visual')) && (flow.ok ?
-        (flow.kind==='flowchart'?<Canvas compact={compact} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
+        (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')} >{t('Open Source')}</button></div>)}
       {(mode==='Source'||mode==='Split'&&(!compact||splitPane==='source')) && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}

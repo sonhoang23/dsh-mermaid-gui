@@ -56,3 +56,6 @@ User reports general functionality OK on live DSH but screenshot shows too littl
 
 ### Session 013 workspace workflow checks
 On actual Better Sidebar 0.32.1: open from native More or Workspace Mermaid Studio, navigate existing folders, Save to Workspace with a new filename and open copy. Verify existing name refusal, original draft preserved and no write outside chosen destination. From a Markdown file action select a fence, save and inspect all surrounding text and other fences; edit document externally and ensure Save refuses. Test re-selection and mobile picker. Mock CI does not establish actual host atomicity.
+
+### Session 014 interaction and productivity
+Retest on actual desktop and iOS: quick add, selection toolbar, edit label, connected next/previous, insert, reverse/reconnect, deletion, tap-to-connect, hold node/hold add, group selection, scoped shortcuts and command palette. Each successful composite edit is one undo; no extra fixed canvas rows. Check recent paths remain session-scoped, default Save As parent, Save and open, unified import, template search/favorites, structured Jump to add and named/rapid entry/table edits. Compare actual action counts; automated click/tap paths are not user research. Preserve Tab focus navigation and test keyboard accessibility.

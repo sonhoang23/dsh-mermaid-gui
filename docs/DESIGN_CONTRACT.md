@@ -143,3 +143,6 @@ Commands are searchable and call existing guarded operations; no global keyboard
 
 ## Session 014 UX-06/07 shared editors
 Structured editor navigator locates mounted Add controls within its own pane and focuses their fields without performing a mutation. Forms remain mounted; branch collapse hides rather than deletes. Named mindmap nodes, repeated message/member input, generated explicit IDs, next states, task copies, contextual relationships, chart batch edits and ordered story insertion use existing strict adapters and one source history transaction. Chart table does not bypass field grammar or renderer validation. No full graphical redesign of all families; live acceptance pending.
+
+## Session 014 UX-08 additional interaction paths
+The command palette includes mounted canvas actions only; action dispatch rechecks current registered handler. Touch long hold is cancelled by movement, release, or additional pointer and does not create a node after opening the palette. Ctrl/Cmd+Enter and Shift variant are focus-scoped alternatives to hijacking Tab. Import routes explicit file extensions to source, Markdown fence picker or backup validation. Template favorites are per-instance only. Browser interaction smoke records action counts for the tested path, not population usability statistics; device acceptance separate.

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MutableRefObject, CSSProperties } from 'react'
+import type { MutableRefObject, CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import type {Command} from './command-palette'
 import { PanelResize } from './panel-resize'
 import { PANEL_LIMITS } from '../core/panel-sizing'
 import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
@@ -57,7 +58,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]> }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -110,6 +111,9 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const [connectTarget,setConnectTarget]=useState('')
   const [connecting,setConnecting]=useState<string>()
   const [quick,setQuick]=useState<'label'|'shape'|'more'|'endpoints'>()
+  const hold=useRef<{pointer:number;x:number;y:number;timer:ReturnType<typeof setTimeout>}|null>(null),held=useRef(false)
+  const cancelHold=()=>{if(hold.current)clearTimeout(hold.current.timer);hold.current=null}
+  useEffect(()=>()=>{if(hold.current)clearTimeout(hold.current.timer)},[])
   useEffect(()=>{if(!selected){setQuick(undefined);setConnecting(undefined)}},[selected])
   useEffect(()=>{setConnectTarget('')},[selected?.id])
   useEffect(()=>{if(!instance)return;const id=requestAnimationFrame(()=>void instance.fitView({padding:.2}));return ()=>cancelAnimationFrame(id)},[compact,instance])
@@ -231,13 +235,52 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     commitLayout({direction:ir.direction,positions:{...memory.current.positions,...result}})
     setNodes(prev=>prev.map(n=>result[n.id]?{...n,position:result[n.id]}:n))
   }
+  const startHold=(event:ReactPointerEvent<HTMLElement>)=>{
+    if(event.pointerType!=='touch')return
+    if(hold.current){cancelHold();return}
+    held.current=false
+    const target=event.target instanceof Element?event.target:null
+    if(!target||target.closest('input,select,textarea,button:not([aria-label="Quick add node"]),.react-flow__handle'))return
+    const addButton=target.closest('[aria-label="Quick add node"]')
+    const nodeEl=target.closest('.react-flow__node'),edgeEl=target.closest('.react-flow__edge')
+    const id=(nodeEl??edgeEl)?.getAttribute('data-id')
+    if(!addButton&&!id)return
+    const x=event.clientX,y=event.clientY,pointer=event.pointerId
+    hold.current={pointer,x,y,timer:setTimeout(()=>{
+      hold.current=null;held.current=true
+      if(addButton){setPaletteOpen(true);setInspectorOpen(false);setQuick(undefined);return}
+      const bounds=canvasRef.current?.getBoundingClientRect();if(!bounds||!id)return
+      const kind=nodeEl?'node':'edge'
+      setGroupMode(false);setGroupIds([]);setConnecting(undefined);setQuick(undefined);setSelected({kind,id})
+      setMenu({kind,id,x:Math.max(0,Math.min(x-bounds.left,bounds.width-160)),y:Math.max(0,Math.min(y-bounds.top,bounds.height-125))})
+    },500)}
+  }
+  const moveHold=(event:ReactPointerEvent<HTMLElement>)=>{const h=hold.current;if(h&&(h.pointer!==event.pointerId||Math.hypot(event.clientX-h.x,event.clientY-h.y)>10))cancelHold()}
+  const consumeHold=()=>{if(!held.current)return false;held.current=false;return true}
+  useEffect(()=>{
+    if(!commandsRef)return
+    commandsRef.current=[
+      {id:'canvas-add',label:'Add process',keywords:'node shape N',disabled:busy,run:()=>void quickAction('standalone')},
+      {id:'canvas-next',label:'Add connected node',keywords:'next branch',disabled:busy||!node,run:()=>void quickAction('next')},
+      {id:'canvas-previous',label:'Add previous node',disabled:busy||!node,run:()=>void quickAction('previous')},
+      {id:'canvas-insert',label:'Insert node between connection',disabled:busy||!edge||edge.head!=='arrow',run:()=>void quickAction('insert')},
+      {id:'canvas-delete',label:'Delete selected '+(edge?'edge':'node'),disabled:busy||!selected,run:()=>void remove()},
+      {id:'canvas-edit',label:'Edit selected label',disabled:busy||!selected,run:()=>setQuick('label')},
+      {id:'canvas-connect',label:'Connect to another node',disabled:busy||!node,run:()=>{if(node){setConnecting(node.id);setQuick(undefined)}}},
+      {id:'canvas-layout',label:'Auto layout',disabled:busy,run:autoLayout},
+      {id:'canvas-fit',label:'Fit canvas',disabled:!instance,run:()=>void instance?.fitView({padding:.2})}
+    ]
+  })
+  useEffect(()=>()=>{if(commandsRef)commandsRef.current=[]},[commandsRef])
   const keyDown=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
     const target=event.target
     if(!(target instanceof HTMLElement))return
     if(event.key==='Escape'&&(quick||connecting)){event.preventDefault();event.stopPropagation();setQuick(undefined);setConnecting(undefined);return}
     if(event.key==='Escape'&&menu){event.preventDefault();event.stopPropagation();closeMenu();return}
     if(event.key==='Escape'&&compact&&(toolsOpen||searchOpen||paletteOpen||inspectorOpen||groupsOpen||classesOpen||(groupMode&&selectionOpen))){event.preventDefault();event.stopPropagation();setToolsOpen(false);setSearchOpen(false);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false);setSelectionOpen(false);canvasRef.current?.focus();return}
-    const command=canvasCommand(event.nativeEvent,Boolean(target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')))
+    const editing=Boolean(target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'))
+    if(!editing&&!event.nativeEvent.isComposing&&!event.repeat&&!event.altKey&&(event.ctrlKey||event.metaKey)&&event.key==='Enter'&&node&&!busy){event.preventDefault();event.stopPropagation();void quickAction(event.shiftKey?'previous':'next');return}
+    const command=canvasCommand(event.nativeEvent,editing)
     if(!command)return
     if(command==='search'){event.preventDefault();event.stopPropagation();if(compact){setSearchOpen(true);setToolsOpen(false);requestAnimationFrame(()=>searchRef.current?.focus())}else searchRef.current?.focus();return}
     if(command==='clear'){event.preventDefault();event.stopPropagation();setSelected(null);setGroupIds([]);setNodes(prev=>prev.map(n=>({...n,selected:false})));return}
@@ -374,7 +417,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     </div>}
     <div className="mg-visual-body" style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
       {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)} onClose={compact?()=>setPaletteOpen(false):undefined}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
-      <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onDragOver={e=>{
+      <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onPointerDownCapture={startHold} onPointerMoveCapture={moveHold} onPointerUpCapture={cancelHold} onPointerCancelCapture={cancelHold} onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
       }} onDrop={e=>{
         const shape=e.dataTransfer.getData(SHAPE_MIME)
@@ -389,9 +432,9 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
           onConnect={connect} nodesDraggable={!busy&&(!compact||!panOnly)} nodesConnectable={!busy&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
-          onNodeClick={(event,n)=>{setMenu(null);if(selected?.id!==n.id)setQuick(undefined);if(connecting){void connectPick(n.id);return}if(event.shiftKey&&!groupMode){setGroupIds(prev=>[...new Set([...prev,...(node?[node.id]:[]),n.id])]);setSelected(null);setGroupMode(true);setSelectionOpen(true);return}if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
-          onNodeDoubleClick={(_,n)=>{if(connecting||groupMode)return;setSelected({kind:'node',id:n.id});setQuick('label')}}
-          onEdgeClick={(_,e)=>{setMenu(null);setQuick(undefined);setConnecting(undefined);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
+          onNodeClick={(event,n)=>{if(consumeHold())return;setMenu(null);if(selected?.id!==n.id)setQuick(undefined);if(connecting){void connectPick(n.id);return}if(event.shiftKey&&!groupMode){setGroupIds(prev=>[...new Set([...prev,...(node?[node.id]:[]),n.id])]);setSelected(null);setGroupMode(true);setSelectionOpen(true);return}if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
+          onNodeDoubleClick={(_,n)=>{if(held.current||connecting||groupMode)return;setSelected({kind:'node',id:n.id});setQuick('label')}}
+          onEdgeClick={(_,e)=>{if(consumeHold())return;setMenu(null);setQuick(undefined);setConnecting(undefined);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
           onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
           onPaneClick={()=>{setQuick(undefined);setConnecting(undefined);setSelected(null);setGroupIds([]);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
@@ -430,7 +473,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           </ViewportPortal>
           <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
-        <div className="mg-quick-add"><button type="button" aria-label="Quick add node" title="Add process (N)" disabled={busy} onClick={()=>void quickAction('standalone')}>＋</button><button type="button" aria-label="Quick auto layout" title="Auto layout" disabled={busy} onClick={autoLayout}>Layout</button></div>
+        <div className="mg-quick-add"><button type="button" aria-label="Quick add node" title="Add process (N)" disabled={busy} onClick={()=>{if(!consumeHold())void quickAction('standalone')}}>＋</button><button type="button" aria-label="Quick auto layout" title="Auto layout" disabled={busy} onClick={autoLayout}>Layout</button></div>
         {connecting&&<div className="mg-quick-connect" role="status">Tap a target node <button type="button" onClick={()=>setConnecting(undefined)}>Cancel connection</button></div>}
         {!connecting&&(node||edge)&&!groupMode&&<div className="mg-quick-selection" role="group" aria-label="Quick selection actions">
           <button type="button" disabled={busy} onClick={()=>setQuick(v=>v==='label'?undefined:'label')}>Edit</button>
