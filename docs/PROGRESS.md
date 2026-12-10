@@ -159,3 +159,9 @@ Parent: a745f71b296bc2153a8b1e12199afe43cf656306. Checkpoint: commit containing 
 Parent: 8b62f25a987fb9596e986c94acbc7c58c75e8791. Checkpoint: commit containing this entry.
 - SD-03/04 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468140527.
 - SD-05 run 48468315709 check failed: TypeScript inferred state writer line array as a header-only literal union. Explicitly type it string[]. Browser job not yet confirmed. New CI pending; continue independent ED-01 after the correction.
+
+### Session 008 — ED-01 mindmap editor
+Parent: 2eb79b0628a9879fc4d535f06063f5fe43661fb6. Checkpoint: commit containing this entry.
+- Added strict indentation-based single-root tree with explicit IDs for supported shapes, unique plain node identities, bounded depth/count and semantic round-trip. Recursive branch editor supports labels/shapes, add/remove children, sibling order, indent and outdent with subtree preservation and explicit destructive confirmation. Shared source history and local preview.
+- Updated registry, added unit and browser mutation tests. New CI pending. Icons, classes, advanced shape syntax, comments, duplicate identities and inconsistent indentation remain source-only. No mindmap canvas drag; user defers live acceptance until overall implementation.
+- Next ED-02 Gantt/Kanban, then ED-03/04; verify SD-05 corrected CI and ED-01 CI.

@@ -66,3 +66,6 @@ Class and ER use a shared structured form editor, with strict kind-specific pars
 
 ## Session 008 state adapter
 Explicit states, optional plain aliases on simple states, composite blocks and local ordered transitions are represented recursively. Global IDs are unique; transitions only reference direct states of their scope or start/end markers. Limit 200 states, 500 transitions and depth eight. Cross-scope, implicit declarations and advanced constructs are protected by source-only fallback. All GUI mutations use the same candidate round-trip, Mermaid validation and history transaction.
+
+## Session 008 mindmap adapter
+A single root, consistent sibling indentation, bounded depth 12 and 500 nodes, unique node identities and plain/square/round/circle/hexagon shapes form the editable subset. Plain identities equal their labels; explicit shapes use safe IDs. Tree operations move full subtrees, never flatten descendants. Unsupported styles/icons/comments/ambiguous indentation or duplicate IDs use source fallback. The writer canonicalizes indentation only after a validated edit; renderer validation and source history are shared.

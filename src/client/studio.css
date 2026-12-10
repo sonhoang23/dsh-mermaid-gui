@@ -147,3 +147,8 @@
 .dsh-mermaid-studio .mg-sequence-branch{padding:5px 0;border-bottom:1px dashed var(--mg-border)}
 .dsh-mermaid-studio .mg-sequence-add{border-top:1px dashed var(--mg-border)}
 @container(max-width:540px){.dsh-mermaid-studio .mg-sequence-editor{padding:6px}.dsh-mermaid-studio .mg-sequence-item{padding:5px}.dsh-mermaid-studio .mg-sequence-fragment{padding-left:3px}}
+
+/* ED-01: nested mindmap branch editor */
+.dsh-mermaid-studio .mg-mindmap-node{border:1px solid var(--mg-border);border-radius:7px;padding:7px;min-width:0}
+.dsh-mermaid-studio .mg-mindmap-children{display:flex;flex-direction:column;gap:5px;padding:5px 0 0 9px;border-left:2px solid #7186ae}
+@container(max-width:540px){.dsh-mermaid-studio .mg-mindmap-children{padding-left:3px}.dsh-mermaid-studio .mg-mindmap-node{padding:3px}}

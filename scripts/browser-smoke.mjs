@@ -122,6 +122,15 @@ try{
             await page.getByRole('button',{name:'Undo',exact:true}).click()
             assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Paused/)
           }
+          if(label==='Mindmap'){
+            await visible(page.getByRole('region',{name:'Mindmap editor'}))
+            await page.getByRole('button',{name:'Add child',exact:true}).first().click()
+            await visible(page.getByText('New idea 1',{exact:true}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/New idea 1/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/New idea 1/)
+          }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
           await page.getByRole('button',{name:'Preview',exact:true}).click()

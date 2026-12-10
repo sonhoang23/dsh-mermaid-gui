@@ -6,6 +6,8 @@ import { readRecord,writeRecord } from './safe-record-diagram'
 import type { RecordIR } from './safe-record-diagram'
 import {readState,writeState} from './safe-state'
 import type {StateIR} from './safe-state'
+import {readMindmap,writeMindmap} from './safe-mindmap'
+import type {MindmapIR} from './safe-mindmap'
 
 export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
@@ -18,7 +20,7 @@ export const DIAGRAMS:readonly DiagramDescriptor[]=[
   {kind:'class',label:'Class',header:/^classDiagram(?:-v2)?(?:\s|$)/,visual:true,template:{id:'class-basic',label:'Class relationship',source:'classDiagram\n  class User\n  class Order\n  User --> Order\n'}},
   {kind:'er',label:'Entity relationship',header:/^erDiagram(?:\s|$)/,visual:true,template:{id:'er-basic',label:'Customer and order',source:'erDiagram\n  CUSTOMER {\n    int id PK\n  }\n  ORDER {\n    int id PK\n  }\n  CUSTOMER ||--o{ ORDER : places\n'}},
   {kind:'state',label:'State',header:/^stateDiagram(?:-v2)?(?:\s|$)/,visual:true,template:{id:'state-basic',label:'State transition',source:'stateDiagram-v2\n  state Idle\n  state Active\n  [*] --> Idle\n  Idle --> Active\n  Active --> [*]\n'}},
-  {kind:'mindmap',label:'Mindmap',header:/^mindmap(?:\s|$)/,visual:false,template:{id:'mindmap-basic',label:'Idea map',source:'mindmap\n  root((Idea))\n    Context\n    Actions\n'}},
+  {kind:'mindmap',label:'Mindmap',header:/^mindmap(?:\s|$)/,visual:true,template:{id:'mindmap-basic',label:'Idea map',source:'mindmap\n  root((Idea))\n    Context\n    Actions\n'}},
   {kind:'gantt',label:'Gantt',header:/^gantt(?:\s|$)/,visual:false},
   {kind:'kanban',label:'Kanban',header:/^kanban(?:\s|$)/,visual:false},
   {kind:'architecture',label:'Architecture',header:/^architecture-beta(?:\s|$)/,visual:false},
@@ -40,6 +42,7 @@ export type DiagramResult=
   |{ok:true;kind:'sequence';label:string;ir:SequenceIR}
   |{ok:true;kind:'class'|'er';label:string;ir:RecordIR}
   |{ok:true;kind:'state';label:string;ir:StateIR}
+  |{ok:true;kind:'mindmap';label:string;ir:MindmapIR}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)
@@ -50,13 +53,15 @@ export function readDiagram(source:string):DiagramResult{
   if(descriptor?.kind==='sequence')return {...readSequence(source),kind:'sequence',label:descriptor.label}
   if(descriptor?.kind==='class'||descriptor?.kind==='er')return {...readRecord(source,descriptor.kind),kind:descriptor.kind,label:descriptor.label}
   if(descriptor?.kind==='state')return {...readState(source),kind:'state',label:descriptor.label}
+  if(descriptor?.kind==='mindmap')return {...readMindmap(source),kind:'mindmap',label:descriptor.label}
   return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
 }
-export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR
+export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR
 export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if(kind==='flowchart'&&'nodes' in ir)return writeEditableFlow(ir)
   if(kind==='sequence'&&'participants' in ir)return writeSequence(ir)
   if((kind==='class'||kind==='er')&&'entities' in ir&&ir.kind===kind)return writeRecord(ir)
   if(kind==='state'&&'root' in ir&&ir.kind==='state')return writeState(ir)
+  if(kind==='mindmap'&&'tree' in ir&&ir.kind==='mindmap')return writeMindmap(ir)
   throw Error('Visual adapter or model does not match this diagram kind.')
 }
