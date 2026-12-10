@@ -2,6 +2,8 @@ import { readEditableFlow,writeEditableFlow } from './safe-flowchart'
 import type { MermaidIR } from './ir-types'
 import { readSequence,writeSequence } from './safe-sequence'
 import type { SequenceIR } from './safe-sequence'
+import { readRecord,writeRecord } from './safe-record-diagram'
+import type { RecordIR } from './safe-record-diagram'
 
 export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
@@ -11,8 +13,8 @@ export interface DiagramDescriptor {
 export const DIAGRAMS:readonly DiagramDescriptor[]=[
   {kind:'flowchart',label:'Flowchart',header:/^(?:flowchart|graph)(?:\s|$)/,visual:true,template:{id:'flowchart-basic',label:'Basic flowchart',source:'flowchart TD\n  A[Start] --> B{Valid?}\n  B --> C[Finish]\n'}},
   {kind:'sequence',label:'Sequence',header:/^sequenceDiagram(?:\s|$)/,visual:true,template:{id:'sequence-basic',label:'Request and response',source:'sequenceDiagram\n  participant Client\n  participant Server\n  Client->>Server: Request\n  Server-->>Client: Response\n'}},
-  {kind:'class',label:'Class',header:/^classDiagram(?:-v2)?(?:\s|$)/,visual:false,template:{id:'class-basic',label:'Class relationship',source:'classDiagram\n  class User\n  class Order\n  User --> Order\n'}},
-  {kind:'er',label:'Entity relationship',header:/^erDiagram(?:\s|$)/,visual:false,template:{id:'er-basic',label:'Customer and order',source:'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n'}},
+  {kind:'class',label:'Class',header:/^classDiagram(?:-v2)?(?:\s|$)/,visual:true,template:{id:'class-basic',label:'Class relationship',source:'classDiagram\n  class User\n  class Order\n  User --> Order\n'}},
+  {kind:'er',label:'Entity relationship',header:/^erDiagram(?:\s|$)/,visual:true,template:{id:'er-basic',label:'Customer and order',source:'erDiagram\n  CUSTOMER {\n    int id PK\n  }\n  ORDER {\n    int id PK\n  }\n  CUSTOMER ||--o{ ORDER : places\n'}},
   {kind:'state',label:'State',header:/^stateDiagram(?:-v2)?(?:\s|$)/,visual:false,template:{id:'state-basic',label:'State transition',source:'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Active\n  Active --> [*]\n'}},
   {kind:'mindmap',label:'Mindmap',header:/^mindmap(?:\s|$)/,visual:false,template:{id:'mindmap-basic',label:'Idea map',source:'mindmap\n  root((Idea))\n    Context\n    Actions\n'}},
   {kind:'gantt',label:'Gantt',header:/^gantt(?:\s|$)/,visual:false},
@@ -34,6 +36,7 @@ export function detectDiagram(source:string):DiagramDescriptor|undefined{
 export type DiagramResult=
   |{ok:true;kind:'flowchart';label:string;ir:MermaidIR}
   |{ok:true;kind:'sequence';label:string;ir:SequenceIR}
+  |{ok:true;kind:'class'|'er';label:string;ir:RecordIR}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)
@@ -42,10 +45,13 @@ export function readDiagram(source:string):DiagramResult{
     return {...result,kind:'flowchart',label:descriptor.label}
   }
   if(descriptor?.kind==='sequence')return {...readSequence(source),kind:'sequence',label:descriptor.label}
+  if(descriptor?.kind==='class'||descriptor?.kind==='er')return {...readRecord(source,descriptor.kind),kind:descriptor.kind,label:descriptor.label}
   return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
 }
-export function writeDiagram(kind:DiagramKind,ir:MermaidIR|SequenceIR):string{
+export type DiagramIR=MermaidIR|SequenceIR|RecordIR
+export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if(kind==='flowchart'&&'nodes' in ir)return writeEditableFlow(ir)
   if(kind==='sequence'&&'participants' in ir)return writeSequence(ir)
+  if((kind==='class'||kind==='er')&&'entities' in ir&&ir.kind===kind)return writeRecord(ir)
   throw Error('Visual adapter or model does not match this diagram kind.')
 }

@@ -101,6 +101,17 @@ try{
             await page.getByRole('button',{name:'Undo',exact:true}).click()
             assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Browser added/)
           }
+          if(label==='Class'||label==='Entity relationship'){
+            const noun=label==='Class'?'class':'entity'
+            await visible(page.getByRole('region',{name:label==='Class'?'Class editor':'ER editor'}))
+            await page.getByRole('textbox',{name:'New '+noun+' ID',exact:true}).fill('Extra')
+            await page.getByRole('button',{name:'Add '+noun,exact:true}).click()
+            await visible(page.getByText('Extra',{exact:true}).first())
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,label==='Class'?/class Extra/:/Extra/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Extra/)
+          }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
           await page.getByRole('button',{name:'Preview',exact:true}).click()

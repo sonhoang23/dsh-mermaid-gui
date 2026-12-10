@@ -3,13 +3,13 @@ import flowStyles from '@xyflow/react/dist/style.css'
 import styles from './studio.css'
 import { Canvas } from './canvas'
 import { SequenceEditor } from './sequence-editor'
-import type { SequenceIR } from '../core/safe-sequence'
+import { RecordEditor } from './record-editor'
+import type { DiagramIR } from '../core/diagram-registry'
 import { SourceEditor } from './source-editor'
 import type { LineRequest } from './source-editor'
 import { markdownFence, diagnosticLine } from '../core/editor-helpers'
 import { svgToPng } from './png-export'
 import { DIAGRAMS, DEFAULT_TEMPLATE, readDiagram, writeDiagram } from '../core/diagram-registry'
-import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
 import { emptyLayout, emptyLayoutHistory, placeNode } from '../core/layout-memory'
 import type { NodePlacement } from '../core/layout-memory'
@@ -106,7 +106,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     try{const blob=await svgToPng(preview.svg);if(revision.current!==base){setExportStatus('Draft changed during export. Export again.');return}download(baseName+'.png',blob,'image/png');setExportStatus('PNG created.')}
     catch(err){setExportStatus(String(err instanceof Error?err.message:err))}finally{setExportBusy(false)}
   }
-  const mutate=async (ir:MermaidIR|SequenceIR,placement?:NodePlacement):Promise<boolean>=>{
+  const mutate=async (ir:DiagramIR,placement?:NodePlacement):Promise<boolean>=>{
     const base=sourceRef.current,baseRevision=revision.current
     if(!canEdit||mutationPending.current||filePending.current)return false
     mutationPending.current=true;setBusy(true);setIssue('')
@@ -198,7 +198,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     {preview.source===source && preview.error && <div className="mg-status" role="status"><strong>Mermaid validation: </strong>{preview.error}{errorLine&&<button type="button" onClick={()=>{if(mode!=='Source'&&mode!=='Split')setMode('Source');setJump(prev=>({line:errorLine,request:(prev?.request??0)+1}))}}>Go to line {errorLine}</button>}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split') && (flow.ok ?
-        (flow.kind==='flowchart'?<Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/>:<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>) :
+        (flow.kind==='flowchart'?<Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/>:flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>) :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')}>Open Source</button></div>)}
       {(mode==='Source'||mode==='Split') && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}

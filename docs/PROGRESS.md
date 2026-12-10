@@ -1,6 +1,6 @@
 # Progress tracker
 
-Session 007 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
+Session 008 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
 Implemented = code committed; partial = incomplete; accepted = applicable tests and runtime evidence.
 
 | Task | Status | Evidence / next action |
@@ -142,3 +142,9 @@ Parent: 7e499ce2963785146b6caad394ee5c1a88be451b. Checkpoint: commit containing 
 - SD-02 initial implementation: strict explicit participant/actor declarations and aliases, ordered messages (four arrow kinds), nested alt/else, opt, loop and par/and fragments with round-trip checks and limits. Structured editor supports participant/message/fragment creation, editing, order and removal; referenced participants protected. Shared renderer validation and source-history transaction remain required.
 - Unsupported implicit participants, notes, activation, autonumber, directives, comments, advanced arrows and other fragments stay source/preview only. No draggable timeline; form editor plus official Mermaid preview. Added sequence fixtures and browser mutation/undo smoke. New CI pending. Real DSH/mobile and visual-diff acceptance still outstanding.
 - Next verify CI, then SD-03 class adapter; DW-02–07 remain host-gated.
+
+### Session 008 — SD-03/SD-04 class and ER adapters
+Parent: 6dffbc817db102310629361b4776d34dc80dd2a8. Checkpoint: commit containing this entry.
+- SD-02 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48467532617 (129 tests, frozen install, typecheck/build, Chromium). User explicitly requests overall live acceptance after implementation rather than stopping at each milestone. Continue independent implementation; no stable release until acceptance.
+- Added shared structured Class/ER editor and strict independent grammar: explicit declarations; typed fields/methods with visibility, simple parameters and return types; ER attributes, PK/FK/UK and comments; relationship types, endpoint cardinalities and labels. Add/edit/remove, atomic rename updates references, referenced declarations protected. Canonical writer round-trip and Mermaid validation before source commit. New unit and browser cases; CI pending.
+- Unsupported implicit declarations, namespace, generics, annotations, class directives, complex types and advanced ER syntax remain source-only. No canvas dragging for these editors. Next SD-05 state; host-specific write features still need verified API semantics.
