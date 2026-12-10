@@ -69,3 +69,6 @@ Explicit states, optional plain aliases on simple states, composite blocks and l
 
 ## Session 008 mindmap adapter
 A single root, consistent sibling indentation, bounded depth 12 and 500 nodes, unique node identities and plain/square/round/circle/hexagon shapes form the editable subset. Plain identities equal their labels; explicit shapes use safe IDs. Tree operations move full subtrees, never flatten descendants. Unsupported styles/icons/comments/ambiguous indentation or duplicate IDs use source fallback. The writer canonicalizes indentation only after a validated edit; renderer validation and source history are shared.
+
+## Session 008 planning adapters
+Gantt supports YYYY-MM-DD, nonempty explicit sections, tasks with unique IDs, plain labels, supported status tokens, valid dates or earlier-task dependency, and date or bounded duration ends. Reordering that breaks a dependency is refused. Kanban supports explicitly identified columns and one-level cards with plain bracket labels; moves retain identity and order. Unsupported metadata/directives stay source-only; no metadata or task is silently removed. All changes use shared validation/history. No external service or host writes.

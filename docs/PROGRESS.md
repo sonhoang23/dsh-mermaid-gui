@@ -165,3 +165,9 @@ Parent: 2eb79b0628a9879fc4d535f06063f5fe43661fb6. Checkpoint: commit containing 
 - Added strict indentation-based single-root tree with explicit IDs for supported shapes, unique plain node identities, bounded depth/count and semantic round-trip. Recursive branch editor supports labels/shapes, add/remove children, sibling order, indent and outdent with subtree preservation and explicit destructive confirmation. Shared source history and local preview.
 - Updated registry, added unit and browser mutation tests. New CI pending. Icons, classes, advanced shape syntax, comments, duplicate identities and inconsistent indentation remain source-only. No mindmap canvas drag; user defers live acceptance until overall implementation.
 - Next ED-02 Gantt/Kanban, then ED-03/04; verify SD-05 corrected CI and ED-01 CI.
+
+### Session 008 — ED-02 planning editors
+Parent: 842a994d0669ec6e4a88337c857eefdded7a9a4f. Checkpoint: commit containing this entry.
+- SD-05 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468403114. ED-01 code checks passed at start of this slice; browser CI pending.
+- Added strict Gantt and Kanban models/templates and structured editors. Gantt: explicit ISO date format, sections, ordered tasks, unique IDs, dates/durations/status and earlier-task dependencies; guarded deletion and atomic dependency rename. Kanban: explicit columns/cards, ordered moves across columns and edit/remove controls. Both preserve source via bounded semantic round-trip and local validation.
+- Added unit corpus and Chromium mutation smoke; new CI pending. Complex date directives, implicit tasks, multi-task dependencies, Kanban card metadata, arbitrary directives and advanced nesting remain source-only, not silently discarded. No timeline or card drag yet. Next ED-03 architecture/block and ED-04 charts.

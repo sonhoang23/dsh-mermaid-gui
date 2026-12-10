@@ -152,3 +152,9 @@
 .dsh-mermaid-studio .mg-mindmap-node{border:1px solid var(--mg-border);border-radius:7px;padding:7px;min-width:0}
 .dsh-mermaid-studio .mg-mindmap-children{display:flex;flex-direction:column;gap:5px;padding:5px 0 0 9px;border-left:2px solid #7186ae}
 @container(max-width:540px){.dsh-mermaid-studio .mg-mindmap-children{padding-left:3px}.dsh-mermaid-studio .mg-mindmap-node{padding:3px}}
+
+/* ED-02 planning editors */
+.dsh-mermaid-studio .mg-task-status{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dsh-mermaid-studio .mg-task-status label{display:flex;flex-direction:row;align-items:center;gap:3px}
+.dsh-mermaid-studio .mg-task-status input{width:auto}
+.dsh-mermaid-studio .mg-kanban-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:start;gap:8px}

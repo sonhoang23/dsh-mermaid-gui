@@ -86,7 +86,7 @@ try{
       await page.screenshot({path:join(output,name+'-edited.png')})
       if(name==='desktop'){
         page.once('dialog',dialog=>dialog.accept())
-        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap']]){
+        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban']]){
           await page.getByRole('button',{name:'Templates',exact:true}).click()
           const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
           await picker.click()
@@ -130,6 +130,24 @@ try{
             await checkSource(page,/New idea 1/)
             await page.getByRole('button',{name:'Undo',exact:true}).click()
             assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/New idea 1/)
+          }
+          if(label==='Gantt'){
+            await visible(page.getByRole('region',{name:'Gantt editor'}))
+            await page.getByRole('button',{name:'Add section',exact:true}).click()
+            await visible(page.getByText('Section 1',{exact:true}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/section Section 1/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+          }
+          if(label==='Kanban'){
+            await visible(page.getByRole('region',{name:'Kanban editor'}))
+            await page.getByRole('textbox',{name:'New column ID',exact:true}).fill('Done')
+            await page.getByRole('textbox',{name:'New column label',exact:true}).fill('Completed')
+            await page.getByRole('button',{name:'Add column',exact:true}).click()
+            await visible(page.getByText('Completed',{exact:true}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/Done\[Completed\]/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
           }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
