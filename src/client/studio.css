@@ -116,3 +116,15 @@
 .dsh-mermaid-studio .mg-line-gutter pre{margin:0;padding:14px 8px;font:13px/1.6 ui-monospace,monospace;white-space:pre}
 .dsh-mermaid-studio .mg-source-area .mg-source{min-height:0;white-space:pre;overflow:auto;tab-size:2}
 .dsh-mermaid-studio .mg-status button{margin-left:6px}
+
+/* FP-01: bounded resizable desktop panels; compact/split views retain stacked panels. */
+.dsh-mermaid-studio .mg-panel-resize{display:none}
+@container(min-width:821px){
+  .dsh-mermaid-studio .mg-palette{width:var(--mg-palette-width,136px);border-right:0}
+  .dsh-mermaid-studio .mg-inspector{width:var(--mg-inspector-width,200px);border-left:0}
+  .dsh-mermaid-studio .mg-panel-resize{display:block;flex:0 0 8px;align-self:stretch;cursor:col-resize;touch-action:none;position:relative;background:transparent;outline-offset:-2px}
+  .dsh-mermaid-studio .mg-panel-resize::after{content:"";position:absolute;inset:0 3px;background:var(--mg-border)}
+  .dsh-mermaid-studio .mg-panel-resize:hover::after,.dsh-mermaid-studio .mg-panel-resize:focus-visible::after{background:#647ee8}
+  .dsh-mermaid-studio .mg-mode-split .mg-panel-resize{display:none}
+  .dsh-mermaid-studio .mg-mode-split .mg-palette,.dsh-mermaid-studio .mg-mode-split .mg-inspector{width:auto}
+}

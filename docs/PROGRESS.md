@@ -99,3 +99,10 @@ Parent: ddf9b49fb704783d097494c970cfe34dc3d9a942. Checkpoint: commit containing 
 - FP-08 implemented: native source editor with synchronized line gutter, line/character count and explicit line navigation, renderer diagnostic jump where a line is reported, separate validation/GUI errors, safe Markdown fencing, clipboard MMD/Markdown and bounded local PNG rasterization from sanitized SVG. Invalid source drafts remain editable and downloadable. PNG rejects stale draft changes and uses no external service.
 - Added pure tests for line ranges, diagnostics, Markdown fence safety and raster dimensions. New CI pending. Clipboard permissions, line scrolling, SVG-to-PNG browser rasterization and live DSH/mobile remain untested; do not mark export runtime accepted.
 - Next FP-01 resizing follow-up, FP-09 frozen install/browser/host gate. No stable release or version bump yet.
+
+### Session 006 — FP-01 bounded panel resizing
+Parent: f38206d2d197aaf3549b01ec09134208d54f2819. Checkpoint: commit containing this entry.
+- FP-08 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465131069 (106 tests across 11 files, typecheck/build).
+- FP-01 implementation completed with desktop Elements/Inspector separators, pointer capture, keyboard resize (arrows/Home/End), double-click/Enter reset, bounded widths and retained canvas space. Compact/split views preserve stacked panels. No source changes, persistence or host APIs involved.
+- Added sizing regression tests. New CI pending. Actual desktop/touch/keyboard resize acceptance remains unexecuted.
+- Next: FP-09 frozen install and browser/live-host release gate. No stable release.

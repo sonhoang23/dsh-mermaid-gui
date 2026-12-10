@@ -42,3 +42,6 @@ Explicit export/import uses a bounded JSON object with format dsh-mermaid-layout
 
 ## Session 006 source editor and exports
 The native textarea retains exact source and keyboard focus behavior; a line gutter (up to 5000 lines), counts and explicit navigation add no source rewrites. Renderer diagnostics link to a line only when the message identifies an in-range line; strict adapter failures remain distinct from renderer validation. MMD and Markdown copy/download can export invalid drafts. Markdown chooses a fence longer than any embedded backtick run. PNG requires the current sanitized SVG preview, uses local Blob/Image/Canvas with max 4096 pixels per dimension, and rejects revision changes during asynchronous rasterization. Clipboard requires browser permission/secure context; downloads remain available. No remote services or automatic file writes; browser/runtime verification pending.
+
+## Session 006 panel resizing
+Wide visual panes expose independently bounded Elements (120–230px) and Inspector (180–300px) separators with pointer/keyboard resizing and reset. Both widths are view preferences for the mounted canvas and do not change source or layout metadata. The stacked compact/split layouts hide separators. Browser and host acceptance still required.

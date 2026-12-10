@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MutableRefObject } from 'react'
+import type { MutableRefObject, CSSProperties } from 'react'
+import { PanelResize } from './panel-resize'
+import { PANEL_LIMITS } from '../core/panel-sizing'
 import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
@@ -99,6 +101,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
   useEffect(()=>{setMenu(null)},[ir])
   const [instance,setInstance]=useState<ReactFlowInstance<VisualNode,Edge>|null>(null)
   const [paletteOpen,setPaletteOpen]=useState(true)
+  const [paletteWidth,setPaletteWidth]=useState<number>(PANEL_LIMITS.palette.initial)
+  const [inspectorWidth,setInspectorWidth]=useState<number>(PANEL_LIMITS.inspector.initial)
   const [inspectorOpen,setInspectorOpen]=useState(true)
   const [minimap,setMinimap]=useState(false)
   const [snap,setSnap]=useState(false)
@@ -328,8 +332,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
       </form>)}
       <small className="mg-muted">Applying a class replaces direct fill/stroke on selected nodes. Unassign in Properties. Only safe hex colors are supported.</small>
     </div>}
-    <div className="mg-visual-body">
-      {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
+    <div className="mg-visual-body" style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
+      {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
       <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
       }} onDrop={e=>{
@@ -392,7 +396,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
           <button type="button" onClick={closeMenu}>Close</button>
         </div>}
       </div>
-      {inspectorOpen&&<aside className="mg-inspector" aria-label="Inspector">
+      {inspectorOpen&&<><PanelResize panel="inspector" width={inspectorWidth} onResize={setInspectorWidth}/><aside className="mg-inspector" aria-label="Inspector">
         <div className="mg-panel-heading"><strong>Properties</strong><small>{node?'Node':edge?'Connection':'No selection'}</small></div>
         {node ? <form key={JSON.stringify(node)} onSubmit={e => {
           e.preventDefault()
@@ -421,7 +425,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { 
           <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
         </form> : <small>Select a node or connection. Drag a handle to connect nodes.</small>}
         {issue && <small role="alert">{issue}</small>}
-      </aside>}
+      </aside></>}
     </div>
     {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
     <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Layout is separate from source; export/import JSON to persist manually. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
