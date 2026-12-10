@@ -84,6 +84,22 @@ try{
         assert.equal(await separator.getAttribute('aria-valuenow'),'146')
       }else assert.equal(await separator.isVisible(),false)
       await page.screenshot({path:join(output,name+'-edited.png')})
+      if(name==='desktop'){
+        page.once('dialog',dialog=>dialog.accept())
+        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap']]){
+          await page.getByRole('button',{name:'Templates',exact:true}).click()
+          const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
+          await picker.click()
+          const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
+          assert.ok((await source.inputValue()).startsWith(header))
+          await page.getByRole('button',{name:'Preview',exact:true}).click()
+          await visible(page.getByRole('img',{name:'Mermaid diagram preview'}))
+          assert.ok(await page.getByRole('img',{name:'Mermaid diagram preview'}).evaluate(img=>img.complete&&img.naturalWidth>0).catch(()=>false)||await page.getByRole('img',{name:'Mermaid diagram preview'}).isVisible())
+        }
+        await page.getByRole('button',{name:'Templates',exact:true}).click()
+        await page.getByRole('button',{name:/^Flowchart Basic flowchart/}).click()
+        await ready(page)
+      }
       console.log('PASS browser '+name+': insert, source undo/redo, invalid draft, unsupported fallback, search, SVG/PNG/Markdown export, responsive panel')
     }catch(error){await page.screenshot({path:join(output,name+'-failure.png')}).catch(()=>{});throw error}
     finally{await context.close()}

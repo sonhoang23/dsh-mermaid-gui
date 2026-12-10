@@ -128,3 +128,8 @@
   .dsh-mermaid-studio .mg-mode-split .mg-panel-resize{display:none}
   .dsh-mermaid-studio .mg-mode-split .mg-palette,.dsh-mermaid-studio .mg-mode-split .mg-inspector{width:auto}
 }
+
+/* SD-01: compact template picker, source-only capability visible before selection. */
+.dsh-mermaid-studio .mg-template-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;padding:8px;border-bottom:1px solid var(--mg-border);max-height:240px;overflow:auto;flex-shrink:0}
+.dsh-mermaid-studio .mg-template-picker button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:8px;min-height:72px}
+.dsh-mermaid-studio .mg-template-picker button span,.dsh-mermaid-studio .mg-template-picker button small{font-size:11px}

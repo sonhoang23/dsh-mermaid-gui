@@ -129,3 +129,9 @@ Parent: 83c71513f44014c59a31aea2328ff90c94891af4. Checkpoint: commit containing 
 Parent: 5ffd5c8f0ab11dab3a27c8d64d09aed54938f92a. Checkpoint: commit containing this entry.
 - Added isolated workspace fixture bundled only during browser testing (not a production entry). Exercises actual WorkspaceStudio and workspaceAccess client with mocked Better Sidebar routes, validates exact session/cwd/path, save, stale preflight, cancelled/confirmed reload, draft download, and server rejection when revision changes after preflight. Screenshot evidence attached by CI. New CI pending.
 - This is mock-host browser coverage, not live DSH or proof that Better Sidebar enforces expectedMtimeMs in production. DW-01 remains partial/host-blocked; do not broaden workspace writes until host evidence exists. Next verify browser job, then SD-01 independent adapter registry while DW-01 awaits live acceptance.
+
+### Session 007 — SD-01 adapter registry and template picker
+Parent: 2e2928d949a86f21b77feea08a357bbc1d970391. Checkpoint: commit containing this entry.
+- QP-05 standalone browser CI passed after runner pin: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48466863411. Mock-host browser CI pending at start of this slice.
+- Added descriptive registry for 15 Mermaid families and unknown fallback, adapter dispatch for strict flowchart only, shared source/preview shell and explicit template picker (flowchart, sequence, class, ER, state, mindmap). Templates open as new standalone drafts only after dirty confirmation; other kinds visibly source-only until their adapters exist. Added registry unit and template browser smoke cases.
+- New CI pending. DW-01 live DSH evidence remains blocked, so no Markdown/Save As host behavior added. SD-01 implementation available; next SD-02 sequence adapter, while keeping host acceptance separate.

@@ -1,0 +1,46 @@
+import { readEditableFlow,writeEditableFlow } from './safe-flowchart'
+import type { MermaidIR } from './ir-types'
+
+export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'unknown'
+export interface DiagramTemplate {id:string;label:string;source:string}
+export interface DiagramDescriptor {
+  kind:Exclude<DiagramKind,'unknown'>;label:string;header:RegExp;visual:boolean;template?:DiagramTemplate
+}
+export const DIAGRAMS:readonly DiagramDescriptor[]=[
+  {kind:'flowchart',label:'Flowchart',header:/^(?:flowchart|graph)(?:\s|$)/,visual:true,template:{id:'flowchart-basic',label:'Basic flowchart',source:'flowchart TD\n  A[Start] --> B{Valid?}\n  B --> C[Finish]\n'}},
+  {kind:'sequence',label:'Sequence',header:/^sequenceDiagram(?:\s|$)/,visual:false,template:{id:'sequence-basic',label:'Request and response',source:'sequenceDiagram\n  participant Client\n  participant Server\n  Client->>Server: Request\n  Server-->>Client: Response\n'}},
+  {kind:'class',label:'Class',header:/^classDiagram(?:-v2)?(?:\s|$)/,visual:false,template:{id:'class-basic',label:'Class relationship',source:'classDiagram\n  class User\n  class Order\n  User --> Order\n'}},
+  {kind:'er',label:'Entity relationship',header:/^erDiagram(?:\s|$)/,visual:false,template:{id:'er-basic',label:'Customer and order',source:'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n'}},
+  {kind:'state',label:'State',header:/^stateDiagram(?:-v2)?(?:\s|$)/,visual:false,template:{id:'state-basic',label:'State transition',source:'stateDiagram-v2\n  [*] --> Idle\n  Idle --> Active\n  Active --> [*]\n'}},
+  {kind:'mindmap',label:'Mindmap',header:/^mindmap(?:\s|$)/,visual:false,template:{id:'mindmap-basic',label:'Idea map',source:'mindmap\n  root((Idea))\n    Context\n    Actions\n'}},
+  {kind:'gantt',label:'Gantt',header:/^gantt(?:\s|$)/,visual:false},
+  {kind:'kanban',label:'Kanban',header:/^kanban(?:\s|$)/,visual:false},
+  {kind:'architecture',label:'Architecture',header:/^architecture-beta(?:\s|$)/,visual:false},
+  {kind:'block',label:'Block',header:/^block-beta(?:\s|$)/,visual:false},
+  {kind:'pie',label:'Pie',header:/^pie(?:\s|$)/,visual:false},
+  {kind:'xy',label:'XY chart',header:/^xychart(?:-beta)?(?:\s|$)/,visual:false},
+  {kind:'radar',label:'Radar',header:/^radar-beta(?:\s|$)/,visual:false},
+  {kind:'sankey',label:'Sankey',header:/^sankey(?:-beta)?(?:\s|$)/,visual:false},
+  {kind:'quadrant',label:'Quadrant',header:/^quadrantChart(?:\s|$)/,visual:false}
+]
+export const DEFAULT_TEMPLATE=DIAGRAMS[0].template!
+/** Header detection is descriptive only; the local renderer and adapter remain authoritative. */
+export function detectDiagram(source:string):DiagramDescriptor|undefined{
+  const header=source.split(/\r?\n/).map(line=>line.trim()).find(line=>line&&!line.startsWith('%%'))
+  return header?DIAGRAMS.find(d=>d.header.test(header)):undefined
+}
+export type DiagramResult=
+  |{ok:true;kind:'flowchart';label:string;ir:MermaidIR}
+  |{ok:false;kind:DiagramKind;label:string;reason:string}
+export function readDiagram(source:string):DiagramResult{
+  const descriptor=detectDiagram(source)
+  if(descriptor?.kind==='flowchart'){
+    const result=readEditableFlow(source)
+    return {...result,kind:'flowchart',label:descriptor.label}
+  }
+  return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
+}
+export function writeDiagram(kind:DiagramKind,ir:MermaidIR):string{
+  if(kind!=='flowchart')throw Error('Visual adapter is not available for this diagram kind.')
+  return writeEditableFlow(ir)
+}

@@ -54,3 +54,6 @@ Standalone demo Chromium smoke runs separately from frozen typecheck/unit/build.
 
 ## Session 007 mocked workspace browser tests
 Browser fixtures are test-only, use actual workspace components and client route adapter against an in-memory mock with explicit scope and expected revision checks. They exercise preflight conflicts and write-time races separately. Mock route enforcement is not evidence of production Better Sidebar atomicity; live host verification remains mandatory.
+
+## Session 007 diagram registry
+Header detection is descriptive, not renderer validation. Registry descriptors identify known kinds and advertise visual capability explicitly; only the flowchart adapter currently accepts visual mutations. Template selection creates a new standalone draft with existing dirty confirmation and resets history; workspace files are never replaced by template actions. Source-only kinds retain original source and use local preview when valid. Future adapters must implement a strict parser/writer semantic gate before visual capability is enabled.

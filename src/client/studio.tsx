@@ -6,7 +6,7 @@ import { SourceEditor } from './source-editor'
 import type { LineRequest } from './source-editor'
 import { markdownFence, diagnosticLine } from '../core/editor-helpers'
 import { svgToPng } from './png-export'
-import { readEditableFlow, writeEditableFlow } from '../core/safe-flowchart'
+import { DIAGRAMS, DEFAULT_TEMPLATE, readDiagram, writeDiagram } from '../core/diagram-registry'
 import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
 import { emptyLayout, emptyLayoutHistory, placeNode } from '../core/layout-memory'
@@ -14,7 +14,7 @@ import type { NodePlacement } from '../core/layout-memory'
 import { saveWorkspace, validMtime } from '../core/workspace'
 import type { WorkspaceBinding, Toolbar } from './workspace-studio'
 
-const SAMPLE = 'flowchart TD\n  A[Start] --> B{Valid?}\n  B --> C[Finish]\n'
+const SAMPLE = DEFAULT_TEMPLATE.source
 type Mode = 'Visual' | 'Source' | 'Split' | 'Preview'
 type History = { past: string[]; current: string; future: string[] }
 function download(name: string, data: string|Blob, type: string) {
@@ -54,6 +54,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [jump,setJump]=useState<LineRequest>()
   const [busy,setBusy]=useState(false)
   const [expanded,setExpanded]=useState(false)
+  const [templatesOpen,setTemplatesOpen]=useState(false)
   const input=useRef<HTMLInputElement>(null)
   const memory=useRef(emptyLayout())
   const layoutHistory=useRef(emptyLayoutHistory())
@@ -63,7 +64,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const savedSource=useRef(initial)
   const dirty=source!==saved
   const fileBusy=fileState==='saving'||reloading
-  const flow=useMemo(()=>readEditableFlow(source),[source])
+  const flow=useMemo(()=>readDiagram(source),[source])
   const commit=(next:string) => {
     if(filePending.current)return
     if(next===sourceRef.current)return
@@ -108,7 +109,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     if(!canEdit||mutationPending.current||filePending.current)return false
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
-      const next=writeEditableFlow(ir)
+      const next=writeDiagram(flow.kind,ir)
       await validate(next)
       if(sourceRef.current!==base||revision.current!==baseRevision||filePending.current)return false
       if(placement&&ir.nodes.some(n=>n.id===placement.id))memory.current=placeNode(memory.current,ir.direction,placement)
@@ -161,6 +162,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     <style>{flowStyles}</style><style>{styles}</style>
     <header className="mg-toolbar"><strong>Mermaid Studio</strong><span className="mg-muted" title={workspace?.path}>{filename}{dirty?" •":""}</span>
       {!workspace&&<button disabled={busy} onClick={()=>{if(source!==savedSource.current&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}}>New</button>}
+      {!workspace&&<button disabled={busy} aria-pressed={templatesOpen} onClick={()=>setTemplatesOpen(v=>!v)}>Templates</button>}
       {!workspace&&<button disabled={busy} onClick={()=>{if(source===savedSource.current||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}}>Import</button>}
       {workspace&&<><button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{fileState==='saving'?'Saving…':'Save'}</button><button disabled={busy||fileBusy} onClick={()=>void reload()}>{reloading?'Reloading…':'Reload'}</button></>}
       <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
@@ -180,6 +182,13 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     </header>
     <nav className="mg-toolbar" aria-label="Editor mode">{(['Visual','Source','Split','Preview'] as Mode[]).map(m=>
       <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</nav>
+    {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label="Diagram templates">
+      {DIAGRAMS.flatMap(d=>d.template?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
+        if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
+        const template=d.template!
+        openDocument(template.source,template.id+'.mmd');setMode(d.visual?'Visual':'Source');setTemplatesOpen(false)
+      }}><strong>{d.label}</strong><span>{d.template.label}</span><small>{d.visual?'Visual + Source':'Source + Preview'}</small></button>]:[])}
+    </div>}
     {fileStatus&&<div className="mg-status" role="status">{fileStatus}</div>}
     {workspace&&!validMtime(baselineTime)&&<div className="mg-status" role="status">No reliable file revision. Saving disabled; reload or export the draft.</div>}
     {issue && <div className="mg-status" role="alert">{issue}</div>}
@@ -192,7 +201,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       {(mode==='Source'||mode==='Split') && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}
     </main>
-    <footer className="mg-toolbar mg-muted">{preview.source!==source?'Validating…':preview.error?'Preview unavailable':'Mermaid valid · Local rendering'}
+    <footer className="mg-toolbar mg-muted"><span>{flow.label} · {flow.ok?'Visual adapter':'Source only'}</span>{preview.source!==source?'Validating…':preview.error?'Preview unavailable':'Mermaid valid · Local rendering'}
       <span>{workspace?(dirty?'Workspace · Unsaved changes':'Workspace · Saved baseline'):'Standalone draft · Import/export'}</span></footer>
   </section>
 }
