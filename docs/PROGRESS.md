@@ -119,3 +119,8 @@ Parent: 322256b67f346520128ebf9055dffe53e50083ce. Checkpoint: commit containing 
 - FP-09 frozen CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465465581 (frozen install, typecheck/test/build).
 - Added independent Chromium browser job using isolated pinned Playwright tooling (no production dependency/lockfile changes), desktop and narrow touch-emulated viewports, screenshots and browser assertions for insertion, undo/redo, invalid draft export, unsupported fallback, search, SVG/PNG/Markdown and panel resize. New browser CI pending; screenshots are evidence, not visual-diff baselines.
 - Real native DSH/Better Sidebar/mobile hardware acceptance remains unverified; DW-01 and FP-09 partial. Next verify browser run, correct failures, extend host contract regression.
+
+### Session 007 — QP-05 browser runner compatibility
+Parent: 83c71513f44014c59a31aea2328ff90c94891af4. Checkpoint: commit containing this entry.
+- CI run 48466747354: frozen typecheck/unit/build passed; browser job failed before smoke execution because Playwright 1.51.1 does not support ubuntu26.04-x64 (ubuntu-latest). Pin browser runner to ubuntu-24.04. No browser tests claimed passed yet.
+- Next: inspect rerun, expand mock host save/conflict coverage. Live DSH acceptance remains blocked.
