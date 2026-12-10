@@ -9,6 +9,8 @@ import { reconcilePositions } from '../core/layout-memory'
 import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
+import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
+import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
 type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string }, 'mermaidNode'>
@@ -56,6 +58,11 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const menuRef=useRef<HTMLDivElement>(null)
   const searchRef=useRef<HTMLInputElement>(null)
   const [query,setQuery]=useState('')
+  const [groupMode,setGroupMode]=useState(false)
+  const [groupIds,setGroupIds]=useState<string[]>([])
+  const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
+  const displayNodes=useMemo(()=>nodes.map(n=>({...n,selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected])
+  useEffect(()=>{setGroupIds(prev=>prev.filter(id=>ir.nodes.some(n=>n.id===id)))},[ir])
   const [menu,setMenu]=useState<{kind:'node'|'edge';id:string;x:number;y:number}|null>(null)
   const matches=useMemo(()=>findNodes(ir.nodes,query),[ir.nodes,query])
   useEffect(()=>{
@@ -100,7 +107,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     const id=nextNodeId(ir)
     const placement=point?{id,x:point.x,y:point.y}:undefined
     if(await mutate(d=>{d.nodes.push(original?{...original,id}:{id,label:shapeLabel(shape),shape})},placement)){
-      setSelected({kind:'node',id});setInspectorOpen(true)
+      setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});setInspectorOpen(true)
     }
   }
   const connect = (c: Connection) => {
@@ -117,6 +124,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     }))setSelected(prev=>prev?.id===target.id&&prev.kind===target.kind?null:prev)
   }
   const selectNode=(id:string,edit=false)=>{
+    setGroupMode(false);setGroupIds([])
     setSelected({kind:'node',id});setInspectorOpen(true)
     setNodes(prev=>prev.map(n=>({...n,selected:n.id===id})))
     if(edit)setFocusRequest(v=>v+1)
@@ -130,11 +138,39 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     event.preventDefault();event.stopPropagation()
     const bounds=canvasRef.current?.getBoundingClientRect()
     if(!bounds)return
+    setGroupMode(false);setGroupIds([])
     setSelected({kind,id})
     setNodes(prev=>prev.map(n=>({...n,selected:kind==='node'&&n.id===id})))
     setMenu({kind,id,x:Math.max(0,Math.min(event.clientX-bounds.left,bounds.width-160)),y:Math.max(0,Math.min(event.clientY-bounds.top,bounds.height-125))})
   }
   const closeMenu=()=>{setMenu(null);canvasRef.current?.focus()}
+  const toggleGroup=(id:string)=>setGroupIds(prev=>prev.includes(id)?prev.filter(x=>x!==id):[...prev,id])
+  const switchGroup=()=>{
+    if(groupMode){setGroupMode(false);setGroupIds([])}
+    else{setGroupIds(selected?.kind==='node'?[selected.id]:[]);setSelected(null);setGroupMode(true)}
+    setMenu(null)
+  }
+  const copyGroup=()=>{
+    if(!groupIds.length)return
+    setClipboard(copyFragment(ir,groupIds));setIssue('')
+  }
+  const pasteGroup=async(fragment:GraphFragment|null=clipboard)=>{
+    if(busy||!fragment)return
+    const result=pasteFragment(ir,fragment)
+    if(!result){setIssue('Paste would exceed the visual graph limits or contains no nodes.');return}
+    if(await onChange(result.ir)){setGroupIds(result.ids);setGroupMode(true);setSelected(null);setIssue('')}
+  }
+  const deleteGroup=async()=>{
+    if(busy||!groupIds.length)return
+    if(await onChange(deleteNodes(ir,groupIds))){setGroupIds([]);setIssue('')}
+  }
+  const arrangeGroup=(action:Arrangement)=>{
+    const result=arrangeNodes(nodes,groupIds,action)
+    if(!result)return
+    if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
+    memory.current={direction:ir.direction,positions:{...memory.current.positions,...result}}
+    setNodes(prev=>prev.map(n=>result[n.id]?{...n,position:result[n.id]}:n))
+  }
   const keyDown=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
     const target=event.target
     if(!(target instanceof HTMLElement))return
@@ -142,7 +178,14 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     const command=canvasCommand(event.nativeEvent,Boolean(target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')))
     if(!command)return
     if(command==='search'){event.preventDefault();event.stopPropagation();searchRef.current?.focus();return}
-    if(command==='clear'){event.preventDefault();event.stopPropagation();setSelected(null);setNodes(prev=>prev.map(n=>({...n,selected:false})));return}
+    if(command==='clear'){event.preventDefault();event.stopPropagation();setSelected(null);setGroupIds([]);setNodes(prev=>prev.map(n=>({...n,selected:false})));return}
+    if(groupMode){
+      if(command==='copy'&&groupIds.length){event.preventDefault();event.stopPropagation();copyGroup()}
+      if(command==='paste'&&clipboard&&!busy){event.preventDefault();event.stopPropagation();void pasteGroup()}
+      if(command==='duplicate'&&groupIds.length&&!busy){event.preventDefault();event.stopPropagation();void pasteGroup(copyFragment(ir,groupIds))}
+      if(command==='delete'&&groupIds.length&&!busy){event.preventDefault();event.stopPropagation();void deleteGroup()}
+      return
+    }
     if(!selected||busy)return
     if(command==='delete'){event.preventDefault();event.stopPropagation();void remove();return}
     if(command==='duplicate'&&node){event.preventDefault();event.stopPropagation();void add(node.shape,undefined,node);return}
@@ -155,6 +198,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button aria-pressed={inspectorOpen} onClick={()=>setInspectorOpen(v=>!v)}>Inspector</button>
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
       <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
+      <button aria-pressed={groupMode} onClick={switchGroup}>Multi-select</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
@@ -169,6 +213,16 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       {query.trim()&&<><small role="status">{matches.length} matches</small><button type="button" onClick={()=>setQuery('')}>Clear</button></>}
       {query.trim()&&matches.length>0&&<div className="mg-search-results" aria-label="Node search results">{matches.slice(0,20).map(n=><button key={n.id} type="button" onClick={()=>locate(n.id)} title={n.label}>{n.id} · {n.label}</button>)}{matches.length>20&&<small>Refine search to see more.</small>}</div>}
     </div>
+    {groupMode&&<div className="mg-group-bar" aria-label="Group actions">
+      <div className="mg-actions"><strong>{groupIds.length} selected</strong><button type="button" onClick={()=>setGroupIds(ir.nodes.map(n=>n.id))}>All</button><button type="button" onClick={()=>setGroupIds([])}>Clear</button>
+      <button type="button" disabled={!groupIds.length} onClick={copyGroup}>Copy</button><button type="button" disabled={busy||!clipboard} onClick={()=>void pasteGroup()}>Paste</button>
+      <button type="button" disabled={busy||!groupIds.length} onClick={()=>void pasteGroup(copyFragment(ir,groupIds))}>Duplicate</button>
+      <button type="button" disabled={busy||!groupIds.length} onClick={()=>void deleteGroup()}>Delete</button>
+      <button type="button" disabled={busy||groupIds.length<2} onClick={()=>arrangeGroup('align-x')}>Align left</button><button type="button" disabled={busy||groupIds.length<2} onClick={()=>arrangeGroup('align-y')}>Align top</button>
+      <button type="button" disabled={busy||groupIds.length<3} onClick={()=>arrangeGroup('distribute-x')}>Space X</button><button type="button" disabled={busy||groupIds.length<3} onClick={()=>arrangeGroup('distribute-y')}>Space Y</button></div>
+      <div className="mg-group-nodes" aria-label="Select nodes">{ir.nodes.map(n=><button key={n.id} type="button" aria-pressed={groupIds.includes(n.id)} onClick={()=>toggleGroup(n.id)} title={n.label}>{n.id} · {n.label}</button>)}</div>
+      <small className="mg-muted">Click nodes to toggle selection. Copy is local to this canvas; only internal connections are copied.</small>
+    </div>}
     <div className="mg-visual-body">
       {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
       <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onDragOver={e=>{
@@ -182,16 +236,16 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
         const x=point.x-80,y=point.y-30
         void add(shape,snap?{x:Math.round(x/18)*18,y:Math.round(y/18)*18}:{x,y})
       }}>
-        <ReactFlow<VisualNode,Edge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView onInit={setInstance}
+        <ReactFlow<VisualNode,Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} fitView onInit={setInstance}
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
-          onNodeDragStop={(_,n)=>{if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}};memory.current.positions[n.id]={...n.position}}}
+          onNodeDragStop={(_,n,dragged)=>{if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}};for(const item of dragged?.length?dragged:[n])memory.current.positions[item.id]={...item.position}}}
           onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
-          onNodeClick={(_,n)=>{setMenu(null);setSelected({kind:'node',id:n.id});canvasRef.current?.focus()}}
+          onNodeClick={(_,n)=>{setMenu(null);if(groupMode)toggleGroup(n.id);else setSelected({kind:'node',id:n.id});canvasRef.current?.focus()}}
           onNodeDoubleClick={(_,n)=>selectNode(n.id,true)}
-          onEdgeClick={(_,e)=>{setMenu(null);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
+          onEdgeClick={(_,e)=>{setMenu(null);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
           onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
-          onPaneClick={()=>{setSelected(null);setMenu(null);canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
+          onPaneClick={()=>{setSelected(null);setGroupIds([]);setMenu(null);canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
           <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
         {menu&&<div ref={menuRef} className="mg-context" style={{left:menu.x,top:menu.y}} role="group" aria-label="Selection actions">
@@ -230,6 +284,6 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
         {issue && <small role="alert">{issue}</small>}
       </aside>}
     </div>
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove.</small>
+    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }

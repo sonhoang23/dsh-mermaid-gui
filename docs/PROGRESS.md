@@ -55,3 +55,10 @@ Parent: 8bd218abae0b01912053cdbf7d767d2b458866e8. Checkpoint: commit containing 
 - FP-03 implemented (acceptance pending): scoped node/edge context actions, search by ID/label with zoom-to-node, explicit shortcuts, Escape and outside-pointer dismissal. Search and selection do not rewrite source. Existing minimap/snap retained.
 - Added pure command/search regression tests. Local check unavailable: environment has Node 22.16, no pnpm and cannot resolve github.com; new commit CI pending. No browser/live DSH/mobile tests performed.
 - FP-01 remains partial (resizing/host acceptance); FP-02 implemented; next FP-04 multi-select and atomic graph actions, then FP-05. DW-01 still needs real workspace acceptance.
+
+### Session 005 — FP-04 atomic graph actions
+Parent: b27b7f6d798ef851a75ca48cf0ef3d939b0d1581. Checkpoint: commit containing this entry (see git log).
+- FP-03 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462706529. Browser and DSH focus/shortcuts remain unverified.
+- FP-04 implemented initial group workflow: explicit multi-select mode, canvas click and keyboard/touch selection list, select all/clear, local copy/paste/duplicate with remapped IDs and internal edges, atomic delete including incident edges. Source actions use one validated commit/history entry; alignment and distribution update session-only positions, not source or source undo history.
+- Added unit cases for fragment copy/remapping, deletion, limits and coordinates, plus shortcut tests. New CI pending; local and live DSH/mobile not run. Clipboard scoped to mounted canvas, not OS clipboard; marquee selection and layout undo remain deferred (FP-07), runtime multi-drag acceptance pending.
+- Next: verify CI, continue FP-05 strict nested subgraph grammar and visual editing; FP-01 resizing, FP-02/03/04 runtime acceptance and DW-01 host conflicts remain outstanding.

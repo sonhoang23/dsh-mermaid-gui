@@ -86,3 +86,11 @@
 .dsh-mermaid-studio .mg-canvas{position:relative}
 .dsh-mermaid-studio .mg-context{position:absolute;z-index:20;display:flex;flex-direction:column;gap:3px;width:150px;max-width:100%;padding:5px;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:6px;box-shadow:0 4px 16px #0003}
 .dsh-mermaid-studio .mg-context button{text-align:left;min-height:24px;font-size:12px}
+
+/* FP-04: compact group commands and touch/keyboard selection list. */
+.dsh-mermaid-studio .mg-group-bar{display:flex;flex-direction:column;gap:5px;padding:6px 8px;border-bottom:1px solid var(--mg-border);flex-shrink:0}
+.dsh-mermaid-studio .mg-group-bar .mg-actions{align-items:center}
+.dsh-mermaid-studio .mg-group-bar .mg-actions strong{font-size:12px}
+.dsh-mermaid-studio .mg-group-nodes{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding-bottom:3px}
+.dsh-mermaid-studio .mg-group-nodes button{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.dsh-mermaid-studio .mg-group-nodes button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 14%,transparent)}

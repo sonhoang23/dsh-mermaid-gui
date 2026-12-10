@@ -24,3 +24,6 @@ The canvas uses a namespaced shape drag payload; validate membership in the 13-s
 
 ## Session 005 canvas command contract
 Node search is case-insensitive over ID/label, in source order; locating a node changes selection and viewport only. Context actions target the clicked node/edge, dismiss on outside pointer or Escape, and use the existing validated source mutation gate. Keyboard commands are scoped to the visual editor, avoid input/control/contenteditable and IME targets, and use Delete (not Backspace), F2, Ctrl/Meta+F and Ctrl/Meta+D. No document-global command listener. Live host shortcut and focus acceptance remain pending.
+
+## Session 005 group actions contract
+Multi-select is an explicit canvas mode with click and touch/keyboard list selection. Copy stores a cloned fragment locally in the mounted canvas, not system clipboard; only edges internal to the selection are copied. Paste/duplicate remap IDs, respect 500-node/1000-edge bounds, and submit one validated source candidate. Delete removes selected nodes and incident edges atomically. Align left/top and distribute by X/Y affect session layout memory only, with no source mutation or source undo entry; layout undo/persistence belongs to FP-07. Unsupported syntax remains source-only. No host writes are performed by group actions.

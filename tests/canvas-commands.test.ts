@@ -17,6 +17,8 @@ describe('canvas commands',()=>{
     expect(canvasCommand(key('F2'),false)).toBe('edit')
     expect(canvasCommand(key('Escape'),false)).toBe('clear')
     expect(canvasCommand(key('Backspace'),false)).toBeUndefined()
+    expect(canvasCommand(key('c',{ctrlKey:true}),false)).toBe('copy')
+    expect(canvasCommand(key('v',{metaKey:true}),false)).toBe('paste')
   })
   it('does not hijack inputs, composing, repeats or unrelated modifiers',()=>{
     expect(canvasCommand(key('Delete'),true)).toBeUndefined()
