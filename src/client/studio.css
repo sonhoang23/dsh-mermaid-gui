@@ -105,3 +105,14 @@
 .dsh-mermaid-studio .mg-frame-active{border-color:#647ee8;border-style:solid}
 .dsh-mermaid-studio button.mg-frame-title{position:absolute;top:3px;left:7px;max-width:calc(100% - 14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:auto;touch-action:none;cursor:grab;background:var(--background-primary,Canvas);font-size:12px;padding:3px 6px}
 .dsh-mermaid-studio button.mg-frame-title:active{cursor:grabbing}
+
+/* FP-08: line numbers and source navigation; keep the native textarea focus model. */
+.dsh-mermaid-studio .mg-source-editor{display:flex;flex-direction:column;flex:1;min-width:0;min-height:180px;overflow:hidden}
+.dsh-mermaid-studio .mg-source-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;padding:5px 8px;border-bottom:1px solid var(--mg-border)}
+.dsh-mermaid-studio .mg-source-toolbar form{margin:0}
+.dsh-mermaid-studio .mg-source-toolbar input{width:75px}
+.dsh-mermaid-studio .mg-source-area{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
+.dsh-mermaid-studio .mg-line-gutter{flex-shrink:0;min-width:38px;text-align:right;overflow:hidden;border-right:1px solid var(--mg-border);opacity:.6}
+.dsh-mermaid-studio .mg-line-gutter pre{margin:0;padding:14px 8px;font:13px/1.6 ui-monospace,monospace;white-space:pre}
+.dsh-mermaid-studio .mg-source-area .mg-source{min-height:0;white-space:pre;overflow:auto;tab-size:2}
+.dsh-mermaid-studio .mg-status button{margin-left:6px}

@@ -92,3 +92,10 @@ Parent: 38aa3469e809666bf018bf1551d3afb875ce243a. Checkpoint: commit containing 
 - Independent 50-step layout undo/redo for node/group dragging, alignment, distribution, nudge, reset and import. Layout history survives mode switches but resets on source revision/open/reload, avoiding stale graph snapshots. Source history unchanged; palette placement accompanies a source mutation.
 - Added codec/history regression tests. CI pending. Browser file picker/download, pointer history, DSH/mobile not executed.
 - Next: FP-08 source editor/diagnostics/export, FP-01 resizing, frozen CI and live acceptance at FP-09.
+
+### Session 006 — FP-08 source editor and local exports
+Parent: ddf9b49fb704783d097494c970cfe34dc3d9a942. Checkpoint: commit containing this entry.
+- FP-07 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464881449.
+- FP-08 implemented: native source editor with synchronized line gutter, line/character count and explicit line navigation, renderer diagnostic jump where a line is reported, separate validation/GUI errors, safe Markdown fencing, clipboard MMD/Markdown and bounded local PNG rasterization from sanitized SVG. Invalid source drafts remain editable and downloadable. PNG rejects stale draft changes and uses no external service.
+- Added pure tests for line ranges, diagnostics, Markdown fence safety and raster dimensions. New CI pending. Clipboard permissions, line scrolling, SVG-to-PNG browser rasterization and live DSH/mobile remain untested; do not mark export runtime accepted.
+- Next FP-01 resizing follow-up, FP-09 frozen install/browser/host gate. No stable release or version bump yet.

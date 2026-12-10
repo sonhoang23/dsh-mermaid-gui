@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import flowStyles from '@xyflow/react/dist/style.css'
 import styles from './studio.css'
 import { Canvas } from './canvas'
+import { SourceEditor } from './source-editor'
+import type { LineRequest } from './source-editor'
+import { markdownFence, diagnosticLine } from '../core/editor-helpers'
+import { svgToPng } from './png-export'
 import { readEditableFlow, writeEditableFlow } from '../core/safe-flowchart'
 import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
@@ -13,8 +17,8 @@ import type { WorkspaceBinding, Toolbar } from './workspace-studio'
 const SAMPLE = 'flowchart TD\n  A[Start] --> B{Valid?}\n  B --> C[Finish]\n'
 type Mode = 'Visual' | 'Source' | 'Split' | 'Preview'
 type History = { past: string[]; current: string; future: string[] }
-function download(name: string, data: string, type: string) {
-  const url = URL.createObjectURL(new Blob([data], {type}))
+function download(name: string, data: string|Blob, type: string) {
+  const url = URL.createObjectURL(data instanceof Blob?data:new Blob([data], {type}))
   const a = document.createElement('a'); a.href=url; a.download=name; a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
@@ -45,6 +49,9 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [filename,setFilename]=useState(initialName)
   const [preview,setPreview]=useState<{source:string;svg:string;error:string}>({source:'',svg:'',error:''})
   const [issue,setIssue]=useState('')
+  const [exportStatus,setExportStatus]=useState('')
+  const [exportBusy,setExportBusy]=useState(false)
+  const [jump,setJump]=useState<LineRequest>()
   const [busy,setBusy]=useState(false)
   const [expanded,setExpanded]=useState(false)
   const input=useRef<HTMLInputElement>(null)
@@ -62,7 +69,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     if(next===sourceRef.current)return
     sourceRef.current=next;revision.current++;layoutHistory.current=emptyLayoutHistory()
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
-    setIssue('')
+    setIssue('');setExportStatus('');setJump(undefined)
     setFileStatus('')
     if(access)setFileState('idle')
   }
@@ -71,7 +78,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setFilename(name);setIssue('')
+    setFilename(name);setIssue('');setExportStatus('');setJump(undefined)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -84,6 +91,18 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     return ()=>{cancelled=true;clearTimeout(timer)}
   },[source,visible])
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
+  const errorLine=preview.source===source&&preview.error?diagnosticLine(preview.error,source):null
+  const baseName=filename.replace(/\.[^.]+$/,'')
+  const copy=async(text:string)=>{
+    try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable; use MMD or Markdown download.');await navigator.clipboard.writeText(text);setExportStatus('Copied to clipboard.')}
+    catch(err){setExportStatus(String(err instanceof Error?err.message:err))}
+  }
+  const exportPng=async()=>{
+    if(exportBusy||preview.source!==source||!preview.svg)return
+    const base=revision.current;setExportBusy(true);setExportStatus('')
+    try{const blob=await svgToPng(preview.svg);if(revision.current!==base){setExportStatus('Draft changed during export. Export again.');return}download(baseName+'.png',blob,'image/png');setExportStatus('PNG created.')}
+    catch(err){setExportStatus(String(err instanceof Error?err.message:err))}finally{setExportBusy(false)}
+  }
   const mutate=async (ir:MermaidIR,placement?:NodePlacement):Promise<boolean>=>{
     const base=sourceRef.current,baseRevision=revision.current
     if(!canEdit||mutationPending.current||filePending.current)return false
@@ -154,6 +173,9 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       <button onClick={redo} disabled={!history.future.length||busy||fileBusy}>Redo</button>
       <button onClick={()=>download(filename,source,'text/plain;charset=utf-8')}>MMD ↓</button>
       <button disabled={preview.source!==source||!preview.svg} onClick={()=>download(filename.replace(/\.[^.]+$/,'')+'.svg',preview.svg,'image/svg+xml')}>SVG ↓</button>
+      <button disabled={exportBusy||preview.source!==source||!preview.svg} onClick={()=>void exportPng()}>{exportBusy?'PNG…':'PNG ↓'}</button>
+      <button onClick={()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')}>MD ↓</button>
+      <button onClick={()=>void copy(source)}>Copy MMD</button><button onClick={()=>void copy(markdownFence(source))}>Copy MD</button>
       <button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Restore':'Expand'}</button>
     </header>
     <nav className="mg-toolbar" aria-label="Editor mode">{(['Visual','Source','Split','Preview'] as Mode[]).map(m=>
@@ -161,12 +183,13 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     {fileStatus&&<div className="mg-status" role="status">{fileStatus}</div>}
     {workspace&&!validMtime(baselineTime)&&<div className="mg-status" role="status">No reliable file revision. Saving disabled; reload or export the draft.</div>}
     {issue && <div className="mg-status" role="alert">{issue}</div>}
-    {preview.source===source && preview.error && <div className="mg-status" role="status">{preview.error}</div>}
+    {exportStatus&&<div className="mg-status" role="status">{exportStatus}</div>}
+    {preview.source===source && preview.error && <div className="mg-status" role="status"><strong>Mermaid validation: </strong>{preview.error}{errorLine&&<button type="button" onClick={()=>{if(mode!=='Source'&&mode!=='Split')setMode('Source');setJump(prev=>({line:errorLine,request:(prev?.request??0)+1}))}}>Go to line {errorLine}</button>}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split') && (flow.ok ?
         <Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/> :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')}>Open Source</button></div>)}
-      {(mode==='Source'||mode==='Split') && <textarea className="mg-source" aria-label="Mermaid source" spellCheck={false} readOnly={fileBusy} value={source} onChange={e=>commit(e.target.value)}/>}
+      {(mode==='Source'||mode==='Split') && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}
     </main>
     <footer className="mg-toolbar mg-muted">{preview.source!==source?'Validating…':preview.error?'Preview unavailable':'Mermaid valid · Local rendering'}
