@@ -32,6 +32,8 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
+      - name: Check browser script syntax
+        run: node --check scripts/browser-smoke.mjs
       - run: pnpm build
       - name: Install isolated browser test tooling
         run: |

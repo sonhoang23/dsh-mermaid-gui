@@ -170,7 +170,7 @@ try{
               Pie:['slice',['Label','Value'],['Extra','10']],
               'XY chart':['line',['Values (comma separated)'],['10, 20, 30']],
               Radar:['curve',['Curve ID','Values (comma separated)'],['TeamB','2, 3, 4']],
-              Sankey:['flow',['Source','Target','Value'],['Output','Archive','3']],
+              Sankey:['flow',['Source','Target','Value'],['Archive','Output','3']],
               Quadrant:['point',['Label','X (0 to 1)','Y (0 to 1)'],['Extra','0.4','0.6']]
             }[label]
             const [type,fields,values]=spec

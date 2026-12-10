@@ -198,3 +198,9 @@ Parent: 66b09979919009078fafa4ebf83cf7bab759e9bd. Checkpoint: commit containing 
 - ED-03 corrected browser run at start of this slice: Run 48504386121: completed, success.
 - Implemented bounded Pie, XY, Radar, Sankey and Quadrant structured forms/templates, ordered chart rows, duplicate and numeric validation, series length/scale checks and Sankey acyclicity. All five use strict semantic generation and shared renderer/history gate. Added ten unit cases and Chromium mutation/undo checks.
 - New CI pending; live DSH/mobile not run. Advanced syntax and other diagram families remain source-only; ED-04 partial until renderer/browser and remaining-kind audit. ED-05/SD-06 release gates outstanding. Next verify ED-03/04 CI, audit remaining Mermaid kinds and capability matrix.
+
+### Session 009 — ED-04 smoke assertion isolation
+Parent: 49712a87be39225cd89c0f23bf30c6f41a578623. Checkpoint: commit containing this entry.
+- ED-03 corrected full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504386121. ED-04 check job passed 193/193 unit tests across 20 files, frozen install, typecheck/build (run 48504733232); browser still pending at review.
+- Sankey mutation fixture now adds a unique source label Archive, not Output which is already present in the template; undo assertion therefore actually checks removal of the new edge. Add early node --check on the browser script before build and browser tooling installation.
+- New CI pending. Next inspect browser runs; ED-04 remaining-family audit and ED-05/SD-06 gates pending. Live DSH/mobile not run.
