@@ -106,3 +106,10 @@ Parent: f38206d2d197aaf3549b01ec09134208d54f2819. Checkpoint: commit containing 
 - FP-01 implementation completed with desktop Elements/Inspector separators, pointer capture, keyboard resize (arrows/Home/End), double-click/Enter reset, bounded widths and retained canvas space. Compact/split views preserve stacked panels. No source changes, persistence or host APIs involved.
 - Added sizing regression tests. New CI pending. Actual desktop/touch/keyboard resize acceptance remains unexecuted.
 - Next: FP-09 frozen install and browser/live-host release gate. No stable release.
+
+### Session 006 — FP-09 reproducible CI gate
+Parent: e6dbc587b2db0a0bb4503e187ca1d5fe7f87a48a. Checkpoint: commit containing this entry.
+- FP-01 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465351880 (109 tests across 12 files, typecheck/build).
+- CI now requires pnpm install --frozen-lockfile against the committed lockfile. New CI pending. No dependency version change in this commit.
+- Implementation scope FP-01 through FP-08 is available on main (bounded grammar, not full Mermaid feature parity). Browser and DSH desktop/mobile acceptance remain blocked in this environment; FP-09 release gate stays partial. Do not publish or bump stable version without evidence.
+- Next: verify frozen CI, add browser smoke/regression coverage under QP-05, then execute real native/Better Sidebar conflict and mobile acceptance under DW-01/FP-09. Continue later adapter milestones by dependency.

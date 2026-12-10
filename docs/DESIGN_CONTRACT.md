@@ -45,3 +45,6 @@ The native textarea retains exact source and keyboard focus behavior; a line gut
 
 ## Session 006 panel resizing
 Wide visual panes expose independently bounded Elements (120–230px) and Inspector (180–300px) separators with pointer/keyboard resizing and reset. Both widths are view preferences for the mounted canvas and do not change source or layout metadata. The stacked compact/split layouts hide separators. Browser and host acceptance still required.
+
+## Session 006 reproducible CI
+CI installs using the committed pnpm lockfile in frozen mode, then executes pnpm check (typecheck, unit tests and build). Passing this gate is not browser, mobile or live DSH acceptance and does not authorize a stable release.
