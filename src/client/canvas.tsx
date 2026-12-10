@@ -4,7 +4,7 @@ import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, a
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import { computeLayout } from '../core/dagre'
-import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, setEdgeKind } from '../core/safe-flowchart'
+import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, safeId, setEdgeKind } from '../core/safe-flowchart'
 import { reconcilePositions } from '../core/layout-memory'
 import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
@@ -49,7 +49,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
   const auto=computeLayout(ir.nodes, ir.edges, ir.subgraphs, ir.direction)
   const pos=reconcilePositions(memory,ir.direction,auto)
   return ir.nodes.map(n => ({ id: n.id, type: 'mermaidNode', position: pos[n.id] ?? {x:0,y:0},
-    data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color,borderColor:n.borderColor,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
+    data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
 export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory> }) {
@@ -62,6 +62,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const [query,setQuery]=useState('')
   const [groupMode,setGroupMode]=useState(false)
   const [groupsOpen,setGroupsOpen]=useState(false)
+  const [classesOpen,setClassesOpen]=useState(false)
   const [groupTarget,setGroupTarget]=useState('')
   const dragFrame=useRef<{id:string;pointer:number;x:number;y:number;zoom:number;start:Record<string,{x:number;y:number}>}|null>(null)
   const [newGroupLabel,setNewGroupLabel]=useState('')
@@ -218,6 +219,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
       <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
       <button aria-pressed={groupMode} onClick={switchGroup}>Multi-select</button>
+      <button aria-pressed={classesOpen} onClick={()=>setClassesOpen(v=>!v)}>Classes ({ir.classes?.length??0})</button>
       <button aria-pressed={groupsOpen} onClick={()=>setGroupsOpen(v=>!v)}>Groups ({ir.subgraphs.length})</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
@@ -269,6 +271,28 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
         <button disabled={busy||!selectedNodeIds.length}>Group selected</button>
       </form>
       <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>
+    </div>}
+    {classesOpen&&<div className="mg-group-bar" aria-label="Class manager">
+      <form className="mg-actions" onSubmit={async e=>{
+        e.preventDefault();const form=e.currentTarget,f=new FormData(form),name=String(f.get('name')).trim(),fill=String(f.get('fill')).trim(),stroke=String(f.get('stroke')).trim()
+        if(!safeId(name)||(!fill&&!stroke)||(fill&&!safeColor(fill))||(stroke&&!safeColor(stroke))||ir.classes?.some(c=>c.name===name)){setIssue('Use a unique class ID and at least one #RRGGBB color.');return}
+        if(await mutate(d=>{d.classes=[...(d.classes??[]),{name,...(fill?{fill}:{}),...(stroke?{stroke}:{})}]}))form.reset()
+      }}>
+        <label className="mg-inline">Class ID <input name="name" required maxLength={80}/></label>
+        <label className="mg-inline">Fill <input name="fill" placeholder="#RRGGBB"/></label>
+        <label className="mg-inline">Stroke <input name="stroke" placeholder="#RRGGBB"/></label>
+        <button disabled={busy}>Add class</button>
+      </form>
+      {(ir.classes??[]).map(c=><form key={JSON.stringify(c)} className="mg-actions" onSubmit={e=>{
+        e.preventDefault();const f=new FormData(e.currentTarget),fill=String(f.get('fill')).trim(),stroke=String(f.get('stroke')).trim()
+        if((!fill&&!stroke)||(fill&&!safeColor(fill))||(stroke&&!safeColor(stroke))){setIssue('Use at least one #RRGGBB color.');return}
+        void mutate(d=>{d.classes=d.classes?.map(item=>item.name===c.name?{name:c.name,...(fill?{fill}:{}),...(stroke?{stroke}:{})}:item)})
+      }}>
+        <strong>{c.name}</strong><label className="mg-inline">Fill <input name="fill" defaultValue={c.fill??''} placeholder="#RRGGBB"/></label><label className="mg-inline">Stroke <input name="stroke" defaultValue={c.stroke??''} placeholder="#RRGGBB"/></label>
+        <button disabled={busy}>Update</button><button type="button" disabled={busy||ir.nodes.some(n=>n.className===c.name)} onClick={()=>void mutate(d=>{d.classes=d.classes?.filter(item=>item.name!==c.name)})}>Remove unused</button>
+        <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>void mutate(d=>{for(const n of d.nodes)if(selectedNodeIds.includes(n.id)){n.className=c.name;delete n.color;delete n.borderColor}})}>Apply to selected</button>
+      </form>)}
+      <small className="mg-muted">Applying a class replaces direct fill/stroke on selected nodes. Unassign in Properties. Only safe hex colors are supported.</small>
     </div>}
     <div className="mg-visual-body">
       {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
@@ -341,13 +365,14 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           const f = new FormData(e.currentTarget)
           const label = String(f.get('label')).trim()
           const shape = String(f.get('shape')) as IRNode['shape']
-          const color=String(f.get('fill')).trim(),borderColor=String(f.get('stroke')).trim()
+          const color=String(f.get('fill')).trim(),borderColor=String(f.get('stroke')).trim(),className=String(f.get('className')??'')
           if (!safeLabel(label)|| (color&&!safeColor(color)) || (borderColor&&!safeColor(borderColor))) {setIssue('Use plain-text labels and #RRGGBB colors (or leave empty).'); return}
-          mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.color=color||undefined;n.borderColor=borderColor||undefined})
+          mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.className=className||undefined;n.color=className?undefined:color||undefined;n.borderColor=className?undefined:borderColor||undefined})
         }}>
           <small>ID: {node.id}{node.subgraph?' · '+groupPath(ir,node.subgraph):''}</small>
           <label>Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
           <label>Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
+          <label>Class<select name="className" defaultValue={node.className??''}><option value="">None</option>{(ir.classes??[]).map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
           <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
           <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>
           <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>

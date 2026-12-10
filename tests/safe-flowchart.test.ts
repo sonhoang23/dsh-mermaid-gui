@@ -29,7 +29,7 @@ describe('strict flowchart adapter',()=>{
   })
   it.each([
     'sequenceDiagram\n A->>B: Hello','flowchart TD; A --> B',
-    'flowchart TD\n %% comment\n A --> B','flowchart TD\n subgraph S\n A --> B\n end',
+    'flowchart TD\n %%{init: {}}%%\n A --> B','flowchart TD\n subgraph S\n A --> B\n end',
     'flowchart TD\n A[Hello]:::important','flowchart TD\n A --> B\n style A fill:red',
     'flowchart TD\n A --> B\n click A "https://example.com"','flowchart TD\n A@{ shape: rect }',
     'flowchart TD\n A[First]\n A[Different]','flowchart TD\n A ----> B',

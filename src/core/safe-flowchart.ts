@@ -1,5 +1,5 @@
 import { emptyIR } from './ir-types'
-import type { Direction, EdgeHead, EdgeStyle, IRNode, IRSubgraph, MermaidIR, NodeShape } from './ir-types'
+import type { Direction, EdgeHead, EdgeStyle, IRNode, IRSubgraph, MermaidIR, NodeShape, SafeClass } from './ir-types'
 import { SHAPE_BRACKETS, SHAPE_BY_KEY } from './shapes'
 
 export const EDITABLE_SHAPES = [
@@ -170,7 +170,7 @@ export function setEdgeKind(edge:MermaidIR['edges'][number], style:EdgeStyle, he
 const GROUP_LIMIT=64
 const GROUP_DEPTH=8
 const groupStart=/^subgraph\s+([A-Za-z][A-Za-z0-9_]{0,79})\s*\[\s*"([^"]+)"\s*\]$/
-export function readEditableFlow(source:string):SafeFlow{
+function readGraph(source:string):SafeFlow{
   if(!/^\s*subgraph\b/m.test(source))return readFlatFlow(source)
   if(source.length>100_000)return fail(1,'Diagram exceeds 100 KB.')
   const lines=source.split(/\r?\n/),header=lines.findIndex(s=>s.trim()!=='')
@@ -235,7 +235,7 @@ function groupSignature(ir:MermaidIR):string{
     edges:ir.edges.map(e=>[e.source,e.target,e.style,e.head,e.label??null,e.length])
   })
 }
-export function writeEditableFlow(ir:MermaidIR):string{
+function writeGraph(ir:MermaidIR):string{
   if(!ir.subgraphs.length)return writeFlatFlow(ir)
   const groups=ir.subgraphs,groupIds=new Set(groups.map(g=>g.id)),nodeIds=new Set(ir.nodes.map(n=>n.id))
   if(groups.length>GROUP_LIMIT||groupIds.size!==groups.length||groups.some(g=>!safeId(g.id)||!g.label||!safeLabel(g.label)||nodeIds.has(g.id)||g.color!==undefined||g.borderColor!==undefined||(g.parent&&!groupIds.has(g.parent))||(g.direction&&!['TD','TB','LR','RL','BT'].includes(g.direction)))||ir.nodes.some(n=>n.subgraph&&!groupIds.has(n.subgraph)))
@@ -257,7 +257,102 @@ export function writeEditableFlow(ir:MermaidIR):string{
   emit(null,1)
   if(seen.size!==groups.length)throw new Error('Cyclic or unreachable subgraph.')
   lines.push(...flat.slice(ir.nodes.length+1))
-  const source=lines.join('\n')+'\n',check=readEditableFlow(source)
+  const source=lines.join('\n')+'\n',check=readGraph(source)
   if(!check.ok||groupSignature(check.ir)!==groupSignature(ir))throw new Error(check.ok?'Grouped source failed semantic round-trip.':check.reason)
+  return source
+}
+
+
+// FP-06: comments and a deliberately bounded class grammar. Keep arbitrary CSS,
+// directives and inline shorthand out of the editable subset.
+const plainComment=(line:string)=>/^\s*%%(?:[ \t]+[^{}\r\n]*|[ \t]*)$/.test(line)&&!line.trimStart().slice(2).includes('%%')
+function parseClass(name:string,properties:string):SafeClass|null{
+  if(!safeId(name))return null
+  const item:SafeClass={name}
+  for(const field of properties.split(',')){
+    const m=/^(fill|stroke)\s*:\s*(#[0-9a-f]{6})$/i.exec(field.trim())
+    if(!m)return null
+    const key=m[1].toLowerCase() as 'fill'|'stroke'
+    if(item[key]!==undefined)return null
+    item[key]=m[2].toLowerCase()
+  }
+  return item
+}
+export function readEditableFlow(source:string):SafeFlow{
+  if(source.length>100_000)return fail(1,'Diagram exceeds 100 KB.')
+  const lines=source.split(/\r?\n/),clean:string[]=[],leading:string[]=[],body:string[]=[]
+  const classes:SafeClass[]=[],assignments:{ids:string[];name:string}[]=[]
+  let header=false,tail=false,depth=0
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i],s=line.trim()
+    if(s.startsWith('%%')){
+      if(!plainComment(line))return fail(i+1,'Unsupported comment or configuration directive.')
+      ;(header?body:leading).push(line);continue
+    }
+    if(!s){clean.push(line);continue}
+    if(!header){header=true;clean.push(line);continue}
+    if(/^classDef\s+/.test(s)||/^class\s+/.test(s)){
+      if(depth)return fail(i+1,'Class declarations must be at root after graph statements.')
+      tail=true
+      const def=/^classDef\s+([A-Za-z][A-Za-z0-9_]*)\s+(.+)$/.exec(s)
+      if(def){
+        const item=parseClass(def[1],def[2])
+        if(!item||classes.length>=64||classes.some(c=>c.name===item.name))return fail(i+1,'Unsupported, duplicate or over-limit class definition.')
+        classes.push(item);continue
+      }
+      const assignment=/^class\s+([A-Za-z][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z][A-Za-z0-9_]*)*)\s+([A-Za-z][A-Za-z0-9_]*)$/.exec(s)
+      if(!assignment)return fail(i+1,'Unsupported class membership.')
+      assignments.push({ids:assignment[1].split(',').map(id=>id.trim()),name:assignment[2]});continue
+    }
+    if(tail)return fail(i+1,'Place class declarations after nodes, groups, links and styles.')
+    if(/^subgraph\b/.test(s))depth++
+    if(s==='end')depth--
+    clean.push(line)
+  }
+  const result=readGraph(clean.join('\n'))
+  if(!result.ok)return result
+  const ir=result.ir
+  for(const {ids,name} of assignments){
+    if(!classes.some(c=>c.name===name))return fail(1,'Class must reference a defined safe class.')
+    for(const id of ids){
+      const n=ir.nodes.find(n=>n.id===id)
+      if(!n||n.className||n.color!==undefined||n.borderColor!==undefined)return fail(1,'Class membership must reference an existing node without another class or direct style.')
+      n.className=name
+    }
+  }
+  if(classes.length)ir.classes=classes
+  if(leading.length||body.length)ir.comments={leading,body}
+  return result
+}
+export function writeEditableFlow(ir:MermaidIR):string{
+  const classes=ir.classes??[],comments=ir.comments??{leading:[],body:[]}
+  if(classes.length>64||new Set(classes.map(c=>c.name)).size!==classes.length||![...comments.leading,...comments.body].every(plainComment))
+    throw new Error('Unsupported class or comment metadata.')
+  const classLines:string[]=[]
+  for(const c of classes){
+    const fields:string[]=[]
+    if(c.fill!==undefined)fields.push('fill:'+c.fill)
+    if(c.stroke!==undefined)fields.push('stroke:'+c.stroke)
+    if(!parseClass(c.name,fields.join(',')))throw new Error('Class accepts only six-digit hex fill and stroke.')
+    classLines.push('  classDef '+c.name+' '+fields.join(','))
+  }
+  for(const n of ir.nodes){
+    if(n.className===undefined)continue
+    if(!classes.some(c=>c.name===n.className)||n.color!==undefined||n.borderColor!==undefined)
+      throw new Error('Use either a defined class or direct node styling, not both.')
+    classLines.push('  class '+n.id+' '+n.className)
+  }
+  const graph=structuredClone(ir)
+  delete graph.classes;delete graph.comments
+  graph.nodes.forEach(n=>{delete n.className})
+  const base=writeGraph(graph)
+  const source=[...comments.leading,base.trimEnd(),...classLines,...comments.body].join('\n')+'\n'
+  const check=readEditableFlow(source)
+  const metadata=(value:MermaidIR)=>JSON.stringify({
+    classes:(value.classes??[]).map(c=>[c.name,c.fill?.toLowerCase()??null,c.stroke?.toLowerCase()??null]),
+    comments:value.comments??{leading:[],body:[]},
+    memberships:value.nodes.filter(n=>n.className!==undefined).map(n=>[n.id,n.className]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
+  })
+  if(!check.ok||metadata(ir)!==metadata(check.ir))throw new Error(check.ok?'Class/comment round-trip failed.':check.reason)
   return source
 }

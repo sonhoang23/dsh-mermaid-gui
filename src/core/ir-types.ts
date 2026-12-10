@@ -40,6 +40,8 @@ export interface IRNode {
   label: string;
   /** id of the parent subgraph, if any */
   subgraph?: string | null;
+  /** Strict editor: at most one explicit safe class per node. */
+  className?: string;
   /** Background fill color (CSS hex like `#ff9999`). Emitted as Mermaid `style id fill:...`. */
   color?: string;
   /** Border / stroke color. Emitted as Mermaid `style id stroke:...`. */
@@ -78,7 +80,13 @@ export interface IRSubgraph {
 export type Positions = Record<string, { x: number; y: number }>;
 export type SubgraphFrames = Record<string, { x: number; y: number; width: number; height: number }>;
 
+export interface SafeClass {name:string;fill?:string;stroke?:string}
+export interface FlowComments {leading:string[];body:string[]}
+
 export interface MermaidIR {
+  /** Strict editor metadata; independent of the legacy permissive parser. */
+  classes?:SafeClass[];
+  comments?:FlowComments;
   direction: Direction;
   /** `flowchart.curve` render setting. Defaults to `"basis"` (Mermaid's own default). */
   curve: FlowchartCurve;

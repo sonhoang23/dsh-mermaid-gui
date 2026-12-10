@@ -77,3 +77,10 @@ Parent: 3cde9a1f57240f27376c28f40c447f32d373a8dd. Checkpoint: commit containing 
 - FP-05 implementation extended: nested world-coordinate frames, selectable/drag-enabled headers, descendant translation, keyboard/touch nudge controls, fit group, cycle-safe reparenting and direction editing. Positions remain session-only; source edits use existing validated gate.
 - New pure geometry and reparenting tests authored; CI pending. Browser/DSH/mobile pointer, layering and focus acceptance not executed.
 - Scope remains the explicit grouped grammar documented above; unsupported Mermaid syntax remains source-only. Next FP-06 comment/class/style safety; runtime acceptance still required at FP-09.
+
+### Session 006 — FP-06 safe comments and explicit classes
+Parent: c148948b53b5070ea1c82c556e26cfddd8b662b4. Checkpoint: commit containing this entry.
+- FP-05 group-frame CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464427258. Live pointer/host acceptance outstanding.
+- FP-06 implemented bounded comment/class support: standalone plain comment text and order retained; leading comments stay before header and body comments canonicalize to graph tail after GUI mutations. Class definitions use six-digit hex fill/stroke only; explicit root-level memberships, one class per node, no mixed direct style. Class manager creates/updates/applies/removes unused classes; inspector assigns/unassigns, canvas previews class colors.
+- Unsupported inline comments, directives, arbitrary CSS, class shorthand/multiple assignments, mixed styles remain source-only. Existing renderer policy unchanged. Added regression corpus for comments, class round-trip and graph mutations. New CI pending; local/browser/live DSH/mobile not run.
+- Next FP-07 versioned layout metadata and history. FP-01 resizing and runtime acceptance remain outstanding; no stable release.
