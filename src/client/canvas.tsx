@@ -11,6 +11,8 @@ import { reconcilePositions, recordLayout, stepLayout } from '../core/layout-mem
 import { exportLayout, importLayout, LAYOUT_LIMIT } from '../core/layout-codec'
 import type { LayoutMemory, LayoutHistory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
+import {quickAdd,quickConnect,changeEndpoints} from '../core/quick-graph'
+import type {AddMode} from '../core/quick-graph'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
 import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath, descendantNodeIds, reparentSubgraph } from '../core/subgraph-actions'
@@ -106,6 +108,9 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const [panOnly,setPanOnly]=useState(false)
   const [selectionOpen,setSelectionOpen]=useState(true)
   const [connectTarget,setConnectTarget]=useState('')
+  const [connecting,setConnecting]=useState<string>()
+  const [quick,setQuick]=useState<'label'|'shape'|'more'|'endpoints'>()
+  useEffect(()=>{if(!selected){setQuick(undefined);setConnecting(undefined)}},[selected])
   useEffect(()=>{setConnectTarget('')},[selected?.id])
   useEffect(()=>{if(!instance)return;const id=requestAnimationFrame(()=>void instance.fitView({padding:.2}));return ()=>cancelAnimationFrame(id)},[compact,instance])
   useEffect(()=>{setPaletteOpen(!compact);setInspectorOpen(!compact);setToolsOpen(false);setSearchOpen(false);setGroupsOpen(false);setClassesOpen(false)},[compact])
@@ -130,7 +135,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const edges: Edge[] = useMemo(() => ir.edges.map(e => ({ id:e.id, source:e.source, target:e.target,
     label:e.label, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed}:undefined,
     style:{strokeDasharray:e.style==='dotted'?'5 4':undefined,strokeWidth:e.style==='thick'?3:1.5},
-    selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected])
+    interactionWidth:compact?32:20,selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected,compact])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
@@ -150,6 +155,21 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});if(compact){setPaletteOpen(false);setInspectorOpen(false)}else setInspectorOpen(true)
     }
   }
+  const quickAction=async(mode:AddMode)=>{
+    if(busy)return
+    try{const result=quickAdd(ir,mode,selected,'rect',mode==='duplicate-connected'&&node?node.label:'Process')
+      if(await onChange(result.ir)){setSelected({kind:'node',id:result.id});setGroupMode(false);setGroupIds([]);setPaletteOpen(false);if(compact)setInspectorOpen(false);setQuick(undefined)}
+    }catch(err){setIssue(String(err instanceof Error?err.message:err))}
+  }
+  const connectPick=async(id:string)=>{
+    if(!connecting||busy)return
+    try{if(await onChange(quickConnect(ir,connecting,id))){setConnecting(undefined);setSelected({kind:'node',id})}}catch(err){setIssue(String(err instanceof Error?err.message:err))}
+  }
+  const endpoints=async(from:string,to:string)=>{
+    if(!edge||busy)return
+    try{if(await onChange(changeEndpoints(ir,edge.id,from,to))){setQuick(undefined);setSelected(null)}}catch(err){setIssue(String(err instanceof Error?err.message:err))}
+  }
+  const autoLayout=()=>{if(busy)return;commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current));requestAnimationFrame(()=>void instance?.fitView({padding:.2}))}
   const connect = (c: Connection) => {
     if (!c.source || !c.target || c.source===c.target) return
     mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
@@ -214,6 +234,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const keyDown=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
     const target=event.target
     if(!(target instanceof HTMLElement))return
+    if(event.key==='Escape'&&(quick||connecting)){event.preventDefault();event.stopPropagation();setQuick(undefined);setConnecting(undefined);return}
     if(event.key==='Escape'&&menu){event.preventDefault();event.stopPropagation();closeMenu();return}
     if(event.key==='Escape'&&compact&&(toolsOpen||searchOpen||paletteOpen||inspectorOpen||groupsOpen||classesOpen||(groupMode&&selectionOpen))){event.preventDefault();event.stopPropagation();setToolsOpen(false);setSearchOpen(false);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false);setSelectionOpen(false);canvasRef.current?.focus();return}
     const command=canvasCommand(event.nativeEvent,Boolean(target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')))
@@ -227,10 +248,13 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       if(command==='delete'&&groupIds.length&&!busy){event.preventDefault();event.stopPropagation();void deleteGroup()}
       return
     }
+    if(command==='fit'){event.preventDefault();event.stopPropagation();void instance?.fitView({padding:.2});return}
+    if(command==='add'&&!busy){event.preventDefault();event.stopPropagation();void quickAction('standalone');return}
+    if(command==='connect'&&node&&!busy){event.preventDefault();event.stopPropagation();setConnecting(node.id);setQuick(undefined);return}
     if(!selected||busy)return
     if(command==='delete'){event.preventDefault();event.stopPropagation();void remove();return}
     if(command==='duplicate'&&node){event.preventDefault();event.stopPropagation();void add(node.shape,undefined,node);return}
-    if(command==='edit'&&node){event.preventDefault();event.stopPropagation();selectNode(node.id,true)}
+    if(command==='edit'&&(node||edge)){event.preventDefault();event.stopPropagation();setQuick('label')}
   }
   const menuNode=menu?.kind==='node'?ir.nodes.find(n=>n.id===menu.id):undefined
   const selectFrame=(id:string)=>{
@@ -247,7 +271,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       <button aria-pressed={paletteOpen} onClick={()=>{setPaletteOpen(v=>!v);if(compact){setSelectionOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false);setSearchOpen(false)}}}>Elements</button>
       <button aria-pressed={inspectorOpen} onClick={()=>{setInspectorOpen(v=>!v);if(compact){setSelectionOpen(false);setPaletteOpen(false);setGroupsOpen(false);setClassesOpen(false);setSearchOpen(false)}}}>Inspector</button>
       <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
-      {compact&&<><button aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);setSelectionOpen(false);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}>Search</button><button aria-expanded={toolsOpen} aria-label="Canvas tools" onClick={()=>setToolsOpen(v=>!v)}>Tools</button></>}
+      {compact&&<><button aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);if(!searchOpen)requestAnimationFrame(()=>searchRef.current?.focus());setSelectionOpen(false);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}>Search</button><button aria-expanded={toolsOpen} aria-label="Canvas tools" onClick={()=>setToolsOpen(v=>!v)}>Tools</button></>}
       {compact&&toolsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close canvas tools" onClick={()=>setToolsOpen(false)}/>}
       <div className="mg-canvas-tools" hidden={compact&&!toolsOpen} onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)'))setToolsOpen(false)}}>
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
@@ -258,7 +282,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
-      <button disabled={busy} onClick={() => {commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current))}}>Auto layout</button>
+      <button disabled={busy} onClick={autoLayout}>Auto layout</button>
       <button disabled={busy||!layoutHistory.current.past.length} onClick={()=>navigateLayout('undo')}>Layout undo</button>
       <button disabled={busy||!layoutHistory.current.future.length} onClick={()=>navigateLayout('redo')}>Layout redo</button>
       <button disabled={busy} onClick={()=>{
@@ -365,12 +389,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
           onConnect={connect} nodesDraggable={!busy&&(!compact||!panOnly)} nodesConnectable={!busy&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
-          onNodeClick={(_,n)=>{setMenu(null);if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
-          onNodeDoubleClick={(_,n)=>selectNode(n.id,true)}
-          onEdgeClick={(_,e)=>{setMenu(null);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
+          onNodeClick={(event,n)=>{setMenu(null);if(selected?.id!==n.id)setQuick(undefined);if(connecting){void connectPick(n.id);return}if(event.shiftKey&&!groupMode){setGroupIds(prev=>[...new Set([...prev,...(node?[node.id]:[]),n.id])]);setSelected(null);setGroupMode(true);setSelectionOpen(true);return}if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
+          onNodeDoubleClick={(_,n)=>{if(connecting||groupMode)return;setSelected({kind:'node',id:n.id});setQuick('label')}}
+          onEdgeClick={(_,e)=>{setMenu(null);setQuick(undefined);setConnecting(undefined);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
           onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
-          onPaneClick={()=>{setSelected(null);setGroupIds([]);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
+          onPaneClick={()=>{setQuick(undefined);setConnecting(undefined);setSelected(null);setGroupIds([]);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
           <ViewportPortal>
             {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height}}>
               <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id}
@@ -406,6 +430,21 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           </ViewportPortal>
           <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
+        <div className="mg-quick-add"><button type="button" aria-label="Quick add node" title="Add process (N)" disabled={busy} onClick={()=>void quickAction('standalone')}>＋</button><button type="button" aria-label="Quick auto layout" title="Auto layout" disabled={busy} onClick={autoLayout}>Layout</button></div>
+        {connecting&&<div className="mg-quick-connect" role="status">Tap a target node <button type="button" onClick={()=>setConnecting(undefined)}>Cancel connection</button></div>}
+        {!connecting&&(node||edge)&&!groupMode&&<div className="mg-quick-selection" role="group" aria-label="Quick selection actions">
+          <button type="button" disabled={busy} onClick={()=>setQuick(v=>v==='label'?undefined:'label')}>Edit</button>
+          {node?<><button type="button" disabled={busy} onClick={()=>void quickAction('next')}>+ Next</button><button type="button" disabled={busy} onClick={()=>{setConnecting(node.id);setQuick(undefined);if(compact)setInspectorOpen(false)}}>Connect node</button></>:<><button type="button" disabled={busy||edge?.head!=='arrow'} onClick={()=>void quickAction('insert')}>Insert</button><button type="button" disabled={busy} onClick={()=>void endpoints(edge!.target,edge!.source)}>Reverse</button></>}
+          <button type="button" aria-expanded={quick==='more'} onClick={()=>setQuick(v=>v==='more'?undefined:'more')}>More actions</button>
+          <button type="button" disabled={busy} onClick={()=>void remove()}>Delete selected</button>
+          {quick==='label'&&<form className="mg-quick-panel" key={selected?.id} onSubmit={async e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('label')??'').trim();if((node||label)&&!safeLabel(label)){setIssue('Use a plain-text label.');return}if(await mutate(d=>{if(node)d.nodes.find(n=>n.id===node.id)!.label=label;else d.edges.find(x=>x.id===edge!.id)!.label=label||undefined}))setQuick(undefined)}}>
+            <label>Quick label<input autoFocus name="label" defaultValue={node?.label??edge?.label??''} required={!!node} maxLength={160} onFocus={e=>e.currentTarget.select()}/></label><button disabled={busy}>Apply label</button><button type="button" onClick={()=>setQuick(undefined)}>Cancel</button></form>}
+          {quick==='more'&&<div className="mg-quick-panel">
+            {node?<><button type="button" disabled={busy} onClick={()=>void quickAction('previous')}>Add previous</button><button type="button" disabled={busy} onClick={()=>void quickAction('next')}>Add branch</button><button type="button" disabled={busy} onClick={()=>void quickAction('duplicate-connected')}>Duplicate connected</button><button type="button" disabled={busy} onClick={()=>{setQuick(undefined);void add(node.shape,undefined,node)}}>Duplicate node</button><button type="button" onClick={()=>setQuick('shape')}>Change shape</button></>:<button type="button" onClick={()=>setQuick('endpoints')}>Reconnect</button>}
+            <button type="button" onClick={()=>{setQuick(undefined);setInspectorOpen(true);if(compact)setPaletteOpen(false)}}>Properties</button></div>}
+          {quick==='shape'&&node&&<div className="mg-quick-panel">{EDITABLE_SHAPES.map(shape=><button type="button" key={shape} disabled={busy} onClick={async()=>{if(await mutate(d=>{d.nodes.find(n=>n.id===node.id)!.shape=shape}))setQuick(undefined)}}>{SHAPE_NAMES[shape]}</button>)}</div>}
+          {quick==='endpoints'&&edge&&<form className="mg-quick-panel" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void endpoints(String(f.get('from')),String(f.get('to')))}}>{(['from','to'] as const).map(k=><label key={k}>{k}<select name={k} defaultValue={k==='from'?edge.source:edge.target}>{ir.nodes.map(n=><option key={n.id} value={n.id}>{n.label} · {n.id}</option>)}</select></label>)}<button disabled={busy}>Apply endpoints</button></form>}
+        </div>}
         {menu&&<div ref={menuRef} className="mg-context" style={{left:menu.x,top:menu.y}} role="group" aria-label="Selection actions">
           {menuNode&&<><button type="button" disabled={busy} onClick={()=>{const id=menuNode.id;closeMenu();selectNode(id,true)}}>Edit label</button><button type="button" disabled={busy} onClick={()=>{closeMenu();void add(menuNode.shape,undefined,menuNode)}}>Duplicate</button></>}
           <button type="button" disabled={busy} onClick={()=>{const target=menu;closeMenu();void remove(target)}}>Delete {menu.kind}</button>

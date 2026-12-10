@@ -133,6 +133,19 @@ try{
       }
       await page.getByRole('button',{name:'Visual',exact:true}).click()
       await ready(page)
+      if(name==='desktop'){
+        const canvas=page.getByRole('region',{name:'Quick selection actions'})
+        const quick=page.getByRole('group',{name:'Quick selection actions',exact:true})
+        await page.getByRole('button',{name:'Quick add node',exact:true}).click()
+        await enabled(quick.getByRole('button',{name:'+ Next',exact:true}))
+        await quick.getByRole('button',{name:'+ Next',exact:true}).click()
+        await page.getByRole('button',{name:'Source',exact:true}).click()
+        await checkSource(page,/N1 --> N2/)
+        await page.getByRole('button',{name:'Undo',exact:true}).click()
+        assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/N2/)
+        await page.getByRole('button',{name:'Undo',exact:true}).click()
+        await page.getByRole('button',{name:'Visual',exact:true}).click();await ready(page)
+      }
       const palette=page.getByRole('button',{name:'Add Process',exact:true})
       await palette.click();await ready(page)
       await page.getByRole('button',{name:'Source',exact:true}).click()

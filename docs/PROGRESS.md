@@ -334,3 +334,8 @@ Parent: 0994d7d970211ad8e8861d944680c39c64c7c84f. Checkpoint: commit containing 
 ### Session 013 — DW-04/DW-07 workspace copy verification and mobile regression
 Parent: 19d56f15e1f36f410bb2d087ee92be319565d9da. Checkpoint: commit containing this entry.
 - Prior workspace CI at review: Run 48527197969: completed, success. Revalidate root and each selected non-symlink folder before create, preserve failure notice, read back the saved copy before reporting success. Add narrow mobile mocked navigation test covering scoped listing, symlink omission, creation, existing name refusal, unchanged original draft, Markdown fence-only save and external conflict. New CI pending; host filesystem TOCTOU/atomicity and actual DSH acceptance remain unverified.
+
+### Session 014 — UX-01/02/03 (FP-01–04/QP-01)
+Parent: 2d435628445e7e59ba86529e64e7e701c52b1652. Checkpoint: commit containing this entry.
+- Previous full CI 48527443159 passed; user reports workspace workflow works on actual DSH. Added approved eight-phase interaction roadmap.
+- Added atomic quick graph actions, contextual node/edge toolbar, quick label/shape, next/previous/branch/insert/reverse/reconnect, tap-connect, wider edge hit region, quick add/layout, scoped shortcuts and Shift-click. Four unit tests and desktop quick-add/next/undo smoke. CI pending; live DSH/mobile not run. Tab focus retained rather than using Tab for node creation. Long press and full gesture acceptance pending. Next UX-04/05 and shared editors.

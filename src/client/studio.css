@@ -252,3 +252,14 @@
 .dsh-mermaid-studio[data-compact=true] .mg-preview-controls button{min-height:44px;min-width:44px}
 
 .dsh-mermaid-studio .mg-workspace-picker{display:flex;flex-direction:column;gap:6px;max-height:65%;overflow:auto}.dsh-mermaid-studio .mg-workspace-picker label{display:flex;flex-direction:column;gap:4px}.dsh-mermaid-studio .mg-workspace-picker input{font-size:16px;min-height:36px}.dsh-mermaid-studio .mg-workspace-entries{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}.dsh-mermaid-studio .mg-workspace-entries button{text-align:left;min-height:40px;overflow-wrap:anywhere}.dsh-mermaid-studio .mg-workspace-path{overflow-wrap:anywhere}.dsh-mermaid-studio .mg-workspace-picker button{min-height:36px}
+
+.dsh-mermaid-studio .mg-quick-add{position:absolute;right:8px;top:8px;z-index:6;display:flex;gap:4px}
+.dsh-mermaid-studio .mg-quick-selection,.dsh-mermaid-studio .mg-quick-connect{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:9;display:flex;gap:3px;align-items:center;max-width:calc(100% - 12px);padding:4px;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:9px;box-shadow:0 3px 12px #0003}
+.dsh-mermaid-studio .mg-quick-selection>button{white-space:nowrap;font-size:11px;padding:5px 6px}
+.dsh-mermaid-studio .mg-quick-panel{position:absolute;bottom:calc(100% + 5px);left:0;right:0;max-height:220px;overflow:auto;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:8px;padding:7px;display:flex;flex-wrap:wrap;gap:5px}
+.dsh-mermaid-studio .mg-quick-panel label{display:flex;flex-direction:column;flex:1 1 100%;min-width:0}
+.dsh-mermaid-studio .mg-quick-panel input,.dsh-mermaid-studio .mg-quick-panel select{min-width:0;width:100%}
+.dsh-mermaid-studio[data-compact=true] :is(.mg-quick-add,.mg-quick-selection,.mg-quick-connect,.mg-quick-panel) button{min-height:44px}
+.dsh-mermaid-studio[data-compact=true] .mg-quick-selection{left:auto;right:5px;transform:none;bottom:5px;max-width:calc(100% - 10px);overflow:visible;flex-wrap:wrap;justify-content:center}
+.dsh-mermaid-studio[data-compact=true] .mg-quick-selection>button{font-size:10px;padding:3px 5px}
+.dsh-mermaid-studio[data-compact=true] .mg-quick-panel input,.dsh-mermaid-studio[data-compact=true] .mg-quick-panel select{font-size:16px}

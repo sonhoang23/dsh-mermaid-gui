@@ -77,3 +77,14 @@ FP-01/02 → FP-03/04 → FP-05/06 → FP-07/08/09. DW-01 and QP-05 can run in p
 
 ## Handoff between chats
 Read AGENTS.md and the five docs referenced there, resolve current main and recent git log, inspect current CI. Continue the first incomplete task by dependency, preserve current behavior, update progress and commit with the detailed message format. Do not treat a planned version as a released build. See docs/PROGRESS.md for the live queue.
+
+## Interaction & Productivity — approved Session 014
+UX-01 (FP-01/02/03): contextual selection actions and quick labels/deletion.
+UX-02 (FP-02/04): atomic connected insertion, branch, reverse/reconnect.
+UX-03 (QP-01): touch targets, gesture and non-layout-shifting tools.
+UX-04 (FP-03/QP-01): scoped shortcuts and searchable commands.
+UX-05 (DW-04/05/FP-08): workspace, recent, templates and import/export.
+UX-06 (ED-05/QP-01): shared structured editor controls.
+UX-07 (SD-02–05/ED-01–04): per-family productivity refinements.
+UX-08 (QP-05/06): interaction regression, measured action counts and live acceptance.
+Keep Tab/Shift+Tab for accessibility; do not hijack focus navigation. Implement incrementally; existing safety/revision guards remain mandatory.

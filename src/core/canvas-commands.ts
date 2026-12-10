@@ -7,7 +7,7 @@ export function findNodes(nodes:readonly IRNode[],query:string):IRNode[]{
 }
 
 type KeyInput={key:string;ctrlKey:boolean;metaKey:boolean;altKey:boolean;shiftKey:boolean;repeat:boolean;isComposing?:boolean}
-export type CanvasCommand='search'|'duplicate'|'delete'|'clear'|'edit'|'copy'|'paste'
+export type CanvasCommand='search'|'duplicate'|'delete'|'clear'|'edit'|'copy'|'paste'|'add'|'connect'|'fit'
 /** Call only from within the focused visual editor; never intercept form input or IME. */
 export function canvasCommand(event:KeyInput,editing:boolean):CanvasCommand|undefined{
   if(editing||event.isComposing||event.repeat||event.altKey||event.shiftKey)return
@@ -15,5 +15,8 @@ export function canvasCommand(event:KeyInput,editing:boolean):CanvasCommand|unde
   if(event.ctrlKey||event.metaKey)return key==='f'?'search':key==='d'?'duplicate':key==='c'?'copy':key==='v'?'paste':undefined
   if(key==='delete')return 'delete'
   if(key==='escape')return 'clear'
-  if(key==='f2')return 'edit'
+  if(key==='f2'||key==='enter')return 'edit'
+  if(key==='n')return 'add'
+  if(key==='c')return 'connect'
+  if(key==='f')return 'fit'
 }
