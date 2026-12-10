@@ -1,15 +1,22 @@
 # Progress tracker
 
-Session 001 — 2026-12-10. Checkpoint: this commit on main (resolve with git rev-parse HEAD).
+Session 001 — 2026-12-10. Checkpoint: latest commit on main (resolve with git rev-parse HEAD).
+Status vocabulary: implemented = code committed, not automatically accepted; partial = scope incomplete; accepted = evidence of passing checks and real host acceptance as applicable.
 
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
-| MG-001 | Partial | Initial upstream tree/core and DSH native registration audit; deeper per-kind audit remains |
+| MG-001 | Partial | Upstream tree/core and DSH native registration audit; deeper per-kind audit remains |
 | MG-002 | Implemented | Core import, MIT provenance, master plan, design contract, AGENTS |
-| MG-003 | Pending | Build, dependency lock, tests |
-| MG-101–103 | Pending | Native tab, source/preview and theme |
-| MG-201–203 | Pending | Flowchart visual MVP |
-| MG-301–303 | Pending | Conservative safe editing and corpus |
+| MG-003 | Partial | Package, esbuild, TS config, tests authored; no dependency lock or executed build |
+| MG-101 | Implemented | Native sidebar registration follows dsh-uml; live host not verified |
+| MG-102 | Partial | Source/Preview/Split, import and MMD/SVG download; plain textarea, no workspace save |
+| MG-103 | Partial | Container-aware shell/expand; no real mobile or host theme acceptance |
+| MG-201 | Partial | React Flow canvas, four shape variants (decision placeholder), add/delete and connect |
+| MG-202 | Partial | Node label/shape inspector, edge deletion; edge labels and advanced styles deferred |
+| MG-203 | Partial | Dagre, temporary drag positions, undo/redo; subgraphs and persistence deferred |
+| MG-301–303 | Partial | Strict initial subset fence, candidate validation, unsupported source fallback, test cases; broader round-trip corpus needed |
 | P04–P08 | Pending | See master plan |
 
-Next: implement native Studio shell and restricted flowchart MVP; run checks and record actual results. No runtime or build acceptance yet.
+Verification: repository writes verified by GitHub; environment npm registry DNS failed (EAI_AGAIN), Node 22 instead of target 24. No dependencies installed, no typecheck/test/build/live DSH or browser run claimed. No CI or lockfile yet. DSH ReactDOM module-loader compatibility specifically requires real-host validation.
+
+Next: MG-003 dependency lock and actual checks; fix failures; then MG-101 live native tab and renderer/React Flow acceptance; MG-201–203 remaining GUI work. Add CI, preview security review, accessibility, real narrow/mobile testing before release.
