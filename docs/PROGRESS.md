@@ -124,3 +124,8 @@ Parent: 322256b67f346520128ebf9055dffe53e50083ce. Checkpoint: commit containing 
 Parent: 83c71513f44014c59a31aea2328ff90c94891af4. Checkpoint: commit containing this entry.
 - CI run 48466747354: frozen typecheck/unit/build passed; browser job failed before smoke execution because Playwright 1.51.1 does not support ubuntu26.04-x64 (ubuntu-latest). Pin browser runner to ubuntu-24.04. No browser tests claimed passed yet.
 - Next: inspect rerun, expand mock host save/conflict coverage. Live DSH acceptance remains blocked.
+
+### Session 007 — DW-01 mocked browser workspace acceptance
+Parent: 5ffd5c8f0ab11dab3a27c8d64d09aed54938f92a. Checkpoint: commit containing this entry.
+- Added isolated workspace fixture bundled only during browser testing (not a production entry). Exercises actual WorkspaceStudio and workspaceAccess client with mocked Better Sidebar routes, validates exact session/cwd/path, save, stale preflight, cancelled/confirmed reload, draft download, and server rejection when revision changes after preflight. Screenshot evidence attached by CI. New CI pending.
+- This is mock-host browser coverage, not live DSH or proof that Better Sidebar enforces expectedMtimeMs in production. DW-01 remains partial/host-blocked; do not broaden workspace writes until host evidence exists. Next verify browser job, then SD-01 independent adapter registry while DW-01 awaits live acceptance.

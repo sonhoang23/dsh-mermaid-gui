@@ -3,13 +3,23 @@ import { resolve,join } from 'node:path'
 import { mkdir,readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+import { mkdtemp,rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 const prefix=process.argv[2]
 if(!prefix)throw Error('Pass the isolated Playwright installation directory.')
 const {chromium}=createRequire(join(resolve(prefix),'package.json'))('playwright')
 const output=resolve('browser-results')
 await mkdir(output,{recursive:true})
+const fixtureDir=await mkdtemp(join(tmpdir(),'mermaid-workspace-'))
+await build({entryPoints:['tests/browser/workspace-fixture.tsx'],outfile:join(fixtureDir,'workspace.js'),bundle:true,platform:'browser',target:'es2022',jsx:'automatic',loader:{'.css':'text'},define:{'process.env.NODE_ENV':'"production"'},minify:true,format:'esm'})
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
+  if(path==='/workspace'){
+    const html=(await readFile(join('demo','index.html'),'utf8')).replace('./app.js','/workspace.js')
+    res.writeHead(200,{'content-type':'text/html'});res.end(html);return
+  }
+  if(path==='/workspace.js'){res.writeHead(200,{'content-type':'text/javascript'});res.end(await readFile(join(fixtureDir,'workspace.js')));return}
   const file=path==='/'?'index.html':path==='/app.js'?'app.js':null
   if(!file){res.writeHead(404);res.end();return}
   try{const data=await readFile(join('demo',file));res.writeHead(200,{'content-type':file.endsWith('.js')?'text/javascript':'text/html'});res.end(data)}
@@ -78,5 +88,66 @@ try{
     }catch(error){await page.screenshot({path:join(output,name+'-failure.png')}).catch(()=>{});throw error}
     finally{await context.close()}
   }
+  const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true})
+  const page=await context.newPage()
+  page.on('pageerror',error=>errors.push('workspace: '+error.message))
+  const initial='flowchart TD\n A[Start] --> B[End]\n'
+  let disk={content:initial,mtimeMs:100},writes=0,injectRace=false
+  const requests=[]
+  await page.route('**/mock/sidebar/**',async route=>{
+    const req=route.request(),u=new URL(req.url())
+    const respond=(status,value)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
+    requests.push(u.pathname)
+    if(u.pathname==='/mock/sidebar/api/fs.read'){
+      const data=req.postDataJSON()
+      if(req.method()!=='POST'||data.sessionId!=='fixture-session'||data.cwd!=='/test'||data.path!=='/test/diagram.mmd')return respond(403,{ok:false,error:{message:'bad read scope'}})
+      return respond(200,{ok:true,value:{kind:'text',...disk,size:Buffer.byteLength(disk.content)}})
+    }
+    if(u.pathname==='/mock/sidebar/write'){
+      const query=u.searchParams
+      if(req.method()!=='POST'||query.get('sessionId')!=='fixture-session'||query.get('cwd')!=='/test'||query.get('path')!=='/test/diagram.mmd')return respond(403,{ok:false,error:{message:'bad write scope'}})
+      writes++
+      if(injectRace){injectRace=false;disk={content:'flowchart TD\n Race[External]\n',mtimeMs:disk.mtimeMs+1}}
+      if(Number(query.get('expectedMtimeMs'))!==disk.mtimeMs)return respond(409,{ok:false,error:{message:'revision mismatch at write'}})
+      disk={content:req.postData(),mtimeMs:disk.mtimeMs+1}
+      return respond(200,{ok:true,value:{mtimeMs:disk.mtimeMs}})
+    }
+    return respond(404,{ok:false})
+  })
+  try{
+    await page.goto(url+'/workspace');await ready(page)
+    await page.getByRole('button',{name:'Source',exact:true}).click()
+    const area=page.getByRole('textbox',{name:'Mermaid source',exact:true})
+    assert.equal(await area.inputValue(),initial)
+    const saved='flowchart LR\n A[Saved] --> B[End]\n'
+    await area.fill(saved)
+    await page.getByRole('button',{name:'Save',exact:true}).click()
+    await visible(page.getByText('Saved to workspace.',{exact:true}))
+    assert.equal(disk.content,saved);assert.equal(writes,1)
+    const draft='flowchart TD\n Draft[Unsaved]\n'
+    await area.fill(draft)
+    disk={content:'flowchart TD\n External[Disk]\n',mtimeMs:disk.mtimeMs+1}
+    await page.getByRole('button',{name:'Save',exact:true}).click()
+    await visible(page.getByText('File changed on disk.',{exact:false}))
+    assert.equal(writes,1);assert.equal(await area.inputValue(),draft)
+    await download(page,'MMD ↓',async data=>assert.equal(data.toString(),draft))
+    page.once('dialog',dialog=>dialog.dismiss())
+    await page.getByRole('button',{name:'Reload',exact:true}).click()
+    assert.equal(await area.inputValue(),draft)
+    page.once('dialog',dialog=>dialog.accept())
+    await page.getByRole('button',{name:'Reload',exact:true}).click()
+    await visible(page.getByText('Reloaded from workspace.',{exact:true}))
+    assert.equal(await area.inputValue(),disk.content)
+    await area.fill(draft)
+    injectRace=true
+    await page.getByRole('button',{name:'Save',exact:true}).click()
+    await visible(page.getByText('revision mismatch at write',{exact:true}))
+    assert.equal(await area.inputValue(),draft);assert.equal(writes,2)
+    assert.match(disk.content,/Race\[External\]/)
+    assert.ok(requests.includes('/mock/sidebar/api/fs.read'))
+    await page.screenshot({path:join(output,'workspace-conflict.png')})
+    console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
+  }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
+  finally{await context.close()}
   assert.deepEqual(errors,[],'Unexpected uncaught browser errors')
-}finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await rm(fixtureDir,{recursive:true,force:true})}

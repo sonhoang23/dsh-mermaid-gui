@@ -51,3 +51,6 @@ CI installs using the committed pnpm lockfile in frozen mode, then executes pnpm
 
 ## Session 007 browser acceptance
 Standalone demo Chromium smoke runs separately from frozen typecheck/unit/build. Browser tooling is isolated from production dependencies and pinned in CI. Desktop and narrow touch emulation exercise user-visible behavior and capture screenshots; they are not real-device or DSH host evidence. Keep host acceptance distinct.
+
+## Session 007 mocked workspace browser tests
+Browser fixtures are test-only, use actual workspace components and client route adapter against an in-memory mock with explicit scope and expected revision checks. They exercise preflight conflicts and write-time races separately. Mock route enforcement is not evidence of production Better Sidebar atomicity; live host verification remains mandatory.

@@ -25,6 +25,7 @@ Fully restart your existing dsh web process, hard refresh (Ctrl+F5). Open the ri
 - Save disabled if baseline mtime missing; on conflict the draft remains editable/exportable. Reload after resolving or exporting the draft.
 
 ## Acceptance checklist (not executed in live host yet)
+Automated browser tests use a mock route service and are not a substitute for the following real-host checks. Use a disposable workspace test copy, never a production document.
 1. Native Studio opens with Better Sidebar disabled. Visual, Source, Split and Preview work; add a node and export MMD/SVG.
 2. Enable Better Sidebar 0.32.1. Open a test copy of examples/basic.mmd from Files; both normal viewer and context action open correct diagram.
 3. Change label, press Save, independently read file on disk and confirm content; close/reopen and confirm same content.
