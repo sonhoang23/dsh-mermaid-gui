@@ -5,7 +5,8 @@ import { Canvas } from './canvas'
 import { readEditableFlow, writeEditableFlow } from '../core/safe-flowchart'
 import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
-import { emptyLayout } from '../core/layout-memory'
+import { emptyLayout, placeNode } from '../core/layout-memory'
+import type { NodePlacement } from '../core/layout-memory'
 import { saveWorkspace, validMtime } from '../core/workspace'
 import type { WorkspaceBinding, Toolbar } from './workspace-studio'
 
@@ -82,15 +83,17 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     return ()=>{cancelled=true;clearTimeout(timer)}
   },[source,visible])
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
-  const mutate=async (ir:MermaidIR)=>{
+  const mutate=async (ir:MermaidIR,placement?:NodePlacement):Promise<boolean>=>{
     const base=sourceRef.current,baseRevision=revision.current
-    if(!canEdit||mutationPending.current||filePending.current)return
+    if(!canEdit||mutationPending.current||filePending.current)return false
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
       const next=writeEditableFlow(ir)
       await validate(next)
-      if(sourceRef.current===base&&revision.current===baseRevision)commit(next)
-    }catch(e){setIssue(String(e instanceof Error?e.message:e))}
+      if(sourceRef.current!==base||revision.current!==baseRevision||filePending.current)return false
+      if(placement&&ir.nodes.some(n=>n.id===placement.id))memory.current=placeNode(memory.current,ir.direction,placement)
+      commit(next);return true
+    }catch(e){setIssue(String(e instanceof Error?e.message:e));return false}
     finally{mutationPending.current=false;setBusy(false)}
   }
   const save=useCallback(async()=>{
@@ -160,7 +163,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     {preview.source===source && preview.error && <div className="mg-status" role="status">{preview.error}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split') && (flow.ok ?
-        <Canvas key={documentKey} ir={flow.ir} onChange={next=>void mutate(next)} busy={busy||fileBusy||!canEdit} memory={memory}/> :
+        <Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory}/> :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')}>Open Source</button></div>)}
       {(mode==='Source'||mode==='Split') && <textarea className="mg-source" aria-label="Mermaid source" spellCheck={false} readOnly={fileBusy} value={source} onChange={e=>commit(e.target.value)}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}

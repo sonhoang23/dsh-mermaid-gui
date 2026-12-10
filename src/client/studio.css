@@ -41,3 +41,39 @@
 .dsh-mermaid-studio .mg-inspector input,.dsh-mermaid-studio .mg-inspector select{width:100%;min-width:0}
 .dsh-mermaid-studio .mg-inspector label{font-size:12px}
 @container(max-width:680px){.dsh-mermaid-studio .mg-inspector{max-height:220px}.dsh-mermaid-studio .mg-inspector label{max-width:150px}.dsh-mermaid-studio .mg-inspector form{gap:8px}}
+
+/* FP-01/02: compact, scoped panels; palette remains usable via click on touch. */
+.dsh-mermaid-studio .mg-palette{display:flex;flex-direction:column;gap:8px;width:136px;flex-shrink:0;padding:9px;border-right:1px solid var(--mg-border);overflow:auto}
+.dsh-mermaid-studio .mg-panel-heading{display:flex;flex-direction:column;gap:3px;font-size:12px;flex-shrink:0}
+.dsh-mermaid-studio .mg-panel-heading small{font-size:11px;opacity:.65}
+.dsh-mermaid-studio .mg-palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.dsh-mermaid-studio button.mg-palette-item{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:52px;padding:4px 2px;font-size:9px;text-align:center;line-height:1.2;overflow:hidden;cursor:grab}
+.dsh-mermaid-studio button.mg-palette-item:active{cursor:grabbing}
+.dsh-mermaid-studio button.mg-palette-item:disabled{cursor:not-allowed}
+.dsh-mermaid-studio button.mg-palette-item:hover:not(:disabled){background:color-mix(in srgb,#647ee8 12%,transparent);border-color:#647ee8}
+.dsh-mermaid-studio .mg-palette-item span{overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-palette-hint{font-size:10px;line-height:1.35}
+.dsh-mermaid-studio .mg-inspector{width:200px;flex-shrink:0}
+.dsh-mermaid-studio .mg-visual>.mg-toolbar{gap:5px;padding:6px 8px}
+.dsh-mermaid-studio .mg-visual>.mg-toolbar button{font-size:12px;padding:5px 8px}
+.dsh-mermaid-studio .mg-visual>.mg-muted{padding:5px 9px;border-top:1px solid var(--mg-border);flex-shrink:0}
+.dsh-mermaid-studio .react-flow__minimap{max-width:32%;max-height:25%}
+@container(max-width:820px){
+  .dsh-mermaid-studio .mg-visual-body{flex-direction:column;overflow:auto}
+  .dsh-mermaid-studio .mg-palette{width:auto;border-right:0;border-bottom:1px solid var(--mg-border);padding:6px;gap:5px}
+  .dsh-mermaid-studio .mg-palette .mg-panel-heading{flex-direction:row;align-items:center;justify-content:space-between}
+  .dsh-mermaid-studio .mg-palette-grid{display:flex;overflow-x:auto;padding-bottom:3px;flex-shrink:0}
+  .dsh-mermaid-studio button.mg-palette-item{width:68px;flex-shrink:0;min-height:50px}
+  .dsh-mermaid-studio .mg-palette-hint{display:none}
+  .dsh-mermaid-studio .mg-inspector{width:auto;max-height:200px;border-left:0;border-top:1px solid var(--mg-border)}
+  .dsh-mermaid-studio .mg-inspector form{flex-direction:row;align-items:end;flex-wrap:wrap}
+  .dsh-mermaid-studio .mg-inspector label{max-width:150px}
+  .dsh-mermaid-studio .mg-canvas{min-height:260px}
+}
+.dsh-mermaid-studio .mg-mode-split .mg-visual-body{flex-direction:column;overflow:auto}
+.dsh-mermaid-studio .mg-mode-split .mg-palette{width:auto;border-right:0;border-bottom:1px solid var(--mg-border);padding:6px}
+.dsh-mermaid-studio .mg-mode-split .mg-palette-grid{display:flex;overflow-x:auto;flex-shrink:0}
+.dsh-mermaid-studio .mg-mode-split button.mg-palette-item{width:68px;flex-shrink:0}
+.dsh-mermaid-studio .mg-mode-split .mg-inspector{width:auto;max-height:200px;border-left:0;border-top:1px solid var(--mg-border)}
+.dsh-mermaid-studio .mg-mode-split .mg-inspector form{flex-direction:row;align-items:end;flex-wrap:wrap}
+.dsh-mermaid-studio .mg-mode-split .mg-inspector label{max-width:150px}

@@ -40,3 +40,11 @@ Baseline: 2cb3ef33d601948ab7403502ae9a7c4c4d9e4a6c; [CI](https://github.com/sonh
 | DW-02–07, SD, ED, AI, QP, RL | Planned | See roadmap |
 
 Session 004 handoff: prioritize palette, panel collapse, quick edit and layout-safe insertion; preserve DSH APIs. Update tracker after implementation. CI result of documentation commit pending; no runtime changes in that commit.
+
+### Session 004 — implementation slice 1 (FP-01/02 and partial FP-03)
+Parent: 781a7bc (roadmap and commit convention). Main checkpoint is the commit containing this entry.
+- FP-01 partial: scoped three-panel visual workspace; collapsible Elements and Inspector; horizontal scroll palette in narrow and split views. Full shell/resizing and real host acceptance remain.
+- FP-02 implemented: 13 graphical shape buttons; click (touch/keyboard) and drag/drop; validated candidate placement with session memory; double-click selects node and focuses label field. Inspector Apply remains explicit. Runtime drag/focus acceptance pending.
+- FP-03 partial: minimap and snap toggles; context menu, search, additional shortcut scoping pending.
+- Regression tests for shape labels/payload and immutable placement added; CI pending for this commit.
+- Next: review CI, test in DSH wide/narrow and browser, continue FP-03 context menu and search, then FP-04 multi-selection. FP-05 groups remain pending. No stable release or persisted workspace layout claimed.

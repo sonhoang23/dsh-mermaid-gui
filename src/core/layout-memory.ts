@@ -9,3 +9,12 @@ export function reconcilePositions(memory:LayoutMemory,direction:Direction,autom
   }
   return next
 }
+
+/** A drop placement is committed only after the graph/source candidate validates. */
+export interface NodePlacement {id:string;x:number;y:number}
+export function placeNode(memory:LayoutMemory,direction:Direction,placement:NodePlacement):LayoutMemory {
+  if(!Number.isFinite(placement.x)||!Number.isFinite(placement.y))return memory
+  if(!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(placement.id)||Object.hasOwn(Object.prototype,placement.id))return memory
+  const positions=memory.direction===direction?memory.positions:{}
+  return {direction,positions:{...positions,[placement.id]:{x:placement.x,y:placement.y}}}
+}

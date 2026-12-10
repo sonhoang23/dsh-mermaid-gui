@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
-import { ReactFlow, Background, Controls, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
+import { ReactFlow, Background, Controls, MiniMap, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import { computeLayout } from '../core/dagre'
 import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, setEdgeKind } from '../core/safe-flowchart'
 import { reconcilePositions } from '../core/layout-memory'
-import type { LayoutMemory } from '../core/layout-memory'
+import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
+import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
 
 type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string }, 'mermaidNode'>
 const polygon:Partial<Record<IRNode['shape'],string>>={
@@ -18,7 +19,6 @@ const polygon:Partial<Record<IRNode['shape'],string>>={
   trapezoid:'20,1 140,1 159,59 1,59',
   trapezoid_alt:'1,1 159,1 140,59 20,59',
 }
-const SHAPE_NAMES:Record<IRNode['shape'],string>={rect:'Process',round:'Rounded',stadium:'Start / End',rhombus:'Decision',subroutine:'Subroutine',cylinder:'Database',circle:'Circle',hexagon:'Preparation',asymmetric:'Asymmetric',parallelogram:'Input / Output',parallelogram_alt:'Input / Output (alt)',trapezoid:'Trapezoid',trapezoid_alt:'Trapezoid (alt)'}
 function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   const update=useUpdateNodeInternals()
   useEffect(()=>{update(id)},[id,data.direction,data.shape,update])
@@ -46,12 +46,22 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color,borderColor:n.borderColor } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange: (next: MermaidIR) => void; busy: boolean;memory:MutableRefObject<LayoutMemory> }) {
+export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory> }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const [selected, setSelected] = useState<{ kind:'node'|'edge'; id:string } | null>(null)
   const [issue, setIssue] = useState('')
   const [instance,setInstance]=useState<ReactFlowInstance<VisualNode,Edge>|null>(null)
-  const [shape,setShape]=useState<IRNode['shape']>('rect')
+  const [paletteOpen,setPaletteOpen]=useState(true)
+  const [inspectorOpen,setInspectorOpen]=useState(true)
+  const [minimap,setMinimap]=useState(false)
+  const [snap,setSnap]=useState(false)
+  const labelInput=useRef<HTMLInputElement>(null)
+  const [focusRequest,setFocusRequest]=useState(0)
+  useEffect(()=>{
+    if(focusRequest>0&&inspectorOpen&&labelInput.current){
+      labelInput.current.focus();labelInput.current.select()
+    }
+  },[focusRequest,inspectorOpen])
   useEffect(() => {
     if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
     else for(const id of Object.keys(memory.current.positions))if(!ir.nodes.some(n=>n.id===id))delete memory.current.positions[id]
@@ -64,15 +74,19 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
-  const mutate = (fn: (draft: MermaidIR) => void) => {
-    if (busy) return
+  const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
+    if (busy) return false
     setIssue('')
-    const next = structuredClone(ir); fn(next); onChange(next)
+    const next = structuredClone(ir); fn(next); return onChange(next,placement)
   }
-  const add = (duplicate=false) => mutate(d => {
-    const id = nextNodeId(d)
-    d.nodes.push(duplicate&&node?{...node,id,label:node.label}:{ id, label:SHAPE_NAMES[shape].replace(/[()]/g,''), shape })
-  })
+  const add = async (shape:IRNode['shape'],point?:{x:number;y:number},original?:IRNode) => {
+    if(busy)return
+    const id=nextNodeId(ir)
+    const placement=point?{id,x:point.x,y:point.y}:undefined
+    if(await mutate(d=>{d.nodes.push(original?{...original,id}:{id,label:shapeLabel(shape),shape})},placement)){
+      setSelected({kind:'node',id});setInspectorOpen(true)
+    }
+  }
   const connect = (c: Connection) => {
     if (!c.source || !c.target || c.source===c.target) return
     mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
@@ -88,8 +102,10 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   }
   return <div className="mg-visual">
     <div className="mg-toolbar">
-      <label className="mg-inline">Shape <select aria-label="New node shape" value={shape} onChange={e=>setShape(e.target.value as IRNode['shape'])}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
-      <button disabled={busy} onClick={()=>add()}>+ Node</button>
+      <button aria-pressed={paletteOpen} onClick={()=>setPaletteOpen(v=>!v)}>Elements</button>
+      <button aria-pressed={inspectorOpen} onClick={()=>setInspectorOpen(v=>!v)}>Inspector</button>
+      <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
+      <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
@@ -97,19 +113,31 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
     </div>
     <div className="mg-visual-body">
-      <div className="mg-canvas">
+      {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
+      <div className="mg-canvas" onDragOver={e=>{
+        if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
+      }} onDrop={e=>{
+        const shape=e.dataTransfer.getData(SHAPE_MIME)
+        if(!isPaletteShape(shape)||!instance||busy)return
+        e.preventDefault()
+        const point=instance.screenToFlowPosition({x:e.clientX,y:e.clientY},{snapToGrid:snap,snapGrid:[18,18]})
+        // Center the new node on the pointer. Position is applied only after successful validation.
+        const x=point.x-80,y=point.y-30
+        void add(shape,snap?{x:Math.round(x/18)*18,y:Math.round(y/18)*18}:{x,y})
+      }}>
         <ReactFlow<VisualNode,Edge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView onInit={setInstance}
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n)=>{if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}};memory.current.positions[n.id]={...n.position}}}
-          onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null}
+          onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
           onNodeClick={(_, n) => setSelected({kind:'node', id:n.id})}
+          onNodeDoubleClick={(_,n)=>{setSelected({kind:'node',id:n.id});setInspectorOpen(true);setFocusRequest(v=>v+1)}}
           onEdgeClick={(_, e) => setSelected({kind:'edge', id:e.id})}
           onPaneClick={() => setSelected(null)} minZoom={0.15} maxZoom={3}>
-          <Background gap={18} /><Controls showInteractive={false}/>
+          <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
       </div>
-      <aside className="mg-inspector" aria-label="Inspector">
-        <strong>Inspector</strong>
+      {inspectorOpen&&<aside className="mg-inspector" aria-label="Inspector">
+        <div className="mg-panel-heading"><strong>Properties</strong><small>{node?'Node':edge?'Connection':'No selection'}</small></div>
         {node ? <form key={JSON.stringify(node)} onSubmit={e => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
@@ -120,11 +148,11 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.color=color||undefined;n.borderColor=borderColor||undefined})
         }}>
           <small>ID: {node.id}</small>
-          <label>Label<input name="label" defaultValue={node.label} required maxLength={160}/></label>
+          <label>Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
           <label>Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
           <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
           <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>
-          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>add(true)}>Duplicate</button><button disabled={busy} type="button" onClick={remove}>Delete</button></div>
+          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button disabled={busy} type="button" onClick={remove}>Delete</button></div>
         </form> : edge ? <form key={JSON.stringify(edge)} onSubmit={e=>{
           e.preventDefault();const f=new FormData(e.currentTarget);const label=String(f.get('label')).trim()
           if(label&&!safeLabel(label)){setIssue('Use a plain-text edge label.');return}
@@ -136,8 +164,8 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={remove}>Delete</button></div>
         </form> : <small>Select a node or connection. Drag a handle to connect nodes.</small>}
         {issue && <small role="alert">{issue}</small>}
-      </aside>
+      </aside>}
     </div>
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only.</small>
+    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit.</small>
   </div>
 }
