@@ -24,6 +24,7 @@ Open http://localhost:4173. For experimental DSH integration, after a successful
 Restart DSH web, hard-refresh and choose Mermaid Studio in the right-sidebar tab menu. With Better Sidebar 0.32.1 installed (DSH 0.2.2-rc.2+), open a .mmd or .mermaid file from Files or use Open in Mermaid Studio; Save / Ctrl+S writes the original file and Reload retrieves the latest revision. See [DSH integration](docs/DSH_INTEGRATION.md) for installation and conflict tests. Host workflow is not yet verified.
 
 ## Project documents
+- [Release roadmap](docs/ROADMAP.md)
 - [Master plan](docs/MASTER_PLAN.md)
 - [Progress tracker](docs/PROGRESS.md)
 - [Design contract](docs/DESIGN_CONTRACT.md)

@@ -15,3 +15,6 @@ Goal: native DSH visual Mermaid editor, with standard Mermaid source and optiona
 | P08 | MG-801 docs/examples; MG-802 release packaging and distribution | Versioned release after acceptance |
 
 Dependencies: P00 → P01/P02 → P03 → P04/P05; P06 can start after P01; P07 covers P01–P06; P08 last. Flowchart first, no assumption of full Mermaid grammar support. Adopt upstream core incrementally; reuse compatible adapters and GUI after audit. Defer persistent drag positions until a versioned sidecar design is agreed.
+
+## Detailed release roadmap
+[ROADMAP.md](ROADMAP.md) expands the original MG phases into version milestones and granular task IDs. Use it for execution order and acceptance; retain this file as architectural phase map.
