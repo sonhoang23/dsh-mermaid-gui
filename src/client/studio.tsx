@@ -61,9 +61,11 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     sourceRef.current=next;revision.current++
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
     setIssue('')
+    setFileStatus('')
+    if(access)setFileState('idle')
   }
   const undo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
-  const redo=()=>{if(!mutationPending.current){revision.current++;setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
+  const redo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
@@ -92,7 +94,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     finally{mutationPending.current=false;setBusy(false)}
   }
   const save=useCallback(async()=>{
-    if(!access||!baseline.current||filePending.current||mutationPending.current||sourceRef.current===baseline.current.content)return
+    if(!access||!baseline.current||!validMtime(baseline.current.mtimeMs)||filePending.current||mutationPending.current||sourceRef.current===baseline.current.content)return
     filePending.current=true;setFileState('saving');setFileStatus('')
     try{
       const next=await saveWorkspace(access,baseline.current,sourceRef.current)
@@ -113,8 +115,8 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     finally{filePending.current=false;setReloading(false)}
   }
   useEffect(()=>{
-    onToolbarState?.({modes:true,mode:mode==='Preview'?'preview':'edit',dirty,editable:Boolean(access)&&validMtime(baselineTime),saveState:fileState})
-  },[onToolbarState,mode,dirty,access,baselineTime,fileState])
+    onToolbarState?.({modes:true,mode:mode==='Preview'?'preview':'edit',dirty,editable:Boolean(access)&&validMtime(baselineTime),saveState:reloading?'saving':fileState})
+  },[onToolbarState,mode,dirty,access,baselineTime,fileState,reloading])
   useEffect(()=>{
     onToolbarControls?.({setMode:next=>setMode(next==='preview'?'Preview':'Visual'),save:()=>{void save()}})
     return ()=>onToolbarControls?.(null)

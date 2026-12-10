@@ -26,3 +26,5 @@ Baseline CI: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48450191
 Next: verify current CI, install into actual DSH profile, run docs/DSH_INTEGRATION.md acceptance including external-change conflict; then MG-203 subgraph and MG-401–404 adapters. Verify host write guard in actual Better Sidebar. Native renderer and file viewer may require host runtime fixes.
 
 Follow-up: guarded stale async mutations/import, reset dirty tracking against opened document, pruned deleted-node position memory, reserved unsafe object-key IDs, fixed shape palette labels with punctuation.
+
+Session 003 follow-up: added mocked host-route contract tests (session/path payload, expected revision, error/binary/size rejection), prevented redo during pending file transactions, and ensured the host toolbar reflects reload busy state. These are not live host tests.

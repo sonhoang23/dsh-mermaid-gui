@@ -9,17 +9,17 @@ export interface WorkspaceBinding {path:string;access:WorkspaceAccess;initial:Sn
 export function WorkspaceStudio({path,scope,service,...toolbar}:{path:string;scope:Scope;service:BetterSidebarService}&Toolbar){
   const access=useMemo(()=>workspaceAccess(service,scope,path),[service,scope.sessionId,scope.cwd,path])
   const [loaded,setLoaded]=useState<{access:WorkspaceAccess;snapshot:Snapshot}|null>(null)
-  const [error,setError]=useState('')
+  const [failure,setFailure]=useState<{access:WorkspaceAccess;message:string}|null>(null)
   const [attempt,setAttempt]=useState(0)
   useEffect(()=>{
     const controller=new AbortController()
-    setLoaded(null);setError('')
+    setLoaded(null);setFailure(null)
     void access.read(controller.signal).then(snapshot=>{
       if(!controller.signal.aborted)setLoaded({access,snapshot})
-    },err=>{if(!controller.signal.aborted)setError(String(err instanceof Error?err.message:err))})
+    },err=>{if(!controller.signal.aborted)setFailure({access,message:String(err instanceof Error?err.message:err)})})
     return ()=>controller.abort()
   },[access,attempt])
-  if(error)return <div role="alert" style={{padding:12}}>Cannot open Mermaid file: {error} <button onClick={()=>setAttempt(a=>a+1)}>Retry</button></div>
+  if(failure?.access===access)return <div role="alert" style={{padding:12}}>Cannot open Mermaid file: {failure.message} <button onClick={()=>setAttempt(a=>a+1)}>Retry</button></div>
   if(!loaded||loaded.access!==access)return <p role="status">Opening Mermaid file…</p>
   return <Studio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} workspace={{path,access,initial:loaded.snapshot}} {...toolbar}/>
 }
