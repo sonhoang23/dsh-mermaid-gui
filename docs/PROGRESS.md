@@ -301,3 +301,9 @@ Parent: 419c7d225c289b3209d52899e7d40fcec2b39bff. Checkpoint: commit containing 
 - QP-03 prior CI at review: Run 48514557072: completed, success.
 - Added standalone local Markdown import/fence selection/surgical export; reject ambiguous list/quote contexts; explicit bounded portable backup and standalone recovery, no private path/session metadata or silent persistence. Three unit cases and browser Markdown/backup export checks. New CI pending.
 - DW-03 host chat/Markdown hook and DW-04/05 actual workspace create/explorer remain gated; DW-06 recovery now available through user-controlled files, live host acceptance pending. Next release packaging and acceptance documentation.
+
+### Session 011 — RL-01/RL-02/QP-06 private package and acceptance gates
+Parent: 26644dcf063c93025978d6e26920f2c0dfc742b5. Checkpoint: commit containing this entry.
+- Portable workflow CI at review: Run 48514859051: completed, success. QP-03 full CI passed run 48514557072 (268 tests, 32 files; client 3,934,000 bytes / gzip 1,106,299 bytes; demo 4,074,742 / gzip 1,151,424). Six beta-family full CI passed run 48514278534.
+- Added changelog, full live acceptance record, rollback and host API audit, package file allowlist, deterministic two-pack SHA256 verification and CI artifact upload; browser recovery import assertion. Package remains private 0.1.1, no release/tag/market submission. CI pending.
+- RL-01 implementation available; RL-02 package verification partial until new CI and actual install; RL-03 and all host-dependent gates remain not accepted. Target DSH source/version mismatch prevents safe agent/new workspace integration. Next verify package/browser CI and perform live acceptance with actual host.

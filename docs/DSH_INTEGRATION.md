@@ -51,3 +51,5 @@ After a stale save, select Compare disk, inspect original/current/draft, then ma
 
 ## Standalone Markdown and recovery
 Import Markdown opens one supported top-level Mermaid fence; Export updated Markdown downloads a copy with only that body changed. Lists, blockquotes and raw HTML are conservatively refused. Backup draft exports explicit JSON; Recover draft restores a standalone draft and original baseline, not workspace access. Keep backup files private. No new host endpoints.
+
+For the full live acceptance/rollback checklist see [ACCEPTANCE.md](ACCEPTANCE.md). For source/runtime distinctions and blocked APIs see [HOST_API_AUDIT.md](HOST_API_AUDIT.md).

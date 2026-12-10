@@ -32,6 +32,6 @@ Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descript
 | Railroad | EBNF rules of quoted literal alternatives | Other notations, repetition, grouping, references |
 | Swimlane | Explicit flat lanes, quoted rectangles, plain handoffs | Nested groups, advanced shapes/styles, labels |
 
-Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline full CI passed in run 48505421427. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
+Evidence: all 28 bounded editor families passed full CI run 48514278534 (including six beta-family fixtures and decoded previews). QP-03 full CI passed in run 48514557072; actual DSH/mobile still not run. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
 
-Release gate: ED-05 and SD-06 remain partial. All shipped visual adapters need per-kind fixtures, successful CI, and real-host smoke. Review source-only families against the pinned renderer before widening the capability map.
+Release gate: ED-05 and SD-06 remain partial. All shipped visual adapters need per-kind fixtures, successful CI, and real-host smoke. All current registry families have bounded adapters; advanced syntax remains protected. See ACCEPTANCE.md for release gates.

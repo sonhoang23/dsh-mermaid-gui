@@ -1,0 +1,52 @@
+# Acceptance and release gates
+
+Status: **experimental, not a stable release**. Package version remains 0.1.1. The roadmap's version labels are targets, not published releases. Run all checks against the exact Git SHA and record evidence, not only whether the plugin opens.
+
+## Automated baseline
+
+- CI frozen dependency install, TypeScript check, unit tests, production build.
+- Chromium desktop and narrow touch-emulated checks; all 28 bounded adapter families have fixtures and mutation/undo/decoded preview regression. Mock workspace exercises scoped read/write, stale revision, conflict adoption and explicit save.
+- CI uploads light/dark screenshots, bundle profile and initial editor readiness measurements. Screenshots are review artifacts, not an automated pixel-diff baseline.
+- Private npm package verification: two identical tarballs from one build, required manifest/entries/docs, allowed file list and SHA-256. No npm publish, tag or Market listing.
+- Unsupported syntax must stay in Source/Preview without silent semantic loss. Renderer security policy intentionally rejects some valid syntax.
+
+## Live acceptance record (fill on actual host)
+
+| Evidence | Value |
+|---|---|
+| Commit SHA / CI URL | |
+| DSH version / Node version | |
+| Better Sidebar version (if installed) | |
+| OS / browser / device | |
+| Test workspace (disposable copy) | |
+| Tester / date | |
+
+| Gate | Action | Pass / Fail / Not run |
+|---|---|---|
+| FP-09 | Native tab, flowchart palette/drag/group/style/search/layout history, undo/redo, import/export | Not run |
+| SD-06 | Sequence/class/ER/state GUI mutation, exact source and official preview | Not run |
+| ED-05 | Mindmap/planning/charts/layout/data/system and six beta subsets; unsupported fallback | Not run |
+| DW-01 | Native works without Better Sidebar; file viewer and dedicated tab with it | Not run |
+| DW-02/03 | Standalone Markdown roundtrip preserves all nonselected text; host hooks separately gated | Not run |
+| DW-06 | Backup/recover, compare disk, overlap, disjoint merge, repeated stale edit; no write until Save | Not run |
+| DW-07 | Scoped workspace read/write, atomic expectedMtimeMs rejection, inaccessible/binary/oversize/missing revision | Not run |
+| AI-01/02/04 | Inspect, review/cancel, invalid proposal, stale revision, conversion loss report, undo | Not run |
+| AI-03 | Only after target host Agent API verified; no hidden source/path/write access | Blocked |
+| QP-01 | Actual mobile touch, focus, narrow/split, keyboard shortcuts, scroll and resizing | Not run |
+| QP-02 | Host/light/dark contrast, English/Vietnamese shell; forms and diagnostics localization gaps | Not run |
+| QP-03 | Host start/render time, queue cancellation and responsiveness with large bounded diagrams | Not run |
+| QP-04 | No external-resource requests; no cross-session content leak or silent overwrite | Not run |
+| QP-05/06 | Review artifacts, repeat regression across actual DSH desktop/mobile | Not run |
+| RL-02/03 | Verify install/update/rollback from exact package and SHA; all blocking checks resolved | Not run |
+
+DW-03 host Markdown/chat entry, DW-04 host creation/Save As, DW-05 host explorer/recent/change detection and AI-03 remain blocked on verified target API/runtime contracts. Standalone alternatives are not claimed as host acceptance. No stable release while these roadmap dependencies or live acceptance remain outstanding.
+
+## Install and rollback
+
+Follow DSH_INTEGRATION.md for supported engines and local source installation. Before updating, record current working commit and profile, export dirty drafts, and preserve local changes. Use git pull --ff-only origin main, frozen install and pnpm check. Restart DSH and test disposable workspace. Do not reset a dirty worktree.
+
+For rollback, use a separate checkout of the previously recorded working SHA (git worktree add --detach ../mermaid-rollback SHA), install frozen dependencies and build, then follow the same local plugin add/install procedure with that checkout. Verify the actual active profile and restart. If rollback fails, disable/remove the plugin through the DSH plugin UI; do not delete workspace files. Exact live host commands must be confirmed against the installed DSH version.
+
+## CI candidate artifact
+
+After check/build run pnpm pack:verify. The experimental-package artifact in CI contains a private tarball and manifest.json. This is an internal install candidate, not a release. Verify SHA-256 against the manifest; do not publish or install in production before host acceptance.

@@ -20,6 +20,13 @@ jobs:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Verify private experimental package
+        run: pnpm pack:verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-package
+          path: release-candidate/
+          if-no-files-found: error
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

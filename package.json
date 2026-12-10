@@ -21,7 +21,12 @@
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "src/assets/icon.svg"
+    "src/assets/icon.svg",
+    "CHANGELOG.md",
+    "docs/CAPABILITIES.md",
+    "docs/DSH_INTEGRATION.md",
+    "docs/ACCEPTANCE.md",
+    "docs/HOST_API_AUDIT.md"
   ],
   "dsh": {
     "manifestVersion": 1,
@@ -36,7 +41,8 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "pack:verify": "node scripts/verify-package.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^1.1.4",

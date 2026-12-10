@@ -322,7 +322,13 @@ try{
         const area=page.getByRole('textbox',{name:'Mermaid source',exact:true})
         await area.fill('flowchart TD\n A[Edited] --> B[End]\n')
         await download(page,'Export updated Markdown',async data=>assert.equal(data.toString(),md.replace('Markdown','Edited')))
-        await download(page,'Backup draft',async data=>assert.equal(JSON.parse(data.toString()).source,'flowchart TD\n A[Edited] --> B[End]\n'))
+        let backup
+        await download(page,'Backup draft',async data=>{backup=data;assert.equal(JSON.parse(data.toString()).source,'flowchart TD\n A[Edited] --> B[End]\n')})
+        await area.fill('flowchart TD\n A[Later]\n')
+        page.once('dialog',dialog=>dialog.accept())
+        await page.locator('input[accept=".json,application/json"]').setInputFiles({name:'draft.json',mimeType:'application/json',buffer:backup})
+        await visible(page.getByText('Recovered draft. Original baseline retained for comparison.',{exact:true}))
+        assert.equal(await area.inputValue(),'flowchart TD\n A[Edited] --> B[End]\n')
       }
       console.log('PASS browser '+name+': insert, source undo/redo, invalid draft, unsupported fallback, search, SVG/PNG/Markdown export, responsive panel')
     }catch(error){await page.screenshot({path:join(output,name+'-failure.png')}).catch(()=>{});throw error}
