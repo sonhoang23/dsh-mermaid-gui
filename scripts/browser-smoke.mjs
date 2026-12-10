@@ -86,7 +86,7 @@ try{
       await page.screenshot({path:join(output,name+'-edited.png')})
       if(name==='desktop'){
         page.once('dialog',dialog=>dialog.accept())
-        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta']]){
+        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta'],['Pie','pie'],['XY chart','xychart-beta'],['Radar','radar-beta'],['Sankey','sankey-beta'],['Quadrant','quadrantChart']]){
           await page.getByRole('button',{name:'Templates',exact:true}).click()
           const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
           await picker.click()
@@ -162,6 +162,26 @@ try{
             await checkSource(page,/Extra item/)
             await page.getByRole('button',{name:'Undo',exact:true}).click()
             assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Extra item/)
+          }
+          if(['Pie','XY chart','Radar','Sankey','Quadrant'].includes(label)){
+            const region=page.getByRole('region',{name:label+' editor'})
+            await visible(region)
+            const spec={
+              Pie:['slice',['Label','Value'],['Extra','10']],
+              'XY chart':['line',['Values (comma separated)'],['10, 20, 30']],
+              Radar:['curve',['Curve ID','Values (comma separated)'],['TeamB','2, 3, 4']],
+              Sankey:['flow',['Source','Target','Value'],['Output','Archive','3']],
+              Quadrant:['point',['Label','X (0 to 1)','Y (0 to 1)'],['Extra','0.4','0.6']]
+            }[label]
+            const [type,fields,values]=spec
+            await region.locator('summary').filter({hasText:new RegExp('^Add '+type+'$')}).click()
+            for(let i=0;i<fields.length;i++)await region.getByRole('textbox',{name:'New '+type+' '+fields[i],exact:true}).fill(values[i])
+            await region.getByRole('button',{name:'Add '+type,exact:true}).click()
+            await visible(region.locator('strong').filter({hasText:type+' · '+values[0]}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,new RegExp(values[0]))
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),new RegExp(values[0]))
           }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))

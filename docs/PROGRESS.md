@@ -192,3 +192,9 @@ Parent: 14925f716b44adaa604ccdfad2d6ced2648db043. Checkpoint: commit containing 
 Parent: e35687568a502a0ec084de7c581b5d8e1c55f015. Checkpoint: commit containing this entry.
 - ED-03 run [48504146631](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504146631) check passed (183/183 tests, typecheck/build). Browser failed before execution due to an invalid JS token introduced by replacement-string interpolation in the newly inserted test. Reconstruct the script from the preceding passing version with literal insertion, preserve ED-03 assertions.
 - New browser CI pending; live DSH/mobile not run. Next verify ED-03 regression and continue ED-04.
+
+### Session 009 — ED-04 chart adapters
+Parent: 66b09979919009078fafa4ebf83cf7bab759e9bd. Checkpoint: commit containing this entry.
+- ED-03 corrected browser run at start of this slice: Run 48504386121: completed, success.
+- Implemented bounded Pie, XY, Radar, Sankey and Quadrant structured forms/templates, ordered chart rows, duplicate and numeric validation, series length/scale checks and Sankey acyclicity. All five use strict semantic generation and shared renderer/history gate. Added ten unit cases and Chromium mutation/undo checks.
+- New CI pending; live DSH/mobile not run. Advanced syntax and other diagram families remain source-only; ED-04 partial until renderer/browser and remaining-kind audit. ED-05/SD-06 release gates outstanding. Next verify ED-03/04 CI, audit remaining Mermaid kinds and capability matrix.
