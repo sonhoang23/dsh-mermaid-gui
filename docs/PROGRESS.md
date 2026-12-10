@@ -1,22 +1,22 @@
 # Progress tracker
 
-Session 001 — 2026-12-10. Checkpoint: latest commit on main (resolve with git rev-parse HEAD).
-Status vocabulary: implemented = code committed, not automatically accepted; partial = scope incomplete; accepted = evidence of passing checks and real host acceptance as applicable.
+Session 002 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
+Implemented = code committed; partial = incomplete; accepted = applicable tests and runtime evidence.
 
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
-| MG-001 | Partial | Upstream tree/core and DSH native registration audit; deeper per-kind audit remains |
-| MG-002 | Implemented | Core import, MIT provenance, master plan, design contract, AGENTS |
-| MG-003 | Partial | Package, esbuild, TS config, tests authored; no dependency lock or executed build |
-| MG-101 | Implemented | Native sidebar registration follows dsh-uml; live host not verified |
-| MG-102 | Partial | Source/Preview/Split, import and MMD/SVG download; plain textarea, no workspace save |
-| MG-103 | Partial | Container-aware shell/expand; no real mobile or host theme acceptance |
-| MG-201 | Partial | React Flow canvas, four shape variants, add/delete and connect |
-| MG-202 | Partial | Node label/shape inspector, edge deletion; edge labels and advanced styles deferred |
-| MG-203 | Partial | Dagre, temporary drag positions, undo/redo; subgraphs and persistence deferred |
-| MG-301–303 | Partial | Strict initial subset fence, candidate validation, unsupported source fallback, test cases; broader round-trip corpus needed |
+| MG-001 | Partial | Initial upstream and DSH audit; per-kind audit remains |
+| MG-002 | Implemented | Core import, provenance, master plan, design contract |
+| MG-003 | Partial | Baseline CI passed at 53932cb (run 48450191082); user reports local running. Lockfile not committed. New revision CI not yet verified. |
+| MG-101 | Implemented | Native registration; user reports local running but specific DSH host acceptance not recorded |
+| MG-102 | Partial | Four views, import/export; new/import reset history and warn before replacing edited drafts |
+| MG-103 | Partial | Responsive inspector, toolbar and keyboard controls; mobile acceptance pending |
+| MG-201 | Partial | 13 shapes, add/duplicate/delete/connect, fit and layout |
+| MG-202 | Partial | Label/shape/fill/stroke, edge label, style and arrowhead; no groups, class styles or advanced edge syntax |
+| MG-203 | Partial | Session-only drag positions survive source/visual edits and view switches; direction/reset clears layout; undo/redo source only |
+| MG-301–303 | Partial | Strict grammar adapter with semantic signature guard, supported compact/quoted node forms, chain/duplicate links, 13 shapes, labels, hex styles; regression corpus extended; unsupported comments/groups/classes/advanced syntax remain source-only |
 | P04–P08 | Pending | See master plan |
 
-Verification: repository writes verified by GitHub; environment npm registry DNS failed (EAI_AGAIN), Node 22 instead of target 24. No dependencies installed, no typecheck/test/build/live DSH or browser run claimed. CI workflow added; result pending. No dependency lockfile yet. DSH ReactDOM module-loader compatibility specifically requires real-host validation.
+Baseline CI: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48450191082 (success). User confirms prior version runs locally; exact environment/DSH host scope unspecified. Local dependency installation unavailable in assistant environment. New CI results must be checked independently. No stable release. No lockfile.
 
-Next: MG-003 dependency lock and actual checks; fix failures; then MG-101 live native tab and renderer/React Flow acceptance; MG-201–203 remaining GUI work. Review CI results, preview security review, accessibility, real narrow/mobile testing before release.
+Next: verify CI on current commit; fix failures; add source-preserving comment/subgraph support with group canvas and stronger renderer integration tests; then MG-401–404 adapters. P06 file integration remains separate.

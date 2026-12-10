@@ -12,3 +12,6 @@ Native tab, optional expanded workspace. Visual / Source / Split / Preview; tool
 Core parsers/models/generators and tests independent of DSH; visual adapter registry; renderer boundary; DSH host/client entry points; optional Better Sidebar integration. React 18 and TypeScript, React Flow, Dagre, Mermaid. Use DSH module-loader contract from dsh-uml. Native integration must not depend on Better Sidebar.
 ## Acceptance
 Record build and runtime separately. Source round-trip corpus, invalid source handling, selection/delete/undo, export, narrow pane and mobile real-device tests. No claim of feature parity or stable release until tested.
+
+## Session 002 visual grammar and layout
+The strict flowchart adapter handles a documented subset independently of the permissive upstream parser. The candidate must round-trip to the same ordered nodes, edges, shapes, labels, colors and connector kinds, then pass Mermaid validation. No silent dropping of statements. Source formatting can be canonicalized only after a GUI mutation; comments, subgraphs, advanced syntax are not editable yet. Drag positions are session-local, keyed by node ID and direction, outside source/history. No persistent sidecar yet.

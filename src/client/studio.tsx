@@ -5,6 +5,7 @@ import { Canvas } from './canvas'
 import { readEditableFlow, writeEditableFlow } from '../core/safe-flowchart'
 import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
+import { emptyLayout } from '../core/layout-memory'
 
 const SAMPLE = 'flowchart TD\n  A[Start] --> B{Valid?}\n  B --> C[Finish]\n'
 type Mode = 'Visual' | 'Source' | 'Split' | 'Preview'
@@ -34,6 +35,9 @@ export function Studio() {
   const [busy,setBusy]=useState(false)
   const [expanded,setExpanded]=useState(false)
   const input=useRef<HTMLInputElement>(null)
+  const memory=useRef(emptyLayout())
+  const [documentKey,setDocumentKey]=useState(0)
+  const mutationPending=useRef(false)
   const flow=useMemo(()=>readEditableFlow(source),[source])
   const commit=(next:string) => {
     if(next===sourceRef.current)return
@@ -41,8 +45,13 @@ export function Studio() {
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
     setIssue('')
   }
-  const undo=()=>setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)
-  const redo=()=>setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)
+  const undo=()=>{if(!mutationPending.current)setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}
+  const redo=()=>{if(!mutationPending.current)setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}
+  const openDocument=(next:string,name:string)=>{
+    memory.current=emptyLayout();setDocumentKey(k=>k+1)
+    sourceRef.current=next;setHistory({past:[],current:next,future:[]})
+    setFilename(name);setIssue('')
+  }
   useEffect(()=>{
     let cancelled=false
     const timer=setTimeout(()=>{
@@ -55,25 +64,31 @@ export function Studio() {
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
   const mutate=async (ir:MermaidIR)=>{
     const base=sourceRef.current
-    if(!canEdit||busy)return
-    setBusy(true);setIssue('')
+    if(!canEdit||mutationPending.current)return
+    mutationPending.current=true;setBusy(true);setIssue('')
     try {
       const next=writeEditableFlow(ir)
       await validate(next)
       if(sourceRef.current===base)commit(next)
     }catch(e){setIssue(String(e instanceof Error?e.message:e))}
-    finally{setBusy(false)}
+    finally{mutationPending.current=false;setBusy(false)}
   }
-  return <section className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')}>
+  return <section className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
+    if(e.key==='Escape'&&expanded){setExpanded(false);return}
+    if(e.target instanceof HTMLElement && (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
+    if(!(e.ctrlKey||e.metaKey))return
+    if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+    else if(e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+  }}>
     <style>{flowStyles}</style><style>{styles}</style>
     <header className="mg-toolbar"><strong>Mermaid Studio</strong><span className="mg-muted">{filename}</span>
-      <button onClick={()=>{commit(SAMPLE);setFilename('diagram.mmd');setMode('Visual')}}>New</button>
-      <button onClick={()=>input.current?.click()}>Import</button>
+      <button disabled={busy} onClick={()=>{if(history.past.length&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}}>New</button>
+      <button disabled={busy} onClick={()=>{if(!history.past.length||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}}>Import</button>
       <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
         const el=e.currentTarget;const f=el.files?.[0];el.value=''
         if(!f)return
         if(f.size>100_000){setIssue('File exceeds 100 KB.');return}
-        try{commit(await f.text());setFilename(f.name)}catch(err){setIssue(String(err))}
+        try{openDocument(await f.text(),f.name)}catch(err){setIssue(String(err))}
       }}/>
       <button onClick={undo} disabled={!history.past.length||busy}>Undo</button>
       <button onClick={redo} disabled={!history.future.length||busy}>Redo</button>
@@ -87,7 +102,7 @@ export function Studio() {
     {preview.source===source && preview.error && <div className="mg-status" role="status">{preview.error}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split') && (flow.ok ?
-        <Canvas ir={flow.ir} onChange={next=>void mutate(next)} busy={busy||!canEdit}/> :
+        <Canvas key={documentKey} ir={flow.ir} onChange={next=>void mutate(next)} busy={busy||!canEdit} memory={memory}/> :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')}>Open Source</button></div>)}
       {(mode==='Source'||mode==='Split') && <textarea className="mg-source" aria-label="Mermaid source" spellCheck={false} value={source} onChange={e=>commit(e.target.value)}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}
