@@ -1,0 +1,6 @@
+export type Locale='en'|'vi'
+export type Theme='host'|'light'|'dark'
+export const VI={
+ 'Mermaid Studio':'Mermaid Studio','New':'Tạo mới','Templates':'Mẫu sơ đồ','Import':'Nhập tệp','Save':'Lưu','Saving…':'Đang lưu…','Reload':'Tải lại','Reloading…':'Đang tải…','Compare disk':'So sánh tệp','Undo':'Hoàn tác','Redo':'Làm lại','Copy MMD':'Sao chép MMD','Copy MD':'Sao chép MD','Expand':'Mở rộng','Restore':'Thu nhỏ','Visual':'Trực quan','Source':'Mã nguồn','Split':'Chia đôi','Preview':'Xem trước','Inspect':'Kiểm tra','Review change':'Duyệt thay đổi','Open Source':'Mở mã nguồn','Editor mode':'Chế độ chỉnh sửa','Diagram templates':'Mẫu sơ đồ','Close inspection':'Đóng kiểm tra','Visual adapter':'Chỉnh sửa trực quan','Source only':'Chỉ mã nguồn','Validating…':'Đang kiểm tra…','Preview unavailable':'Không có bản xem trước','Mermaid valid · Local rendering':'Mermaid hợp lệ · Kết xuất cục bộ','Workspace · Unsaved changes':'Workspace · Chưa lưu','Workspace · Saved baseline':'Workspace · Đã lưu','Standalone draft · Import/export':'Bản nháp độc lập · Nhập/xuất','Language':'Ngôn ngữ','Theme':'Giao diện','Host':'Theo DSH','Light':'Sáng','Dark':'Tối','Close panel':'Đóng bảng'
+} as const
+export function translate(locale:Locale,key:keyof typeof VI):string{return locale==='vi'?VI[key]:key}

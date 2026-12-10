@@ -278,3 +278,9 @@ Parent: 6bf57bb2d5c81fbdd26aad061f69df05f3f21a2e. Checkpoint: commit containing 
 ### Session 010 — QP-04 sanitizer fragment guard
 Parent: 24bb7d5274e55faa21075b0556a252e796964cac. Checkpoint: commit containing this entry.
 - QP-04 run 48512635393 check failed TS18047: DOMPurify's fragment return can be null. Explicitly reject null before accessing elements. Browser result not yet confirmed at correction time. New CI pending.
+
+### Session 011 — QP-01/QP-02 responsive shell and preferences
+Parent: 5a33d2765cbf4645f6f8cfea45a8249c15232f55. Checkpoint: commit containing this entry.
+- Previous sanitizer correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512753725 (257 tests, typecheck/build and Chromium).
+- Added English/Vietnamese shell translation, host/light/dark theme controls, scoped focus-visible rules, touch targets and narrow form improvements. Added locale unit case, desktop/narrow language/theme assertions and screenshots. Preferences are instance-local; editor form/diagnostic localization and real mobile/theme acceptance remain outstanding.
+- New CI pending. Next QP-03 build profiling, renderer scheduling, remaining family capability audit and release checklist. No stable release.
