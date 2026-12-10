@@ -146,3 +146,5 @@ Structured editor navigator locates mounted Add controls within its own pane and
 
 ## Session 014 UX-08 additional interaction paths
 The command palette includes mounted canvas actions only; action dispatch rechecks current registered handler. Touch long hold is cancelled by movement, release, or additional pointer and does not create a node after opening the palette. Ctrl/Cmd+Enter and Shift variant are focus-scoped alternatives to hijacking Tab. Import routes explicit file extensions to source, Markdown fence picker or backup validation. Template favorites are per-instance only. Browser interaction smoke records action counts for the tested path, not population usability statistics; device acceptance separate.
+
+Named creation provides label and shape before atomic add/next/previous/insert. Existing one-click default Process remains. A compact collapsed multi-selection strip offers group creation, duplication and deletion; edge style is directly accessible. Connection mode disables node dragging until target/cancel. Browser named creation and readiness checks added.

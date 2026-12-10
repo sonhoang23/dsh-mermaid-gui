@@ -535,9 +535,17 @@ try{
       const cp=p.getByRole('region',{name:'Command palette'})
       await cp.getByRole('textbox',{name:'Search commands'}).fill('add process')
       await click(cp.getByRole('button',{name:'Add process',exact:true}))
+      await enabled(bar.getByRole('button',{name:'+ Next',exact:true}))
       await click(p.getByRole('button',{name:'Source',exact:true}))
       await checkSource(p,/N2/)
-      console.log('PASS UX INTERACTION '+name+' add=1 edit=2+input connected-next=1 after selection; one undo; unchanged canvas height '+after.height)
+      await click(p.getByRole('button',{name:'Visual',exact:true}));await enabled(add)
+      await click(p.getByRole('button',{name:'Add named node',exact:true}))
+      const named=p.getByRole('form',{name:'Create named node'})
+      await named.getByRole('textbox',{name:'New node label'}).fill('Named process')
+      await click(named.getByRole('button',{name:'Create node',exact:true}))
+      await enabled(bar.getByRole('button',{name:'+ Next',exact:true}))
+      await click(p.getByRole('button',{name:'Source',exact:true}));await checkSource(p,/Named process/)
+      console.log('PASS UX INTERACTION '+name+' add=1 edit=2+input connected-next=1 after selection; one undo; named creation; unchanged canvas height '+after.height)
     }finally{await ctx.close()}
   }
   const navContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
