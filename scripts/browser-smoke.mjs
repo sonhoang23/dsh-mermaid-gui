@@ -219,6 +219,9 @@ try{
           await picker.click()
           if(label==='Sequence'){
             await visible(page.getByRole('region',{name:'Sequence editor'}))
+            await page.getByRole('button',{name:'Jump to add',exact:true}).click()
+            const destinations=page.getByRole('group',{name:'Add destinations'})
+            await destinations.getByRole('button',{name:/^Add message/}).last().click()
             const message=page.getByRole('textbox',{name:'Message',exact:true}).last()
             await message.fill('Browser added')
             await page.getByRole('button',{name:'Add message',exact:true}).click()
@@ -251,6 +254,12 @@ try{
           }
           if(label==='Mindmap'){
             await visible(page.getByRole('region',{name:'Mindmap editor'}))
+            await page.getByRole('button',{name:'Named child',exact:true}).first().click()
+            await page.getByRole('textbox',{name:'New idea label',exact:true}).fill('Named idea')
+            await page.getByRole('button',{name:'Add named idea',exact:true}).click()
+            await visible(page.getByText('Named idea',{exact:true}).first())
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            await enabled(page.getByRole('button',{name:'Add child',exact:true}).first())
             await page.getByRole('button',{name:'Add child',exact:true}).first().click()
             await visible(page.getByText('New idea 1',{exact:true}))
             await page.getByRole('button',{name:'Source',exact:true}).click()

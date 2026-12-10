@@ -2,17 +2,17 @@ import { useState } from 'react'
 import { CLASS_LINKS,ER_CARDS_LEFT,ER_CARDS_RIGHT,recordId,recordReferenced,readClassMember,readERMember,memberText } from '../core/safe-record-diagram'
 import type { RecordIR,RecordLink,RecordMember } from '../core/safe-record-diagram'
 const value=(f:FormData,k:string)=>String(f.get(k)??'').trim()
-function MemberForm({kind,member,busy,onApply,onRemove}:{kind:RecordIR['kind'];member?:RecordMember;busy:boolean;onApply:(m:RecordMember)=>void;onRemove?:()=>void}){
+function MemberForm({kind,member,busy,onApply,onRemove}:{kind:RecordIR['kind'];member?:RecordMember;busy:boolean;onApply:(m:RecordMember)=>Promise<boolean>;onRemove?:()=>void}){
   const [method,setMethod]=useState(member?.kind==='method')
   const [error,setError]=useState('')
   const c=member?.kind==='field'||member?.kind==='method'?member:undefined
   const a=member?.kind==='attribute'?member:undefined
-  return <form className="mg-sequence-fields" onSubmit={e=>{
-    e.preventDefault();const f=new FormData(e.currentTarget)
+  return <form className="mg-sequence-fields" onSubmit={async e=>{
+    e.preventDefault();const form=e.currentTarget,f=new FormData(form)
     const raw=kind==='er'?value(f,'type')+' '+value(f,'name')+(value(f,'keys')?' '+value(f,'keys'):'')+(value(f,'comment')?' "'+value(f,'comment')+'"':''):
       value(f,'visibility')+(method?value(f,'name')+'('+value(f,'parameters')+')'+(value(f,'type')?' '+value(f,'type'):''):value(f,'type')+' '+value(f,'name'))
     const m=kind==='class'?readClassMember(raw):readERMember(raw)
-    if(!m){setError('Unsupported name, type or member syntax.');return}setError('');onApply(m)
+    if(!m){setError('Unsupported name, type or member syntax.');return}setError('');if(await onApply(m)&&!member){const input=form.elements.namedItem('name') as HTMLInputElement|null;if(input?.isConnected&&input.value.trim()===m.name){input.value='';input.focus()}}
   }}>
     {kind==='class'&&<><label>Member<select value={method?'method':'field'} onChange={e=>setMethod(e.target.value==='method')}><option>field</option><option>method</option></select></label><label>Visibility<select name="visibility" defaultValue={c?.visibility??'+'}><option value="">None</option>{['+','-','#','~'].map(v=><option key={v}>{v}</option>)}</select></label></>}
     <label>Name<input name="name" required defaultValue={member?.name??''} maxLength={80}/></label>
@@ -23,11 +23,11 @@ function MemberForm({kind,member,busy,onApply,onRemove}:{kind:RecordIR['kind'];m
     {error&&<small role="alert">{error}</small>}
   </form>
 }
-function LinkForm({ir,link,busy,onApply,onRemove}:{ir:RecordIR;link?:RecordLink;busy:boolean;onApply:(l:RecordLink)=>void;onRemove?:()=>void}){
+function LinkForm({ir,link,busy,onApply,onRemove,from}:{ir:RecordIR;link?:RecordLink;busy:boolean;onApply:(l:RecordLink)=>void;onRemove?:()=>void;from?:string}){
   const er=ir.kind==='er'
   const options=ir.entities.map(e=><option key={e.id}>{e.id}</option>)
   return <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onApply({from:value(f,'from'),to:value(f,'to'),connector:value(f,'connector'),left:value(f,'left'),right:value(f,'right'),label:value(f,'label')})}}>
-    <label>From<select name="from" defaultValue={link?.from}>{options}</select></label>
+    <label>From<select name="from" defaultValue={link?.from??from}>{options}</select></label>
     <label>Left cardinality{er?<select name="left" defaultValue={link?.left??'||'}>{ER_CARDS_LEFT.map(c=><option key={c}>{c}</option>)}</select>:<input name="left" defaultValue={link?.left??''} placeholder="1"/>}</label>
     <label>Relationship<select name="connector" defaultValue={link?.connector??(er?'--':'-->')}>{(er?['--','..']:CLASS_LINKS).map(c=><option key={c}>{c}</option>)}</select></label>
     <label>Right cardinality{er?<select name="right" defaultValue={link?.right??'o{'}>{ER_CARDS_RIGHT.map(c=><option key={c}>{c}</option>)}</select>:<input name="right" defaultValue={link?.right??''} placeholder="0..*"/>}</label>
@@ -39,7 +39,7 @@ function LinkForm({ir,link,busy,onApply,onRemove}:{ir:RecordIR;link?:RecordLink;
 export function RecordEditor({ir,busy,onChange}:{ir:RecordIR;busy:boolean;onChange:(next:RecordIR)=>Promise<boolean>}){
   const [issue,setIssue]=useState('')
   const noun=ir.kind==='class'?'Class':'Entity'
-  const apply=(fn:(d:RecordIR)=>void)=>{if(busy)return;setIssue('');const next=structuredClone(ir);fn(next);void onChange(next)}
+  const apply=async(fn:(d:RecordIR)=>void):Promise<boolean>=>{if(busy)return false;setIssue('');const next=structuredClone(ir);fn(next);return onChange(next)}
   return <section className="mg-sequence-editor" aria-label={ir.kind==='class'?'Class editor':'ER editor'}>
     <div className="mg-panel-heading"><strong>{noun} declarations</strong><small>Explicit IDs; relationships must reference declared {noun.toLowerCase()} IDs.</small></div>
     {ir.entities.map((entity,i)=><div className="mg-sequence-item" key={entity.id}>
@@ -49,6 +49,7 @@ export function RecordEditor({ir,busy,onChange}:{ir:RecordIR;busy:boolean;onChan
       </form>
       {entity.members.map((m,j)=><MemberForm key={j+':'+memberText(m)} kind={ir.kind} member={m} busy={busy} onApply={next=>apply(d=>{d.entities[i].members[j]=next})} onRemove={()=>apply(d=>{d.entities[i].members.splice(j,1)})}/>)}
       <MemberForm kind={ir.kind} busy={busy} onApply={m=>apply(d=>{d.entities[i].members.push(m)})}/>
+      <details><summary>Relationship from {entity.id}</summary><LinkForm ir={ir} from={entity.id} busy={busy} onApply={l=>apply(d=>{d.links.push(l)})}/></details>
     </div>)}
     <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const id=value(new FormData(e.currentTarget),'id');if(!recordId(id)||ir.entities.some(x=>x.id===id)){setIssue('Choose a unique safe ID.');return}apply(d=>{d.entities.push({id,members:[]})})}}><label>New {noun.toLowerCase()} ID<input name="id" required maxLength={80}/></label><button disabled={busy||ir.entities.length>=128}>Add {noun.toLowerCase()}</button></form>
     <div className="mg-panel-heading"><strong>Relationships</strong><small>Cardinality and relationship types are preserved.</small></div>

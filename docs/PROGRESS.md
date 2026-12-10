@@ -343,3 +343,7 @@ Parent: 2d435628445e7e59ba86529e64e7e701c52b1652. Checkpoint: commit containing 
 ### Session 014 — UX-04/05 (FP-03/08/DW-04/05)
 Parent: 2f35e0dd9bc6a03595509b0edbb517aae09d6a19. Checkpoint: commit containing this entry.
 - Added searchable command palette, Ctrl/Cmd+K/O/Shift+S, primary standalone Save, New template selector/search, compact Export group, session-instance recent paths revalidated before opening, current-folder Save As, Save and open. Added browser command and export regression adaptations. CI pending. Recent list deliberately not global or persistent. Unified import and favorite templates deferred; no hidden writes or weaker destination checks. Next UX-06/07.
+
+### Session 014 — UX-06/07 (SD-02–05/ED-01–05/QP-01)
+Parent: f7b2df9a37a41ecdde91641ff1fb17464e02d835. Checkpoint: commit containing this entry.
+- Full CI for quick actions 48534014658 and command/workspace 48534287721 passed. Added shared scoped Jump to add/Top across structured editors; Mindmap named child/sibling and collapse; Sequence repeated message entry retaining endpoints and clearing text after success; Class/ER repeated member entry and contextual relationship; Kanban auto IDs, Gantt task duplicate, State connected next state, chart batch table, Timeline/Journey add after and Architecture/Block endpoint selectors. Existing guarded mutations remain authoritative. New CI pending; all actual host/mobile acceptance pending. More family-specific direct manipulation and gesture work still open. Next verify full CI and add interaction measurements.

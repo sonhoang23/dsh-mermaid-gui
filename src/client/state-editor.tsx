@@ -1,3 +1,4 @@
+import {freshId} from '../core/fresh-id'
 import {useState} from 'react'
 import {allStateIds,stateId,scopeReferenced} from '../core/safe-state'
 import type {StateIR,StateScope,StateTransition} from '../core/safe-state'
@@ -22,6 +23,7 @@ function ScopeEditor({scope,ids,busy,change,report,depth=1}:{scope:StateScope;id
         {!n.scope&&<label className="mg-sequence-text">State label<input name="label" maxLength={160} defaultValue={n.label}/></label>}
         <button disabled={busy}>Apply state</button>
       </form>
+      {!n.scope&&<details><summary>Add next state</summary><form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const label=value(new FormData(e.currentTarget),'next');if(label&&!safeLabel(label)){report('Use a plain-text label.');return}const id=freshId('State',ids);change(d=>{d.states.push({id,label});d.transitions.push({from:n.id,to:id,label:''})})}}><label>Next state label<input name="next" required maxLength={160}/></label><button disabled={busy||ids.length>=200}>Create next state</button></form></details>}
       {n.scope&&<div className="mg-sequence-fragment"><ScopeEditor scope={n.scope} ids={ids} busy={busy} depth={depth+1} report={report} change={fn=>change(d=>fn(d.states[i].scope!))}/></div>}
     </div>)}
     <form className="mg-sequence-fields" onSubmit={e=>{

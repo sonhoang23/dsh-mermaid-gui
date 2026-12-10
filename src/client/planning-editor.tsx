@@ -1,3 +1,4 @@
+import {freshId} from '../core/fresh-id'
 import {GANTT_STATUS,ganttReferenced} from '../core/safe-planning'
 import type {GanttIR,GanttTask,KanbanIR,PlanningIR} from '../core/safe-planning'
 const val=(f:FormData,k:string)=>String(f.get(k)??'').trim()
@@ -21,7 +22,7 @@ function GanttEditor({ir,busy,change}:{ir:GanttIR;busy:boolean;change:(fn:(d:Gan
       <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const label=val(new FormData(e.currentTarget),'label');change(d=>{d.sections[i].label=label})}}><label className="mg-sequence-text">Section label<input name="label" defaultValue={section.label} required/></label><button disabled={busy}>Rename section</button></form>
       {section.tasks.map((task,j)=><div className="mg-sequence-item" key={task.id+JSON.stringify(task)}>
         <div className="mg-actions"><button disabled={busy||j===0} onClick={()=>change(d=>reorder(d.sections[i].tasks,j,-1))}>Up</button><button disabled={busy||j===section.tasks.length-1} onClick={()=>change(d=>reorder(d.sections[i].tasks,j,1))}>Down</button></div>
-        <TaskForm task={task} busy={busy} apply={next=>change(d=>{d.sections[i].tasks[j]=next;if(next.id!==task.id)for(const s of d.sections)for(const t of s.tasks)if(t.start==='after '+task.id)t.start='after '+next.id})} remove={section.tasks.length>1&&!ganttReferenced(ir,task.id)?()=>change(d=>{d.sections[i].tasks.splice(j,1)}):undefined}/>
+        <button type="button" disabled={busy} onClick={()=>change(d=>{const id=freshId('Task',d.sections.flatMap(s=>s.tasks.map(t=>t.id)));d.sections[i].tasks.splice(j+1,0,{...task,id,status:[...task.status]})})}>Duplicate task</button><TaskForm task={task} busy={busy} apply={next=>change(d=>{d.sections[i].tasks[j]=next;if(next.id!==task.id)for(const s of d.sections)for(const t of s.tasks)if(t.start==='after '+task.id)t.start='after '+next.id})} remove={section.tasks.length>1&&!ganttReferenced(ir,task.id)?()=>change(d=>{d.sections[i].tasks.splice(j,1)}):undefined}/>
       </div>)}
       <TaskForm busy={busy} apply={t=>change(d=>{d.sections[i].tasks.push(t)})}/>
     </div>)}
@@ -41,7 +42,7 @@ function KanbanEditor({ir,busy,change}:{ir:KanbanIR;busy:boolean;change:(fn:(d:K
           <select aria-label={'Move '+card.label+' to column'} value={column.id} disabled={busy} onChange={e=>{const dest=ir.columns.findIndex(c=>c.id===e.target.value);if(dest!==i&&dest>=0)change(d=>{const [c]=d.columns[i].cards.splice(j,1);d.columns[dest].cards.push(c)})}}>{ir.columns.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select>
         </div>
       </div>)}
-      <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);change(d=>{d.columns[i].cards.push({id:val(f,'id'),label:val(f,'label')})})}}><label>New card ID<input name="id" required/></label><label className="mg-sequence-text">New card label<input name="label" required/></label><button disabled={busy}>Add card</button></form>
+      <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);change(d=>{d.columns[i].cards.push({id:val(f,'id')||freshId('Card',d.columns.flatMap(c=>[c.id,...c.cards.map(t=>t.id)])),label:val(f,'label')})})}}><label>New card ID<input name="id" placeholder="Auto if blank"/></label><label className="mg-sequence-text">New card label<input name="label" required/></label><button disabled={busy}>Add card</button></form>
     </div>)}
     <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);change(d=>{d.columns.push({id:val(f,'id'),label:val(f,'label'),cards:[]})})}}><label>New column ID<input name="id" required/></label><label className="mg-sequence-text">New column label<input name="label" required/></label><button disabled={busy||ir.columns.length>=64}>Add column</button></form>
   </div>

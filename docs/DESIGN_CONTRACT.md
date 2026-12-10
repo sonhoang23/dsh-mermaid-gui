@@ -140,3 +140,6 @@ Quick add and selection actions overlay canvas without reducing its layout heigh
 
 ## Session 014 UX-04/05
 Commands are searchable and call existing guarded operations; no global keyboard listeners. Compact export options collapse inside More. New opens template selection. Workspace copy defaults to current parent only if each folder is verified under current root; Save and open remains explicit, exclusive-create + guarded write. Recent paths are bounded to mounted Studio/session and revalidated by listing each hop. No persistent recent cache. Source review, conflict and overwrite guards unchanged.
+
+## Session 014 UX-06/07 shared editors
+Structured editor navigator locates mounted Add controls within its own pane and focuses their fields without performing a mutation. Forms remain mounted; branch collapse hides rather than deletes. Named mindmap nodes, repeated message/member input, generated explicit IDs, next states, task copies, contextual relationships, chart batch edits and ordered story insertion use existing strict adapters and one source history transaction. Chart table does not bypass field grammar or renderer validation. No full graphical redesign of all families; live acceptance pending.

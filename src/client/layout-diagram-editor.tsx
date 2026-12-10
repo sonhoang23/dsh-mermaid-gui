@@ -11,10 +11,11 @@ const fields:Record<LayoutRow['type'],Field[]>={
   blockLink:[{key:'from',label:'From ID'},{key:'arrow',label:'Arrow',options:['-->','---']},{key:'to',label:'To ID'}]
 }
 const names:Record<LayoutRow['type'],string>={group:'group',service:'service',junction:'junction',archLink:'architecture link',block:'block',space:'space',blockLink:'block link'}
-function RowForm({type,row,busy,apply}:{type:LayoutRow['type'];row?:LayoutRow;busy:boolean;apply:(row:LayoutRow)=>void}){
+function RowForm({type,row,busy,apply,ir}:{type:LayoutRow['type'];row?:LayoutRow;busy:boolean;apply:(row:LayoutRow)=>void;ir:LayoutIR}){
   const values=row as unknown as Record<string,string>|undefined
+  const groups=ir.rows.flatMap(r=>r.type==='group'&&r!==row?[r.id]:[]),endpoints=ir.rows.flatMap(r=>r.type==='service'||r.type==='junction'||r.type==='block'?[r.id]:[])
   return <form className="mg-sequence-fields" onSubmit={e=>{e.preventDefault();const form=new FormData(e.currentTarget);const next={type,...Object.fromEntries(fields[type].map(f=>[f.key,String(form.get(f.key)??'').trim()]))} as LayoutRow;apply(next)}}>
-    {fields[type].map(f=><label key={f.key}>{(row?'':'New '+names[type]+' ')+f.label}{f.options?<select name={f.key} defaultValue={values?.[f.key]??f.options[0]}>{f.options.map(o=><option key={o}>{o}</option>)}</select>:<input name={f.key} required={!f.optional} maxLength={160} defaultValue={values?.[f.key]??(f.key==='span'?'1':'')}/>}</label>)}
+    {fields[type].map(f=><label key={f.key}>{(row?'':'New '+names[type]+' ')+f.label}{['parent','from','to'].includes(f.key)?<select name={f.key} defaultValue={values?.[f.key]??(f.key==='parent'?'':f.key==='from'?endpoints[0]:endpoints.at(-1))}>{(f.key==='parent'?['',...groups]:endpoints).map(o=><option key={o} value={o}>{o||'Root'}</option>)}</select>:f.options?<select name={f.key} defaultValue={values?.[f.key]??f.options[0]}>{f.options.map(o=><option key={o}>{o}</option>)}</select>:<input name={f.key} required={!f.optional} maxLength={160} defaultValue={values?.[f.key]??(f.key==='span'?'1':'')}/>}</label>)}
     <button disabled={busy}>{row?'Apply ':'Add '}{names[type]}</button>
   </form>
 }
@@ -30,8 +31,8 @@ export function LayoutDiagramEditor({ir,busy,onChange}:{ir:LayoutIR;busy:boolean
         <button disabled={busy||i===ir.rows.length-1} onClick={()=>change(d=>{[d.rows[i+1],d.rows[i]]=[d.rows[i],d.rows[i+1]]})}>Down</button>
         <button disabled={busy} onClick={()=>change(d=>{d.rows.splice(i,1)})}>Remove {names[row.type]}</button>
       </div></div>
-      <RowForm type={row.type} row={row} busy={busy} apply={next=>change(d=>renameLayoutRow(d,i,next))}/>
+      <RowForm ir={ir} type={row.type} row={row} busy={busy} apply={next=>change(d=>renameLayoutRow(d,i,next))}/>
     </div>)}
-    {types.map(type=><details key={type}><summary>Add {names[type]}</summary><RowForm type={type} busy={busy} apply={row=>change(d=>{d.rows.push(row)})}/></details>)}
+    {types.map(type=><details key={type}><summary>Add {names[type]}</summary><RowForm ir={ir} type={type} busy={busy} apply={row=>change(d=>{d.rows.push(row)})}/></details>)}
   </section>
 }
