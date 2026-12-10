@@ -10,6 +10,7 @@ import { PlanningEditor } from './planning-editor'
 import { LayoutDiagramEditor } from './layout-diagram-editor'
 import { ChartEditor } from './chart-editor'
 import { StoryEditor } from './story-editor'
+import { analyzeDiagram } from '../core/diagram-inspection'
 import type { DiagramIR } from '../core/diagram-registry'
 import { SourceEditor } from './source-editor'
 import type { LineRequest } from './source-editor'
@@ -63,6 +64,8 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [busy,setBusy]=useState(false)
   const [expanded,setExpanded]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
+  const [inspectionOpen,setInspectionOpen]=useState(false)
+  const inspection=useMemo(()=>inspectionOpen?analyzeDiagram(source):null,[source,inspectionOpen])
   const input=useRef<HTMLInputElement>(null)
   const memory=useRef(emptyLayout())
   const layoutHistory=useRef(emptyLayoutHistory())
@@ -189,7 +192,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       <button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Restore':'Expand'}</button>
     </header>
     <nav className="mg-toolbar" aria-label="Editor mode">{(['Visual','Source','Split','Preview'] as Mode[]).map(m=>
-      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</nav>
+      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}<button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)}>Inspect</button></nav>
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label="Diagram templates">
       {DIAGRAMS.flatMap(d=>d.template?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
@@ -197,6 +200,14 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
         openDocument(template.source,template.id+'.mmd');setMode(d.visual?'Visual':'Source');setTemplatesOpen(false)
       }}><strong>{d.label}</strong><span>{d.template.label}</span><small>{d.visual?'Visual + Source':'Source + Preview'}</small></button>]:[])}
     </div>}
+    {inspection&&<section className="mg-inspection" aria-label="Diagram inspection">
+      <div className="mg-panel-heading"><strong>{inspection.label} inspection</strong><button type="button" onClick={()=>setInspectionOpen(false)}>Close inspection</button></div>
+      <div>Security: {inspection.security} · Adapter: {inspection.adapter} · Renderer: {inspection.security==='blocked'?'blocked':preview.source!==source?'not checked':preview.error?'unavailable':'valid preview'}</div>
+      <div>{inspection.bytes} bytes · {inspection.lines} lines</div>
+      <div className="mg-inspection-metrics">{Object.entries(inspection.metrics).map(([key,value])=><span key={key}>{key}: {value}</span>)}</div>
+      {inspection.diagnostics.map((d,i)=><p key={i}>{d.stage}: {d.message}</p>)}
+      {inspection.insights.map((insight,i)=><p key={i}>{insight}</p>)}
+    </section>}
     {fileStatus&&<div className="mg-status" role="status">{fileStatus}</div>}
     {workspace&&!validMtime(baselineTime)&&<div className="mg-status" role="status">No reliable file revision. Saving disabled; reload or export the draft.</div>}
     {issue && <div className="mg-status" role="alert">{issue}</div>}

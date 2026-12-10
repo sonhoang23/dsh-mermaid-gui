@@ -5,14 +5,8 @@ let ready = false
 let counter = 0
 let queue: Promise<unknown> = Promise.resolve()
 
-// Conservative initial policy: no user configuration overrides, links,
-// external resources or HTML in diagram source. Review before widening.
-export function assertRenderSafe(source: string): void {
-  if (source.length > 100_000) throw new Error('Diagram exceeds 100 KB.')
-  if (/^\s*---|%%\s*\{|(?:https?|ftp|file|data|javascript):|\/\/|<\s*\/?[a-z][^>]*>|\bclick\s+|\b(?:img|image)\s*:/im.test(source)) {
-    throw new Error('Preview disabled for configuration, HTML, URLs or interactive directives in untrusted source.')
-  }
-}
+import {assertRenderSafe} from '../core/render-policy'
+export {assertRenderSafe} from '../core/render-policy'
 
 function run<T>(source: string, job: () => Promise<T>): Promise<T> {
   const task = queue.then(async () => {

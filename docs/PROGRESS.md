@@ -216,3 +216,9 @@ Parent: 3de0f6625a7076dfda7ef0d663b395fb02a59d56. Checkpoint: commit containing 
 - Journey/Timeline and capability registry full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48505421427. ED-04 further-family adapters and ED-05/SD-06 gates remain partial.
 - DW-02 pure core: closed exact Mermaid fence index (backtick/tilde, indentation, CRLF, multiple fences), opaque other-fence skipping, bounded frontmatter handling, exact snapshot+mtime check and surgical body-only replacement. Reject delimiter collisions, invalid IDs, oversized input, raw HTML ambiguity and stale revisions; tests cover these behaviors. No host integration or write paths changed.
 - New CI pending. DW-02 partial: complex Markdown container/HTML parser semantics and live host acceptance not implemented. DW-03–07 remain host-gated; no invented APIs. Next verify CI, continue independent AI-01 read-only tools and/or remaining ED-04 adapters.
+
+### Session 009 — AI-01 read-only inspection foundation
+Parent: 6035e4eea8c6ad02d1e27f44cc0bcc1dc9088573. Checkpoint: commit containing this entry.
+- DW-02 pure fence full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48505779193. No host integration claim.
+- Added versioned inspect/analyze/validate core functions with per-kind counts for all editable families, separated security/adapter/renderer states, bounded diagnostics, local validator injection and flowchart observations. Shared renderer security policy now enforces UTF-8 byte limit. Read-only Inspect panel and browser assertion; six unit tests. No file or agent side effects.
+- New CI pending. AI-01 partial: tool contract/core and UI available; DSH agent registration/API and live tests not verified. Next AI-02 explicit candidate validation/diff/confirm and continue remaining diagram editors; DW-03–07 remain host-gated.
