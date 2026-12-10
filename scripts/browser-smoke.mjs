@@ -112,6 +112,16 @@ try{
             await page.getByRole('button',{name:'Undo',exact:true}).click()
             assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Extra/)
           }
+          if(label==='State'){
+            await visible(page.getByRole('region',{name:'State editor'}))
+            await page.getByRole('textbox',{name:'New state ID',exact:true}).fill('Paused')
+            await page.getByRole('button',{name:'Add state',exact:true}).click()
+            await visible(page.getByText('Paused',{exact:true}).first())
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/state Paused/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Paused/)
+          }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
           await page.getByRole('button',{name:'Preview',exact:true}).click()

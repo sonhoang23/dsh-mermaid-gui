@@ -63,3 +63,6 @@ Sequence supports explicit participant/actor declarations with unique safe IDs, 
 
 ## Session 008 class and ER adapters
 Class and ER use a shared structured form editor, with strict kind-specific parsers. Explicit declarations precede links; only plain safe IDs, types, class visibility/fields/methods/simple parameters, ER attributes with PK/FK/UK and plain comments, and supported relationship/cardinality tokens are modeled. Atomic rename updates link endpoints. Referenced declarations cannot be removed. No comments, namespaces, arbitrary directives, implicit declarations or complex member syntax are silently normalized. Every edit passes semantic round-trip and renderer validation. Live acceptance deferred per user direction; code and CI checks remain mandatory.
+
+## Session 008 state adapter
+Explicit states, optional plain aliases on simple states, composite blocks and local ordered transitions are represented recursively. Global IDs are unique; transitions only reference direct states of their scope or start/end markers. Limit 200 states, 500 transitions and depth eight. Cross-scope, implicit declarations and advanced constructs are protected by source-only fallback. All GUI mutations use the same candidate round-trip, Mermaid validation and history transaction.
