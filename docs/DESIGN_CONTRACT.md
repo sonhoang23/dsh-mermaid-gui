@@ -96,3 +96,6 @@ Git graph models a bounded ordered command stream with explicit branch state and
 
 ## Session 010 requirement and C4 adapters
 Requirement models explicit declarations, required ID/text/risk/verification fields, element type/docref and ordered typed relationships; canonical field order and quoted user text after mutation. C4 supports flat Context/Container/Component elements with plain quoted positional text, explicit relationship endpoints, ordered declarations and optional title. No nested boundaries, dynamic/deployment, custom styles or unmodeled metadata. Node rename updates references; referenced deletion blocked. Both use strict semantic generation and shared local renderer/history validation. Syntax references: https://mermaid.js.org/syntax/requirementDiagram.html and https://mermaid.js.org/syntax/c4.html.
+
+## Session 010 Treemap subtree operations
+Move actions exchange whole adjacent sibling subtrees only; section removal confirms removal of descendants. Existing row depth is read-only; adding a section explicitly creates its first placeholder leaf, and all operations still pass strict semantic and renderer validation. No implicit reparenting through row swaps.

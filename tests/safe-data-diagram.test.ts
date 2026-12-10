@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {readDataDiagram,writeDataDiagram} from '../src/core/safe-data-diagram'
+import {readDataDiagram,writeDataDiagram,moveTreemapSubtree,removeTreemapSubtree,treemapSibling} from '../src/core/safe-data-diagram'
 import type {DataKind} from '../src/core/safe-data-diagram'
 const fixtures:Record<DataKind,string>={
   "gitgraph": "gitGraph\n  commit id: \"Initial\"\n  branch feature\n  commit id: \"Feature\"\n  checkout main\n  merge feature\n",
@@ -40,5 +40,25 @@ describe('strict Git graph, packet and treemap adapters',()=>{
     if(!g.ok||!p.ok)throw Error('fixture')
     g.ir.dataRows.splice(1,1);p.ir.dataRows.splice(0,1)
     expect(()=>writeDataDiagram(g.ir)).toThrow();expect(()=>writeDataDiagram(p.ir)).toThrow()
+  })
+})
+
+describe('Treemap atomic subtree operations',()=>{
+  const source='treemap-beta\n"Top"\n  "First"\n    "A": 3\n  "Second"\n    "B": 4\n  "Peer": 5\n'
+  it('moves complete sibling sections without changing parentage',()=>{
+    const r=readDataDiagram(source,'treemap');if(!r.ok)throw Error(r.reason)
+    expect(moveTreemapSubtree(r.ir,1,1)).toBe(true)
+    expect(writeDataDiagram(r.ir)).toBe('treemap-beta\n"Top"\n  "Second"\n    "B": 4\n  "First"\n    "A": 3\n  "Peer": 5\n')
+  })
+  it('does not cross parent boundaries',()=>{
+    const r=readDataDiagram(source,'treemap');if(!r.ok)throw Error(r.reason)
+    expect(treemapSibling(r.ir.dataRows,2,1)).toBe(-1)
+    expect(moveTreemapSubtree(r.ir,2,-1)).toBe(false)
+    expect(writeDataDiagram(r.ir)).toBe(source)
+  })
+  it('deletes a complete subtree, not its descendants alone',()=>{
+    const r=readDataDiagram(source,'treemap');if(!r.ok)throw Error(r.reason)
+    removeTreemapSubtree(r.ir,1)
+    expect(writeDataDiagram(r.ir)).toBe('treemap-beta\n"Top"\n  "Second"\n    "B": 4\n  "Peer": 5\n')
   })
 })

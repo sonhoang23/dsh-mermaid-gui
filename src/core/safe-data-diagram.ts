@@ -85,3 +85,32 @@ export function writeDataDiagram(ir:DataIR):string{
   if(JSON.stringify(result.ir)!==JSON.stringify(ir))throw Error('Data diagram semantic round-trip failed.')
   return source
 }
+
+/** The strict Treemap is a preorder stream. Move only whole sibling subtrees. */
+export function treemapSubtreeEnd(rows:readonly DataRow[],index:number):number{
+  if(index<0||index>=rows.length)throw Error('Unknown Treemap row.')
+  const depth=Number(rows[index].cells[0]);let end=index+1
+  while(end<rows.length&&Number(rows[end].cells[0])>depth)end++
+  return end
+}
+export function treemapSibling(rows:readonly DataRow[],index:number,delta:-1|1):number{
+  if(index<0||index>=rows.length)return -1
+  const depth=Number(rows[index].cells[0])
+  if(delta===1){const end=treemapSubtreeEnd(rows,index);return end<rows.length&&Number(rows[end].cells[0])===depth?end:-1}
+  for(let i=index-1;i>=0;i--){
+    const d=Number(rows[i].cells[0])
+    if(d<depth)return -1
+    if(d===depth)return i
+  }
+  return -1
+}
+export function moveTreemapSubtree(ir:DataIR<'treemap'>,index:number,delta:-1|1):boolean{
+  const sibling=treemapSibling(ir.dataRows,index,delta)
+  if(sibling<0)return false
+  const start=Math.min(sibling,index),middle=Math.max(sibling,index),end=treemapSubtreeEnd(ir.dataRows,middle)
+  ir.dataRows.splice(start,end-start,...ir.dataRows.slice(middle,end),...ir.dataRows.slice(start,middle))
+  return true
+}
+export function removeTreemapSubtree(ir:DataIR<'treemap'>,index:number):void{
+  ir.dataRows.splice(index,treemapSubtreeEnd(ir.dataRows,index)-index)
+}

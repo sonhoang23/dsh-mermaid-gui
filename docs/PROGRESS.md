@@ -240,3 +240,9 @@ Parent: 36665d041310816da8d730115ecdb29b5e1ddb6b. Checkpoint: commit containing 
 - Previous data adapter CI at start: Run 48510858435: completed, success.
 - Added strict requirement fields and typed links, flat C4 Context/Container/Component declarations and relationships, node rename, guarded deletion, forms/templates, inspection metrics, six unit cases and Chromium mutation/undo tests. Updated capability matrix. No nested C4 boundaries or advanced metadata; fallback preserves source.
 - New CI pending. Live host/mobile not run. Next verify all new CI, audit remaining six families, strengthen tree operations and AI-04 conversion.
+
+### Session 010 — ED-04 Treemap subtree safety
+Parent: 568643958511dafdcdf756aa1d81e8a9a0cb0c2c. Checkpoint: commit containing this entry.
+- Git graph/Packet/Treemap full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48510858435 (232 tests). Requirement/C4 CI at review: Run 48511246490: completed, failure.
+- Treemap now moves entire sibling subtrees, removes descendants only after confirmation, prevents implicit depth edits, and creates a new section with its first leaf. Three pure subtree tests. New CI pending; no live DSH/mobile evidence.
+- Next verify CI, AI-04 conversion and remaining diagram families.
