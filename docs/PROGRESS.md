@@ -319,3 +319,8 @@ Parent: 717a698a64fdd54524dc5d475eb1bc1c99ee5ffe. Checkpoint: commit containing 
 - Session 011 final full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48515486465 (273 tests). User reports real functional spot tests generally OK and supplied mobile screenshot: toolbar wraps, canvas too small. This is feedback, not blanket live acceptance.
 - Added actual pane dimension detection, compact primary header and action menu, four mode buttons, compact Split switch, canvas tools/search menus, on-demand overlay palette/inspector/managers, touch handles and reduced footer; kept desktop command access. Added real viewport geometry and touch assertions to Chromium smoke. New CI pending.
 - Next verify CI and refine responsive preview/scroll/panel interactions and actual DSH mobile feedback. No host API or release changes.
+
+### Session 012 — QP-01 touch editing and responsive preview
+Parent: a34f439eb1a6cd6d954e4050b3deff0cce9c6e2a. Checkpoint: commit containing this entry.
+- Canvas-first CI at review: Run 48517135889: completed, success. Added Pan only mode, explicit Connect to node alternative, compact keyboard shortcuts/overlay close, fit on breakpoint transition, zoom/scroll Preview and measured menu height. Added short/large/landscape/embedded pane geometry, touch connection/undo and zoom assertions. New CI pending.
+- Next verify both CI jobs and capture measured canvas occupancy; live DSH/iOS retest pending. No host or release changes.

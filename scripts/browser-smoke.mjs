@@ -62,6 +62,7 @@ try{
         assert.ok(c.width>=r.width-8,'Mobile canvas must occupy full pane width')
         assert.equal(await page.getByRole('complementary',{name:'Shape palette'}).isVisible(),false)
         assert.equal(await page.getByRole('complementary',{name:'Inspector'}).isVisible(),false)
+        console.log('MOBILE GEOMETRY',JSON.stringify({studio:r,canvas:c,ratio:c.height/r.height}))
         await page.screenshot({path:join(output,'mobile-canvas-first.png')})
         await page.getByRole('button',{name:'Elements',exact:true}).tap()
         await visible(page.getByRole('complementary',{name:'Shape palette'}))
@@ -168,8 +169,21 @@ try{
       const search=page.getByPlaceholder('ID or label')
       await search.fill('N1');await page.getByRole('button',{name:'N1 · Process',exact:true}).click()
       await visible(page.getByText('ID: N1',{exact:true}))
+      if(name==='narrow'){
+        await page.getByRole('combobox',{name:'Connect to node',exact:true}).selectOption('A')
+        await page.getByRole('button',{name:'Connect',exact:true}).click()
+        await page.getByRole('button',{name:'Source',exact:true}).click()
+        await checkSource(page,/N1 --> A/)
+        await page.getByRole('button',{name:'Undo',exact:true}).click()
+        assert.doesNotMatch(await area.inputValue(),/N1 --> A/)
+      }
       await page.getByRole('button',{name:'Preview',exact:true}).click()
       await imageReady(page.getByRole('img',{name:'Mermaid diagram preview'}))
+      if(name==='narrow'){
+        await page.getByRole('button',{name:'Preview zoom in',exact:true}).tap()
+        assert.ok(await page.locator('.mg-preview-scroll').evaluate(e=>e.scrollWidth>e.clientWidth))
+        await page.getByRole('button',{name:'Fit preview',exact:true}).tap()
+      }
       await download(page,'SVG ↓',async(data)=>assert.match(data.toString(),/<svg\b/))
       await download(page,'PNG ↓',async(data)=>assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a'))
       await download(page,'MD ↓',async(data)=>assert.match(data.toString(),/mermaid\nflowchart/))
@@ -367,6 +381,30 @@ try{
       console.log('PASS browser '+name+': insert, source undo/redo, invalid draft, unsupported fallback, search, SVG/PNG/Markdown export, responsive panel')
     }catch(error){await page.screenshot({path:join(output,name+'-failure.png')}).catch(()=>{});throw error}
     finally{await context.close()}
+  }
+  for(const [name,viewport,embedded] of [['small-phone',{width:320,height:568},false],['large-phone',{width:430,height:932},false],['landscape',{width:844,height:390},false],['embedded',{width:1280,height:900},true]]){
+    const context=await browser.newContext({viewport,hasTouch:!embedded,isMobile:!embedded})
+    const page=await context.newPage()
+    try{
+      await page.goto(url)
+      if(embedded)await page.locator('#root').evaluate(el=>{el.style.width='360px';el.style.height='600px';el.style.marginTop='50px'})
+      await visible(page.getByRole('button',{name:'Studio actions',exact:true}))
+      const root=page.locator('.dsh-mermaid-studio'),canvas=page.locator('.mg-canvas')
+      const [r,c]=await Promise.all([root.boundingBox(),canvas.boundingBox()])
+      assert.ok(c.height/r.height>=(name==='landscape'?.50:.64),name+' canvas ratio '+c.height/r.height)
+      assert.ok(c.width>=r.width-8,name+' canvas width')
+      assert.ok(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' no horizontal overflow')
+      console.log('MOBILE GEOMETRY',JSON.stringify({name,studio:r,canvas:c,ratio:c.height/r.height}))
+      await page.screenshot({path:join(output,name+'-canvas.png')})
+      await openActions(page)
+      await visible(page.getByRole('button',{name:'Templates',exact:true}))
+      await closeActions(page)
+      await page.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await page.getByRole('button',{name:'Pan only: off',exact:true}).click()
+      await page.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await visible(page.getByRole('button',{name:'Pan only: on',exact:true}))
+      await page.getByRole('button',{name:'Canvas tools',exact:true}).click()
+    }finally{await context.close()}
   }
   const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true})
   const page=await context.newPage()

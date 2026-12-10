@@ -49,12 +49,22 @@ function download(name: string, data: string|Blob, type: string) {
 }
 function Preview({ svg }: {svg:string}) {
   const [url,setUrl]=useState('')
+  const [zoom,setZoom]=useState(1)
+  useEffect(() => {setZoom(1)},[svg])
   useEffect(() => {
     if (!svg) {setUrl('');return}
     const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))
     setUrl(u);return ()=>URL.revokeObjectURL(u)
   },[svg])
-  return <div className="mg-preview">{url ? <img src={url} alt="Mermaid diagram preview"/> : <span className="mg-muted">No valid preview yet.</span>}</div>
+  return <div className="mg-preview">
+    {url&&<div className="mg-preview-controls" aria-label="Preview controls">
+      <button type="button" aria-label="Preview zoom out" disabled={zoom<=1} onClick={()=>setZoom(v=>Math.max(1,v-.5))}>−</button>
+      <button type="button" onClick={()=>setZoom(1)}>Fit preview</button>
+      <span aria-live="polite">{Math.round(zoom*100)}%</span>
+      <button type="button" aria-label="Preview zoom in" disabled={zoom>=4} onClick={()=>setZoom(v=>Math.min(4,v+.5))}>+</button>
+    </div>}
+    <div className={'mg-preview-scroll'+(zoom>1?' mg-preview-zoomed':'')}>{url?<img src={url} alt="Mermaid diagram preview" style={zoom>1?{width:zoom*100+'%',maxWidth:'none',maxHeight:'none'}:undefined}/>:<span className="mg-muted">No valid preview yet.</span>}</div>
+  </div>
 }
 export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {workspace?:WorkspaceBinding}&Toolbar={}) {
   const initial=workspace?.initial.content??SAMPLE
@@ -224,7 +234,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     return ()=>window.removeEventListener('beforeunload',warn)
   },[access,dirty])
   return <section ref={studioRef} data-compact={compact?'true':'false'} lang={locale} data-mg-theme={theme} className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
-    if(e.key==='Escape'&&actionsOpen){setActionsOpen(false);return}
+    if(e.key==='Escape'&&actionsOpen){e.stopPropagation();setActionsOpen(false);return}
     if(e.key==='Escape'&&expanded){setExpanded(false);return}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&access){e.preventDefault();e.stopPropagation();void save();return}
     if(e.target instanceof HTMLElement && (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
@@ -281,6 +291,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
 
     {compact&&mode==='Split'&&<div className="mg-split-switch" aria-label="Split pane"><button aria-pressed={splitPane==='visual'} onClick={()=>setSplitPane('visual')}>Diagram</button><button aria-pressed={splitPane==='source'} onClick={()=>setSplitPane('source')}>Code</button></div>}
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label={t('Diagram templates')}>
+      {compact&&<div className="mg-mobile-sheet-heading"><strong>{t('Templates')}</strong><button type="button" onClick={()=>setTemplatesOpen(false)}>Close templates</button></div>}
       {DIAGRAMS.flatMap(d=>d.template?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
         const template=d.template!

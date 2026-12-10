@@ -234,3 +234,19 @@
 .dsh-mermaid-studio[data-compact=true] .react-flow__handle{width:14px;height:14px;min-width:14px;min-height:14px}
 .dsh-mermaid-studio[data-compact=true] .react-flow__minimap{max-width:32%;max-height:28%}
 @media(pointer:coarse){.dsh-mermaid-studio[data-compact=true] .mg-canvas .react-flow__handle{width:18px;height:18px;min-width:18px;min-height:18px}.dsh-mermaid-studio[data-compact=true] .mg-primary-actions button{min-width:44px}}
+
+/* Compact sheets must also fit a short embedded pane or an open keyboard. */
+.dsh-mermaid-studio[data-compact=true] .mg-studio-actions{max-height:min(calc(var(--mg-pane-height,100dvh) - 62px),420px)}
+.dsh-mermaid-studio[data-compact=true] .mg-canvas-tools{max-height:min(calc(var(--mg-pane-height,100dvh) - 170px),360px)}
+.dsh-mermaid-studio[data-compact=true] .mg-mobile-sheet-heading{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dsh-mermaid-studio[data-compact=true] .mg-touch-connect{display:flex;align-items:end;gap:6px;padding-top:8px;border-top:1px solid var(--mg-border)}
+.dsh-mermaid-studio[data-compact=true] .mg-touch-connect label{flex:1;min-width:0}
+.dsh-mermaid-studio[data-compact=true] .mg-touch-connect button{min-height:44px}
+.dsh-mermaid-studio .mg-preview{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;min-height:0;overflow:hidden;padding:6px;gap:4px}
+.dsh-mermaid-studio .mg-preview-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex:none}
+.dsh-mermaid-studio .mg-preview-controls button{min-width:36px}
+.dsh-mermaid-studio .mg-preview-scroll{min-height:0;min-width:0;flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;overscroll-behavior:contain}
+.dsh-mermaid-studio .mg-preview-scroll img{object-fit:contain;max-width:100%;max-height:100%}
+.dsh-mermaid-studio .mg-preview-scroll.mg-preview-zoomed{display:block}
+.dsh-mermaid-studio .mg-preview-scroll.mg-preview-zoomed img{display:block;height:auto;object-fit:contain}
+.dsh-mermaid-studio[data-compact=true] .mg-preview-controls button{min-height:44px;min-width:44px}
