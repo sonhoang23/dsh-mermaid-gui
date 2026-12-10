@@ -262,3 +262,9 @@ Parent: 04c7effc49f61065869601eaf6c2741b5e7474e0. Checkpoint: commit containing 
 Parent: 83a82f625b0047ebec6d564beb519a05ba32ea3b. Checkpoint: commit containing this entry.
 - Corrected ED-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511506474. AI-04 run 48511766610 failed typecheck/build due to missing closing JSX expression brace in the loss report. Fixed the syntax; new CI pending. No runtime acceptance claimed yet.
 - Next verify unit/browser tests, then continue host-independent quality/workflow tasks.
+
+### Session 010 — DW-06 workspace conflict review
+Parent: a2c7bd45b8f60550dcb17d095e550a981eb6edeb. Checkpoint: commit containing this entry.
+- AI-04 corrected CI at start: Run 48511978603: completed, success.
+- Added bounded three-way line-span merge, exact snapshot/revision review, manual conflict choice, Compare disk UI and explicit adoption with fresh read. No host write during review/adoption; existing Save route and revision check remain unchanged. Six unit tests and mock browser overlap/adoption/no-write/explicit-save assertions.
+- New CI pending. DW-06 partial: persistent recovery and actual host acceptance not implemented; DW-03/04/05/07 remain host-gated. Next verify CI and continue QP-04, QP-05, remaining family audit.

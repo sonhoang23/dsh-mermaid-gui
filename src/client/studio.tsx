@@ -14,6 +14,9 @@ import { DataDiagramEditor } from './data-diagram-editor'
 import { SystemDiagramEditor } from './system-diagram-editor'
 import { analyzeDiagram } from '../core/diagram-inspection'
 import { CandidateEditor } from './candidate-editor'
+import { WorkspaceConflictEditor } from './workspace-conflict-editor'
+import {prepareConflict,resolveConflict,sameSnapshot} from '../core/workspace-conflict'
+import type {ConflictReview} from '../core/workspace-conflict'
 import { candidateSource } from '../core/diagram-candidate'
 import type { DraftScope, ReviewedCandidate } from '../core/diagram-candidate'
 import type { DiagramIR } from '../core/diagram-registry'
@@ -72,6 +75,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [templatesOpen,setTemplatesOpen]=useState(false)
   const [inspectionOpen,setInspectionOpen]=useState(false)
   const [candidateBase,setCandidateBase]=useState<DraftScope>()
+  const [conflictReview,setConflictReview]=useState<ConflictReview>()
   const inspection=useMemo(()=>inspectionOpen?analyzeDiagram(source):null,[source,inspectionOpen])
   const input=useRef<HTMLInputElement>(null)
   const memory=useRef(emptyLayout())
@@ -104,7 +108,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setFilename(name);setIssue('');setExportStatus('');setJump(undefined)
+    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -147,11 +151,36 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     filePending.current=true;setFileState('saving');setFileStatus('')
     try{
       const next=await saveWorkspace(access,baseline.current,sourceRef.current)
-      baseline.current=next;setBaselineTime(next.mtimeMs);savedSource.current=next.content;setSaved(next.content)
+      baseline.current=next;setBaselineTime(next.mtimeMs);savedSource.current=next.content;setSaved(next.content);setConflictReview(undefined)
       setFileState('saved');setFileStatus('Saved to workspace.')
     }catch(err){setFileState('failed');setFileStatus(String(err instanceof Error?err.message:err))}
     finally{filePending.current=false}
   },[access])
+  const compareDisk=async()=>{
+    if(!access||!baseline.current||filePending.current||mutationPending.current)return
+    const original=baseline.current,draft=sourceRef.current,baseRevision=revision.current
+    filePending.current=true;setReloading(true);setFileStatus('');setConflictReview(undefined)
+    try{
+      const disk=await access.read()
+      if(revision.current!==baseRevision||sourceRef.current!==draft||!baseline.current||!sameSnapshot(original,baseline.current))throw Error('Draft changed during disk comparison.')
+      setConflictReview(prepareConflict(original,disk,draft,baseRevision));setCandidateBase(undefined)
+    }catch(err){setFileStatus(String(err instanceof Error?err.message:err))}
+    finally{filePending.current=false;setReloading(false)}
+  }
+  const adoptConflict=async(chosen:string):Promise<boolean>=>{
+    if(!access||!baseline.current||!conflictReview||filePending.current||mutationPending.current)return false
+    filePending.current=true;setReloading(true);setFileStatus('')
+    try{
+      const disk=await access.read()
+      const next=resolveConflict(conflictReview,baseline.current,disk,sourceRef.current,revision.current,chosen,true)
+      baseline.current=next.baseline;setBaselineTime(next.baseline.mtimeMs);savedSource.current=next.baseline.content;setSaved(next.baseline.content)
+      const previous=sourceRef.current;sourceRef.current=next.draft;revision.current++;layoutHistory.current=emptyLayoutHistory()
+      if(previous!==next.draft)setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next.draft,future:[]}))
+      setConflictReview(undefined);setCandidateBase(undefined);setIssue('');setExportStatus('');setJump(undefined);setMode('Source')
+      setFileState('idle');setFileStatus('Resolved draft adopted. No file was written.');return true
+    }catch(err){setFileStatus(String(err instanceof Error?err.message:err));return false}
+    finally{filePending.current=false;setReloading(false)}
+  }
   const reload=async()=>{
     if(!access||filePending.current||mutationPending.current)return
     if(dirty&&!window.confirm('Discard unsaved changes and reload the workspace file?'))return
@@ -189,7 +218,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       {!workspace&&<button disabled={busy} onClick={()=>{if(source!==savedSource.current&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}}>New</button>}
       {!workspace&&<button disabled={busy} aria-pressed={templatesOpen} onClick={()=>setTemplatesOpen(v=>!v)}>Templates</button>}
       {!workspace&&<button disabled={busy} onClick={()=>{if(source===savedSource.current||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}}>Import</button>}
-      {workspace&&<><button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{fileState==='saving'?'Saving…':'Save'}</button><button disabled={busy||fileBusy} onClick={()=>void reload()}>{reloading?'Reloading…':'Reload'}</button></>}
+      {workspace&&<><button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{fileState==='saving'?'Saving…':'Save'}</button><button disabled={busy||fileBusy} onClick={()=>void reload()}>{reloading?'Reloading…':'Reload'}</button><button type="button" disabled={busy||fileBusy||!dirty||!validMtime(baselineTime)} onClick={()=>void compareDisk()}>Compare disk</button></>}
       <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
         const el=e.currentTarget;const f=el.files?.[0];el.value=''
         if(!f)return
@@ -223,6 +252,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       {inspection.insights.map((insight,i)=><p key={i}>{insight}</p>)}
     </section>}
     {candidateBase&&<CandidateEditor base={candidateBase} current={scope()} busy={busy||fileBusy} onClose={()=>setCandidateBase(undefined)} onApply={applyCandidate}/>}
+    {conflictReview&&<WorkspaceConflictEditor review={conflictReview} busy={busy||fileBusy} stale={revision.current!==conflictReview.revision||source!==conflictReview.draft||!baseline.current||!sameSnapshot(baseline.current,conflictReview.original)} onClose={()=>setConflictReview(undefined)} onApply={adoptConflict}/>}
     {fileStatus&&<div className="mg-status" role="status">{fileStatus}</div>}
     {workspace&&!validMtime(baselineTime)&&<div className="mg-status" role="status">No reliable file revision. Saving disabled; reload or export the draft.</div>}
     {issue && <div className="mg-status" role="alert">{issue}</div>}

@@ -45,3 +45,6 @@ If plugin unavailable: check active profile and build output; do not bypass engi
 
 ## Future Markdown fence workflow (not integrated)
 The pure DW-02 index/replacement helper can prepare a proposed Markdown document after exact snapshot and mtime checks. No .md/.markdown path access, Markdown viewer hook or workspace write permission has been added. Verify host APIs, atomic revision enforcement and parser/container semantics before integrating; live acceptance remains outstanding.
+
+## Conflict review (experimental)
+After a stale save, select Compare disk, inspect original/current/draft, then manually resolve overlap or review a non-overlapping merge. Adopt resolved draft rereads the file and updates only local draft/baseline; it never writes. Verify that Save separately checks the latest revision and that another external edit after review is rejected. This is tested against mock host routes; live Better Sidebar atomicity remains unverified.
