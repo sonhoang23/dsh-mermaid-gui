@@ -70,20 +70,20 @@ function metrics(parsed:Parsed):Record<string,number>{
     case 'timeline':return {sections:parsed.ir.sections.filter(s=>s.label).length,periods:parsed.ir.sections.reduce((n,s)=>n+s.entries.length,0),events:parsed.ir.sections.reduce((n,s)=>n+s.entries.reduce((a,e)=>a+e.details.length,0),0)}
   }
 }
-function messageOf(err:unknown):string{return String(err instanceof Error?err.message:err).replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g,' ').slice(0,500)}
+function messageOf(err:unknown):string{return String(err instanceof Error?err.message:err).slice(0,2000)}
 /** Bounded, read-only inspection of explicit source. No file paths, source echo or host effects. */
 export function inspectDiagram(source:string):DiagramInspection{
   const bytes=new TextEncoder().encode(source).length
   const descriptor=bytes<=MAX_SOURCE_BYTES?detectDiagram(source):undefined
   const report:DiagramInspection={version:1,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',bytes,lines:source.split(/\r\n|\n|\r/).length,security:'allowed',adapter:'not-checked',renderer:'not-checked',metrics:{},diagnostics:[],insights:[]}
   try{assertRenderSafe(source)}catch(err){
-    report.security='blocked';report.renderer='blocked';report.diagnostics.push({stage:'security',code:'render-policy',message:messageOf(err)});return report
+    report.security='blocked';report.renderer='blocked';report.diagnostics.push({stage:'security',code:'render-policy',message:'Source is oversized or blocked by the local render policy.'});return report
   }
   const parsed=readDiagram(source)
   if(!parsed.ok){
     report.adapter='source-only'
     const line=diagnosticLine(parsed.reason,source)
-    report.diagnostics.push({stage:'adapter',code:'unsupported-subset',message:messageOf(parsed.reason),...(line?{line}:{})})
+    report.diagnostics.push({stage:'adapter',code:'unsupported-subset',message:'Diagram is outside the supported lossless visual subset. Use Source / Preview.',...(line?{line}:{})})
   }else{report.adapter='editable-subset';report.metrics=metrics(parsed)}
   return report
 }
@@ -102,6 +102,6 @@ export async function validateDiagram(source:string,validator?:(source:string)=>
   const report=analyzeDiagram(source)
   if(report.security==='blocked'||!validator)return report
   try{await validator(source);report.renderer='valid'}
-  catch(err){report.renderer='invalid';const message=messageOf(err),line=diagnosticLine(message,source);report.diagnostics.push({stage:'renderer',code:'renderer-validation',message,...(line?{line}:{})})}
+  catch(err){report.renderer='invalid';const message=messageOf(err),line=diagnosticLine(message,source);report.diagnostics.push({stage:'renderer',code:'renderer-validation',message:'Local renderer validation failed. Inspect the indicated source line in Studio.',...(line?{line}:{})})}
   return report
 }

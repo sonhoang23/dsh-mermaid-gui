@@ -34,7 +34,7 @@ import { DIAGRAMS, DEFAULT_TEMPLATE, readDiagram, writeDiagram } from '../core/d
 import { render, validate } from './renderer'
 import { emptyLayout, emptyLayoutHistory, placeNode } from '../core/layout-memory'
 import type { NodePlacement } from '../core/layout-memory'
-import { saveWorkspace, validMtime } from '../core/workspace'
+import { saveWorkspace, validMtime, ensureTextSize } from '../core/workspace'
 import type { WorkspaceBinding, Toolbar } from './workspace-studio'
 
 const SAMPLE = DEFAULT_TEMPLATE.source
@@ -104,6 +104,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const commit=(next:string) => {
     if(filePending.current)return
     if(next===sourceRef.current)return
+    try{ensureTextSize(next)}catch(err){setIssue(String(err instanceof Error?err.message:err));return}
     sourceRef.current=next;revision.current++;layoutHistory.current=emptyLayoutHistory()
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
     setIssue('');setExportStatus('');setJump(undefined)
@@ -151,7 +152,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
       const next=writeDiagram(flow.kind,ir)
-      await validate(next)
+      ensureTextSize(next);await validate(next)
       if(sourceRef.current!==base||revision.current!==baseRevision||filePending.current)return false
       if(placement&&'direction' in ir&&ir.nodes.some(n=>n.id===placement.id))memory.current=placeNode(memory.current,ir.direction,placement)
       commit(next);return true
@@ -235,7 +236,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
         const el=e.currentTarget;const f=el.files?.[0];el.value=''
         if(!f)return
         if(f.size>100_000){setIssue('File exceeds 100 KB.');return}
-        try{const base=revision.current;const text=await f.text();if(revision.current!==base){setIssue('Draft changed while reading the file. Import again.');return}openDocument(text,f.name)}catch(err){setIssue(String(err))}
+        try{const base=revision.current;const text=await f.text();ensureTextSize(text);if(revision.current!==base||mutationPending.current){setIssue('Draft changed while reading the file. Import again.');return}openDocument(text,f.name)}catch(err){setIssue(String(err))}
       }}/>
       {!workspace&&<><button type="button" disabled={busy} aria-pressed={markdownOpen} onClick={()=>setMarkdownOpen(v=>!v)}>Import Markdown</button><button type="button" disabled={busy} onClick={()=>backupInput.current?.click()}>Recover draft</button></>}
       {markdownBinding&&<button type="button" onClick={()=>{try{download(markdownBinding.filename.replace(/\.(md|markdown)$/i,'')+'-edited.md',exportMarkdown(markdownBinding,source),'text/markdown;charset=utf-8');setExportStatus('Updated Markdown copy exported.')}catch(err){setIssue(String(err instanceof Error?err.message:err))}}}>Export updated Markdown</button>}

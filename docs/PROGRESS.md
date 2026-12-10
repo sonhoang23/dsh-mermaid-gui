@@ -307,3 +307,9 @@ Parent: 26644dcf063c93025978d6e26920f2c0dfc742b5. Checkpoint: commit containing 
 - Portable workflow CI at review: Run 48514859051: completed, success. QP-03 full CI passed run 48514557072 (268 tests, 32 files; client 3,934,000 bytes / gzip 1,106,299 bytes; demo 4,074,742 / gzip 1,151,424). Six beta-family full CI passed run 48514278534.
 - Added changelog, full live acceptance record, rollback and host API audit, package file allowlist, deterministic two-pack SHA256 verification and CI artifact upload; browser recovery import assertion. Package remains private 0.1.1, no release/tag/market submission. CI pending.
 - RL-01 implementation available; RL-02 package verification partial until new CI and actual install; RL-03 and all host-dependent gates remain not accepted. Target DSH source/version mismatch prevents safe agent/new workspace integration. Next verify package/browser CI and perform live acceptance with actual host.
+
+### Session 011 — AI-01/QP-04 bounded input and confidential diagnostics
+Parent: 3080fa40f9ac1e12249e726d3c1fe8b8185d6cbb. Checkpoint: commit containing this entry.
+- Package/acceptance CI at review: Run 48515224300: completed, success. Portable workflow full CI passed run 48514859051 (271 tests, 33 files). Private package verification check passed in run 48515224300 (two matching archives; SHA256 cddbf67da7c61b6014adb7208f4d8c50bca21a13fac1622823c8ddf13921b90e).
+- Added fixed structured inspection diagnostics (no arbitrary renderer/source snippets), UTF-8 bound before draft history, decoded import and GUI validation, two diagnostic unit tests and browser oversized-draft preservation. New CI pending; live DSH/mobile not run.
+- Next verify final CI/package and use ACCEPTANCE.md on actual host. No stable release or host APIs invented.

@@ -120,3 +120,6 @@ The single-file host module-loader bundle remains intact; Mermaid module initial
 
 ## Session 011 DW-02/03/06 standalone Markdown and portable recovery
 Standalone Studio can explicitly import a local Markdown file, select one top-level Mermaid fence, edit it and export a surgically updated Markdown copy. No original file write. Scanner now rejects list/quote container indicators outside fences instead of guessing a nested scope; not full CommonMark. Versioned portable draft backups contain basename, exact draft and baseline only, bounded to 500 KB, no session IDs or workspace paths. Restore only as an explicitly confirmed standalone draft, never a host rebase/write. No silent persistent storage or cross-session cache. Backups may contain confidential text; user controls the exported file.
+
+## Session 011 final input and inspection hardening
+Machine-facing inspection diagnostics expose only fixed messages and optional line numbers; parser/renderer exception strings are not returned verbatim. Detailed local preview errors remain in the current Studio for debugging. Source mutations and decoded imports enforce the existing UTF-8 byte limit before entering draft history; invalid oversized edits preserve the previous draft. Textarea character bound is an additional guard, not a substitute for UTF-8 validation.

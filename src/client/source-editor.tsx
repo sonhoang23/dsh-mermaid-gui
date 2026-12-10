@@ -1,4 +1,5 @@
 import { useEffect,useRef,useState } from 'react'
+import {MAX_SOURCE_BYTES} from '../core/workspace'
 import { lineRange } from '../core/editor-helpers'
 export interface LineRequest {line:number;request:number}
 export function SourceEditor({source,onChange,readOnly,jump}:{source:string;onChange:(source:string)=>void;readOnly:boolean;jump?:LineRequest}){
@@ -28,7 +29,7 @@ export function SourceEditor({source,onChange,readOnly,jump}:{source:string;onCh
     </div>
     <div className="mg-source-area">
       {count<=5000&&<div className="mg-line-gutter" ref={gutter} aria-hidden="true"><pre>{Array.from({length:count},(_,i)=>i+1).join('\n')}</pre></div>}
-      <textarea ref={area} className="mg-source" aria-label="Mermaid source" spellCheck={false} wrap="off" readOnly={readOnly} value={source}
+      <textarea ref={area} className="mg-source" aria-label="Mermaid source" spellCheck={false} maxLength={MAX_SOURCE_BYTES} wrap="off" readOnly={readOnly} value={source}
         onChange={e=>onChange(e.target.value)} onSelect={updateCursor} onScroll={e=>{if(gutter.current)gutter.current.scrollTop=e.currentTarget.scrollTop}}/>
     </div>
   </div>
