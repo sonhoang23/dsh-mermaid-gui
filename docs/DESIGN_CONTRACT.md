@@ -21,3 +21,6 @@ Optional Better Sidebar integration follows the dsh-uml route contract; native s
 
 ## Session 004 palette contract
 The canvas uses a namespaced shape drag payload; validate membership in the 13-shape palette. Click activation provides touch and keyboard parity. Drop converts screen to flow coordinates; the new node position is applied to session layout memory only after the candidate passes semantic round-trip and Mermaid validation. The position never changes Mermaid source. Elements/Inspector are collapsible; in narrow and split views palette scrolls horizontally and inspector stacks. Double-click focuses the label inspector, with explicit Apply. Minimap and snap are view preferences, not source semantics.
+
+## Session 005 canvas command contract
+Node search is case-insensitive over ID/label, in source order; locating a node changes selection and viewport only. Context actions target the clicked node/edge, dismiss on outside pointer or Escape, and use the existing validated source mutation gate. Keyboard commands are scoped to the visual editor, avoid input/control/contenteditable and IME targets, and use Delete (not Backspace), F2, Ctrl/Meta+F and Ctrl/Meta+D. No document-global command listener. Live host shortcut and focus acceptance remain pending.

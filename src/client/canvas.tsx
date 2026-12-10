@@ -8,6 +8,8 @@ import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, setEdgeKind } from '
 import { reconcilePositions } from '../core/layout-memory'
 import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
+import { findNodes, canvasCommand } from '../core/canvas-commands'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
 type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string }, 'mermaidNode'>
 const polygon:Partial<Record<IRNode['shape'],string>>={
@@ -50,6 +52,20 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const [selected, setSelected] = useState<{ kind:'node'|'edge'; id:string } | null>(null)
   const [issue, setIssue] = useState('')
+  const canvasRef=useRef<HTMLDivElement>(null)
+  const menuRef=useRef<HTMLDivElement>(null)
+  const searchRef=useRef<HTMLInputElement>(null)
+  const [query,setQuery]=useState('')
+  const [menu,setMenu]=useState<{kind:'node'|'edge';id:string;x:number;y:number}|null>(null)
+  const matches=useMemo(()=>findNodes(ir.nodes,query),[ir.nodes,query])
+  useEffect(()=>{
+    if(!menu)return
+    menuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    const close=(e:PointerEvent)=>{if(e.target instanceof globalThis.Node && !menuRef.current?.contains(e.target))setMenu(null)}
+    document.addEventListener('pointerdown',close,true)
+    return ()=>document.removeEventListener('pointerdown',close,true)
+  },[menu])
+  useEffect(()=>{setMenu(null)},[ir])
   const [instance,setInstance]=useState<ReactFlowInstance<VisualNode,Edge>|null>(null)
   const [paletteOpen,setPaletteOpen]=useState(true)
   const [inspectorOpen,setInspectorOpen]=useState(true)
@@ -91,16 +107,49 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     if (!c.source || !c.target || c.source===c.target) return
     mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
   }
-  const remove = () => {
-    mutate(d => {
-      if (node) {
-        d.nodes = d.nodes.filter(n => n.id!==node.id)
-        d.edges = d.edges.filter(e => e.source!==node.id && e.target!==node.id)
-      } else if (edge) d.edges = d.edges.filter(e => e.id!==edge.id)
-    })
-    setSelected(null)
+  const remove = async (target=selected) => {
+    if(!target||busy)return
+    if(await mutate(d => {
+      if(target.kind==='node'){
+        d.nodes=d.nodes.filter(n=>n.id!==target.id)
+        d.edges=d.edges.filter(e=>e.source!==target.id&&e.target!==target.id)
+      }else d.edges=d.edges.filter(e=>e.id!==target.id)
+    }))setSelected(prev=>prev?.id===target.id&&prev.kind===target.kind?null:prev)
   }
-  return <div className="mg-visual">
+  const selectNode=(id:string,edit=false)=>{
+    setSelected({kind:'node',id});setInspectorOpen(true)
+    setNodes(prev=>prev.map(n=>({...n,selected:n.id===id})))
+    if(edit)setFocusRequest(v=>v+1)
+  }
+  const locate=(id:string)=>{
+    selectNode(id);setQuery('')
+    void instance?.fitView({nodes:[{id}],padding:0.35,maxZoom:1.4,duration:200})
+    canvasRef.current?.focus()
+  }
+  const openMenu=(event:ReactMouseEvent,kind:'node'|'edge',id:string)=>{
+    event.preventDefault();event.stopPropagation()
+    const bounds=canvasRef.current?.getBoundingClientRect()
+    if(!bounds)return
+    setSelected({kind,id})
+    setNodes(prev=>prev.map(n=>({...n,selected:kind==='node'&&n.id===id})))
+    setMenu({kind,id,x:Math.max(0,Math.min(event.clientX-bounds.left,bounds.width-160)),y:Math.max(0,Math.min(event.clientY-bounds.top,bounds.height-125))})
+  }
+  const closeMenu=()=>{setMenu(null);canvasRef.current?.focus()}
+  const keyDown=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
+    const target=event.target
+    if(!(target instanceof HTMLElement))return
+    if(event.key==='Escape'&&menu){event.preventDefault();event.stopPropagation();closeMenu();return}
+    const command=canvasCommand(event.nativeEvent,Boolean(target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')))
+    if(!command)return
+    if(command==='search'){event.preventDefault();event.stopPropagation();searchRef.current?.focus();return}
+    if(command==='clear'){event.preventDefault();event.stopPropagation();setSelected(null);setNodes(prev=>prev.map(n=>({...n,selected:false})));return}
+    if(!selected||busy)return
+    if(command==='delete'){event.preventDefault();event.stopPropagation();void remove();return}
+    if(command==='duplicate'&&node){event.preventDefault();event.stopPropagation();void add(node.shape,undefined,node);return}
+    if(command==='edit'&&node){event.preventDefault();event.stopPropagation();selectNode(node.id,true)}
+  }
+  const menuNode=menu?.kind==='node'?ir.nodes.find(n=>n.id===menu.id):undefined
+  return <div className="mg-visual" onKeyDown={keyDown}>
     <div className="mg-toolbar">
       <button aria-pressed={paletteOpen} onClick={()=>setPaletteOpen(v=>!v)}>Elements</button>
       <button aria-pressed={inspectorOpen} onClick={()=>setInspectorOpen(v=>!v)}>Inspector</button>
@@ -112,9 +161,17 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button onClick={() => {memory.current={direction:ir.direction,positions:{}};setNodes(layout(ir,memory.current))}}>Auto layout</button>
       <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
     </div>
+    <div className="mg-search-bar">
+      <label className="mg-inline">Find node <input ref={searchRef} value={query} placeholder="ID or label" onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setQuery('');canvasRef.current?.focus()}
+        if(e.key==='Enter'&&matches.length){e.preventDefault();e.stopPropagation();locate(matches[0].id)}
+      }}/></label>
+      {query.trim()&&<><small role="status">{matches.length} matches</small><button type="button" onClick={()=>setQuery('')}>Clear</button></>}
+      {query.trim()&&matches.length>0&&<div className="mg-search-results" aria-label="Node search results">{matches.slice(0,20).map(n=><button key={n.id} type="button" onClick={()=>locate(n.id)} title={n.label}>{n.id} · {n.label}</button>)}{matches.length>20&&<small>Refine search to see more.</small>}</div>}
+    </div>
     <div className="mg-visual-body">
       {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
-      <div className="mg-canvas" onDragOver={e=>{
+      <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
       }} onDrop={e=>{
         const shape=e.dataTransfer.getData(SHAPE_MIME)
@@ -129,12 +186,19 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n)=>{if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}};memory.current.positions[n.id]={...n.position}}}
           onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
-          onNodeClick={(_, n) => setSelected({kind:'node', id:n.id})}
-          onNodeDoubleClick={(_,n)=>{setSelected({kind:'node',id:n.id});setInspectorOpen(true);setFocusRequest(v=>v+1)}}
-          onEdgeClick={(_, e) => setSelected({kind:'edge', id:e.id})}
-          onPaneClick={() => setSelected(null)} minZoom={0.15} maxZoom={3}>
+          onNodeClick={(_,n)=>{setMenu(null);setSelected({kind:'node',id:n.id});canvasRef.current?.focus()}}
+          onNodeDoubleClick={(_,n)=>selectNode(n.id,true)}
+          onEdgeClick={(_,e)=>{setMenu(null);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}
+          onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
+          onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
+          onPaneClick={()=>{setSelected(null);setMenu(null);canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
           <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
+        {menu&&<div ref={menuRef} className="mg-context" style={{left:menu.x,top:menu.y}} role="group" aria-label="Selection actions">
+          {menuNode&&<><button type="button" disabled={busy} onClick={()=>{const id=menuNode.id;closeMenu();selectNode(id,true)}}>Edit label</button><button type="button" disabled={busy} onClick={()=>{closeMenu();void add(menuNode.shape,undefined,menuNode)}}>Duplicate</button></>}
+          <button type="button" disabled={busy} onClick={()=>{const target=menu;closeMenu();void remove(target)}}>Delete {menu.kind}</button>
+          <button type="button" onClick={closeMenu}>Close</button>
+        </div>}
       </div>
       {inspectorOpen&&<aside className="mg-inspector" aria-label="Inspector">
         <div className="mg-panel-heading"><strong>Properties</strong><small>{node?'Node':edge?'Connection':'No selection'}</small></div>
@@ -152,7 +216,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           <label>Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
           <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
           <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>
-          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button disabled={busy} type="button" onClick={remove}>Delete</button></div>
+          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
         </form> : edge ? <form key={JSON.stringify(edge)} onSubmit={e=>{
           e.preventDefault();const f=new FormData(e.currentTarget);const label=String(f.get('label')).trim()
           if(label&&!safeLabel(label)){setIssue('Use a plain-text edge label.');return}
@@ -161,11 +225,11 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           <label>Label<input name="label" defaultValue={edge.label??''} maxLength={160}/></label>
           <label>Line<select name="style" defaultValue={edge.style}><option value="solid">Solid</option><option value="dotted">Dotted</option><option value="thick">Thick</option></select></label>
           <label>Head<select name="head" defaultValue={edge.head}><option value="arrow">Arrow</option><option value="none">None</option></select></label>
-          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={remove}>Delete</button></div>
+          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
         </form> : <small>Select a node or connection. Drag a handle to connect nodes.</small>}
         {issue && <small role="alert">{issue}</small>}
       </aside>}
     </div>
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit.</small>
+    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove.</small>
   </div>
 }

@@ -48,3 +48,10 @@ Parent: 781a7bc (roadmap and commit convention). Main checkpoint is the commit c
 - FP-03 partial: minimap and snap toggles; context menu, search, additional shortcut scoping pending.
 - Regression tests for shape labels/payload and immutable placement added; CI pending for this commit.
 - Next: review CI, test in DSH wide/narrow and browser, continue FP-03 context menu and search, then FP-04 multi-selection. FP-05 groups remain pending. No stable release or persisted workspace layout claimed.
+
+### Session 005 — FP-03 commands and search
+Parent: 8bd218abae0b01912053cdbf7d767d2b458866e8. Checkpoint: commit containing this entry (see git log).
+- Previous slice CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462124566.
+- FP-03 implemented (acceptance pending): scoped node/edge context actions, search by ID/label with zoom-to-node, explicit shortcuts, Escape and outside-pointer dismissal. Search and selection do not rewrite source. Existing minimap/snap retained.
+- Added pure command/search regression tests. Local check unavailable: environment has Node 22.16, no pnpm and cannot resolve github.com; new commit CI pending. No browser/live DSH/mobile tests performed.
+- FP-01 remains partial (resizing/host acceptance); FP-02 implemented; next FP-04 multi-select and atomic graph actions, then FP-05. DW-01 still needs real workspace acceptance.
