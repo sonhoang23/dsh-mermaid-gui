@@ -5,8 +5,9 @@ import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyfl
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import { computeLayout } from '../core/dagre'
 import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, safeId, setEdgeKind } from '../core/safe-flowchart'
-import { reconcilePositions } from '../core/layout-memory'
-import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
+import { reconcilePositions, recordLayout, stepLayout } from '../core/layout-memory'
+import { exportLayout, importLayout, LAYOUT_LIMIT } from '../core/layout-codec'
+import type { LayoutMemory, LayoutHistory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
@@ -52,8 +53,24 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory> }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
+  const layoutInput=useRef<HTMLInputElement>(null)
+  const latestSource=useRef(source);latestSource.current=source
+  const mounted=useRef(true)
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
+  const [,refreshHistory]=useState(0)
+  const commitLayout=(next:LayoutMemory)=>{
+    layoutHistory.current=recordLayout(layoutHistory.current,memory.current,next)
+    memory.current=next;refreshHistory(v=>v+1)
+  }
+  const navigateLayout=(direction:'undo'|'redo')=>{
+    if(busy)return
+    const result=stepLayout(layoutHistory.current,memory.current,direction)
+    if(!result)return
+    layoutHistory.current=result.history;memory.current=result.memory
+    setNodes(layout(ir,memory.current));refreshHistory(v=>v+1)
+  }
   const [selected, setSelected] = useState<{ kind:'node'|'edge'; id:string } | null>(null)
   const [issue, setIssue] = useState('')
   const canvasRef=useRef<HTMLDivElement>(null)
@@ -94,7 +111,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   },[focusRequest,inspectorOpen])
   useEffect(() => {
     if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
-    else for(const id of Object.keys(memory.current.positions))if(!ir.nodes.some(n=>n.id===id))delete memory.current.positions[id]
+    else memory.current={direction:ir.direction,positions:Object.fromEntries(Object.entries(memory.current.positions).filter(([id])=>ir.nodes.some(n=>n.id===id)))}
     setNodes(layout(ir,memory.current))
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory])
@@ -179,7 +196,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     const result=arrangeNodes(nodes,groupIds,action)
     if(!result)return
     if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
-    memory.current={direction:ir.direction,positions:{...memory.current.positions,...result}}
+    commitLayout({direction:ir.direction,positions:{...memory.current.positions,...result}})
     setNodes(prev=>prev.map(n=>result[n.id]?{...n,position:result[n.id]}:n))
   }
   const keyDown=(event:ReactKeyboardEvent<HTMLDivElement>)=>{
@@ -209,7 +226,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const nudgeFrame=(id:string,dx:number,dy:number)=>{
     if(busy)return
     const positions=translateMembers(ir,nodes,id,dx,dy)
-    memory.current={direction:ir.direction,positions:{...memory.current.positions,...positions}}
+    commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})
     setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
   }
   return <div className="mg-visual" onKeyDown={keyDown}>
@@ -224,7 +241,24 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
-      <button onClick={() => {memory.current={direction:ir.direction,positions:{}};setNodes(layout(ir,memory.current))}}>Auto layout</button>
+      <button disabled={busy} onClick={() => {commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current))}}>Auto layout</button>
+      <button disabled={busy||!layoutHistory.current.past.length} onClick={()=>navigateLayout('undo')}>Layout undo</button>
+      <button disabled={busy||!layoutHistory.current.future.length} onClick={()=>navigateLayout('redo')}>Layout redo</button>
+      <button disabled={busy} onClick={()=>{
+        try{const data=exportLayout(source,ir.direction,ir.nodes.map(n=>n.id),memory.current),url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='diagram.layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setIssue(String(e instanceof Error?e.message:e))}
+      }}>Layout ↓</button>
+      <button disabled={busy} onClick={()=>layoutInput.current?.click()}>Layout ↑</button>
+      <input ref={layoutInput} hidden type="file" accept=".json" onChange={async e=>{
+        const el=e.currentTarget,file=el.files?.[0];el.value='';if(!file)return
+        if(file.size>LAYOUT_LIMIT){setIssue('Layout file exceeds 100 KB.');return}
+        const base=memory.current
+        try{
+          const text=await file.text()
+          if(!mounted.current||latestSource.current!==source||memory.current!==base)return
+          const next=importLayout(text,source,ir.direction,ir.nodes.map(n=>n.id))
+          commitLayout(next);setNodes(layout(ir,next));setIssue('')
+        }catch(e){if(mounted.current)setIssue(String(e instanceof Error?e.message:e))}
+      }}/>
       <button disabled={!instance} onClick={()=>void instance?.fitView({padding:0.2})}>Fit</button>
     </div>
     <div className="mg-search-bar">
@@ -309,7 +343,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       }}>
         <ReactFlow<VisualNode,Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} fitView onInit={setInstance}
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
-          onNodeDragStop={(_,n,dragged)=>{if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}};for(const item of dragged?.length?dragged:[n])memory.current.positions[item.id]={...item.position}}}
+          onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
           onConnect={connect} nodesConnectable={!busy} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
           onNodeClick={(_,n)=>{setMenu(null);if(groupMode)toggleGroup(n.id);else setSelected({kind:'node',id:n.id});canvasRef.current?.focus()}}
           onNodeDoubleClick={(_,n)=>selectNode(n.id,true)}
@@ -343,7 +377,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
                   let dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom
                   if(snap){dx=Math.round(dx/18)*18;dy=Math.round(dy/18)*18}
                   const positions=Object.fromEntries(Object.entries(drag.start).map(([id,p])=>[id,{x:p.x+dx,y:p.y+dy}]))
-                  memory.current={direction:ir.direction,positions:{...memory.current.positions,...positions}}
+                  commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})
                   setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
                 }}
                 onPointerCancel={e=>{const drag=dragFrame.current;if(drag?.pointer===e.pointerId){dragFrame.current=null;setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:drag.start[n.id]}:n))}}}
@@ -390,6 +424,6 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       </aside>}
     </div>
     {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
+    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Layout is separate from source; export/import JSON to persist manually. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }

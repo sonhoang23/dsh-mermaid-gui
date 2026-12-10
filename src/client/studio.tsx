@@ -5,7 +5,7 @@ import { Canvas } from './canvas'
 import { readEditableFlow, writeEditableFlow } from '../core/safe-flowchart'
 import type { MermaidIR } from '../core/ir-types'
 import { render, validate } from './renderer'
-import { emptyLayout, placeNode } from '../core/layout-memory'
+import { emptyLayout, emptyLayoutHistory, placeNode } from '../core/layout-memory'
 import type { NodePlacement } from '../core/layout-memory'
 import { saveWorkspace, validMtime } from '../core/workspace'
 import type { WorkspaceBinding, Toolbar } from './workspace-studio'
@@ -49,6 +49,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [expanded,setExpanded]=useState(false)
   const input=useRef<HTMLInputElement>(null)
   const memory=useRef(emptyLayout())
+  const layoutHistory=useRef(emptyLayoutHistory())
   const [documentKey,setDocumentKey]=useState(0)
   const mutationPending=useRef(false)
   const revision=useRef(0)
@@ -59,16 +60,16 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const commit=(next:string) => {
     if(filePending.current)return
     if(next===sourceRef.current)return
-    sourceRef.current=next;revision.current++
+    sourceRef.current=next;revision.current++;layoutHistory.current=emptyLayoutHistory()
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
     setIssue('')
     setFileStatus('')
     if(access)setFileState('idle')
   }
-  const undo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
-  const redo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
+  const undo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
+  const redo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
   const openDocument=(next:string,name:string)=>{
-    memory.current=emptyLayout();setDocumentKey(k=>k+1)
+    memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
     setFilename(name);setIssue('')
   }
@@ -163,7 +164,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     {preview.source===source && preview.error && <div className="mg-status" role="status">{preview.error}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split') && (flow.ok ?
-        <Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory}/> :
+        <Canvas key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/> :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')}>Open Source</button></div>)}
       {(mode==='Source'||mode==='Split') && <textarea className="mg-source" aria-label="Mermaid source" spellCheck={false} readOnly={fileBusy} value={source} onChange={e=>commit(e.target.value)}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}

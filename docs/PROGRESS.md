@@ -84,3 +84,11 @@ Parent: c148948b53b5070ea1c82c556e26cfddd8b662b4. Checkpoint: commit containing 
 - FP-06 implemented bounded comment/class support: standalone plain comment text and order retained; leading comments stay before header and body comments canonicalize to graph tail after GUI mutations. Class definitions use six-digit hex fill/stroke only; explicit root-level memberships, one class per node, no mixed direct style. Class manager creates/updates/applies/removes unused classes; inspector assigns/unassigns, canvas previews class colors.
 - Unsupported inline comments, directives, arbitrary CSS, class shorthand/multiple assignments, mixed styles remain source-only. Existing renderer policy unchanged. Added regression corpus for comments, class round-trip and graph mutations. New CI pending; local/browser/live DSH/mobile not run.
 - Next FP-07 versioned layout metadata and history. FP-01 resizing and runtime acceptance remain outstanding; no stable release.
+
+### Session 006 — FP-07 explicit layout metadata and history
+Parent: 38aa3469e809666bf018bf1551d3afb875ce243a. Checkpoint: commit containing this entry.
+- FP-06 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464651269.
+- FP-07 implemented initial layout persistence: explicit version-1 JSON import/export, bounded coordinates/count/size, exact-source mismatch detection using a portable noncryptographic source key, direction/node-ID validation, no source text or path stored and no automatic workspace/localStorage writes.
+- Independent 50-step layout undo/redo for node/group dragging, alignment, distribution, nudge, reset and import. Layout history survives mode switches but resets on source revision/open/reload, avoiding stale graph snapshots. Source history unchanged; palette placement accompanies a source mutation.
+- Added codec/history regression tests. CI pending. Browser file picker/download, pointer history, DSH/mobile not executed.
+- Next: FP-08 source editor/diagnostics/export, FP-01 resizing, frozen CI and live acceptance at FP-09.
