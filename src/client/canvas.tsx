@@ -58,7 +58,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]> }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -66,15 +66,17 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
   const [,refreshHistory]=useState(0)
   const commitLayout=(next:LayoutMemory)=>{
-    layoutHistory.current=recordLayout(layoutHistory.current,memory.current,next)
+    const previous=layoutHistory.current
+    layoutHistory.current=recordLayout(previous,memory.current,next)
     memory.current=next;refreshHistory(v=>v+1)
+    if(previous!==layoutHistory.current)onLayoutChange?.()
   }
   const navigateLayout=(direction:'undo'|'redo')=>{
     if(busy)return
     const result=stepLayout(layoutHistory.current,memory.current,direction)
     if(!result)return
     layoutHistory.current=result.history;memory.current=result.memory
-    setNodes(layout(ir,memory.current));refreshHistory(v=>v+1)
+    setNodes(layout(ir,memory.current));refreshHistory(v=>v+1);onLayoutChange?.()
   }
   const [selected, setSelected] = useState<{ kind:'node'|'edge'; id:string } | null>(null)
   const [issue, setIssue] = useState('')

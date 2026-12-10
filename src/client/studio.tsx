@@ -82,6 +82,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const filePending=useRef(false)
   const [reloading,setReloading]=useState(false)
   const [fileStatus,setFileStatus]=useState('')
+  const [layoutChanged,setLayoutChanged]=useState(false)
   const [baselineTime,setBaselineTime]=useState(workspace?.initial.mtimeMs)
   const [mode,setMode]=useState<Mode>('Visual')
   const {ref:studioRef,compact}=useCompactPane()
@@ -130,8 +131,12 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const revision=useRef(0)
   const savedSource=useRef(initial)
   const scope=():DraftScope=>({documentId:studioScope+':'+documentKey,revision:revision.current,source:sourceRef.current})
-  const dirty=source!==saved
+  // For bound files the authoritative saved text is the disk baseline.
+  const dirty=source!==(workspace?baseline.current?.content:saved)
   const fileBusy=fileState==='saving'||reloading
+  const saveBlock=workspace?fileBusy?'File operation in progress':busy?'Applying diagram edit':!validMtime(baselineTime)?'File revision unavailable · Reload or Save As':!dirty?layoutChanged?'Layout only · Export layout JSON':'Source unchanged · Apply edits first':undefined:undefined
+  const saveLabel=workspace?t(saveBlock??'Unsaved source · Ready to save'):''
+  const saveDisabled=Boolean(saveBlock)
   const flow=useMemo(()=>readDiagram(source),[source])
   const commit=(next:string) => {
     if(filePending.current)return
@@ -151,7 +156,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const undo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
   const redo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
   const openDocument=(next:string,name:string)=>{
-    memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
+    memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setLayoutChanged(false);setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
     setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
   }
@@ -186,13 +191,15 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       const next=writeDiagram(flow.kind,ir)
       ensureTextSize(next);await validate(next)
       if(sourceRef.current!==base||revision.current!==baseRevision||filePending.current)return false
-      if(placement&&'direction' in ir&&ir.nodes.some(n=>n.id===placement.id))memory.current=placeNode(memory.current,ir.direction,placement)
+      if(placement&&'direction' in ir&&ir.nodes.some(n=>n.id===placement.id)){memory.current=placeNode(memory.current,ir.direction,placement);setLayoutChanged(true)}
       commit(next);return true
     }catch(e){setIssue(String(e instanceof Error?e.message:e));return false}
     finally{mutationPending.current=false;setBusy(false)}
   }
   const save=useCallback(async()=>{
-    if(!access||!baseline.current||!validMtime(baseline.current.mtimeMs)||filePending.current||mutationPending.current||sourceRef.current===baseline.current.content)return
+    if(!access||!baseline.current||filePending.current||mutationPending.current)return
+    if(!validMtime(baseline.current.mtimeMs)){setFileStatus('File revision unavailable. Reload or Save As; export your draft first if needed.');return}
+    if(sourceRef.current===baseline.current.content){setFileStatus('Mermaid source unchanged. Apply property edits first; node positions are saved separately using Layout ↓.');return}
     filePending.current=true;setFileState('saving');setFileStatus('')
     try{
       const next=await saveWorkspace(access,baseline.current,sourceRef.current)
@@ -257,7 +264,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {id:'undo',label:'Undo',disabled:!history.past.length||busy||fileBusy,run:undo},
     {id:'redo',label:'Redo',disabled:!history.future.length||busy||fileBusy,run:redo},
     {id:'open',label:'Open from Workspace',keywords:'file recent',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('open')},
-    {id:'save',label:'Save',disabled:(!access&&!workspaceContext)||busy||fileBusy||!!access&&(!dirty||!validMtime(baselineTime)),run:()=>access?void save():openPicker('save')},
+    {id:'save',label:'Save',disabled:(!access&&!workspaceContext)||busy||fileBusy||!!access&&saveDisabled,run:()=>access?void save():openPicker('save')},
     {id:'saveas',label:'Save As',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('save')},
     {id:'new',label:'New diagram from template',disabled:!!workspace||busy,run:()=>{setTemplateQuery('');setTemplatesOpen(true)}},
     {id:'inspect',label:'Inspect diagram',run:()=>setInspectionOpen(true)},
@@ -288,8 +295,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   }}>
     <style>{flowStyles}</style><style>{styles}</style>
     <header className="mg-toolbar mg-studio-header">
-      <div className="mg-document-title"><strong>Mermaid Studio</strong><span className="mg-muted" title={workspace?.path??filename}>{filename}{dirty?" •":""}</span></div>
-      <div className="mg-primary-actions">{!workspace&&workspaceContext&&<button type="button" aria-label="Quick save to workspace" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>Save</button>}{workspace&&<button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{t(fileState==='saving'?'Saving…':'Save')}</button>}
+      <div className="mg-document-title"><strong>Mermaid Studio</strong><span className="mg-muted" title={workspace?.path??filename}>{filename}{dirty?" •":""}</span>{workspace&&<span className="mg-muted mg-save-reason" data-testid="workspace-save-reason" title={saveLabel} aria-live="polite">{saveLabel}</span>}</div>
+      <div className="mg-primary-actions">{!workspace&&workspaceContext&&<button type="button" aria-label="Quick save to workspace" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>Save</button>}{workspace&&<button disabled={saveDisabled} title={saveLabel} onClick={()=>void save()}>{t(fileState==='saving'?'Saving…':'Save')}</button>}
       <button onClick={undo} disabled={!history.past.length||busy||fileBusy} >{t('Undo')}</button>
       <button onClick={redo} disabled={!history.future.length||busy||fileBusy} >{t('Redo')}</button>
       {compact&&<button type="button" aria-expanded={actionsOpen} aria-label="Studio actions" onClick={()=>setActionsOpen(v=>!v)}>More</button>}</div>
@@ -377,7 +384,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {preview.source===source && preview.error && <div className="mg-status" role="status"><strong>Mermaid validation: </strong>{preview.error}{errorLine&&<button type="button" onClick={()=>{if(mode!=='Source'&&mode!=='Split')setMode('Source');setSplitPane('source');setJump(prev=>({line:errorLine,request:(prev?.request??0)+1}))}}>Go to line {errorLine}</button>}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split'&&(!compact||splitPane==='visual')) && (flow.ok ?
-        (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
+        (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source} onLayoutChange={()=>setLayoutChanged(true)}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')} >{t('Open Source')}</button></div>)}
       {(mode==='Source'||mode==='Split'&&(!compact||splitPane==='source')) && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}
