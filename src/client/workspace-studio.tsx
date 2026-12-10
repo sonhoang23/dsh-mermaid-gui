@@ -1,0 +1,25 @@
+import { useEffect,useMemo,useState } from 'react'
+import type { BetterSidebarService, FileViewerProps } from 'dsh-better-sidebar'
+import type { Snapshot, WorkspaceAccess } from '../core/workspace'
+import { workspaceAccess } from './workspace-fs'
+import type { Scope } from './workspace-fs'
+import { Studio } from './studio'
+export type Toolbar=Pick<FileViewerProps,'onToolbarState'|'onToolbarControls'|'visible'>
+export interface WorkspaceBinding {path:string;access:WorkspaceAccess;initial:Snapshot}
+export function WorkspaceStudio({path,scope,service,...toolbar}:{path:string;scope:Scope;service:BetterSidebarService}&Toolbar){
+  const access=useMemo(()=>workspaceAccess(service,scope,path),[service,scope.sessionId,scope.cwd,path])
+  const [loaded,setLoaded]=useState<{access:WorkspaceAccess;snapshot:Snapshot}|null>(null)
+  const [error,setError]=useState('')
+  const [attempt,setAttempt]=useState(0)
+  useEffect(()=>{
+    const controller=new AbortController()
+    setLoaded(null);setError('')
+    void access.read(controller.signal).then(snapshot=>{
+      if(!controller.signal.aborted)setLoaded({access,snapshot})
+    },err=>{if(!controller.signal.aborted)setError(String(err instanceof Error?err.message:err))})
+    return ()=>controller.abort()
+  },[access,attempt])
+  if(error)return <div role="alert" style={{padding:12}}>Cannot open Mermaid file: {error} <button onClick={()=>setAttempt(a=>a+1)}>Retry</button></div>
+  if(!loaded||loaded.access!==access)return <p role="status">Opening Mermaid file…</p>
+  return <Studio key={scope.sessionId+':'+(scope.cwd??'')+':'+path} workspace={{path,access,initial:loaded.snapshot}} {...toolbar}/>
+}

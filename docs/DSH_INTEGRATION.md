@@ -1,0 +1,43 @@
+# DSH integration — experimental v0.1.1
+
+## Install on Windows (PowerShell)
+From your existing local clone; preserve local changes, do not reset.
+
+    git status -sb
+    git pull --ff-only origin main
+    dsh --version
+    node -v
+    pnpm install
+    pnpm check
+
+DSH >=0.2.2-0 <0.3.0, Node >=24.9.0. For optional Better Sidebar 0.32.1 use DSH 0.2.2-rc.2+ within 0.2.2. Stop on a failed check.
+
+    dsh plugin --profile web add .
+    dsh plugin --profile web install
+
+Fully restart your existing dsh web process, hard refresh (Ctrl+F5). Open the right-sidebar new-tab menu → Mermaid Studio. No Better Sidebar required for the standalone tab. If using Better Sidebar, open examples/basic.mmd in a workspace Files view; select Open in Mermaid Studio if needed.
+
+## Workspace behavior
+- Native standalone Studio: import/download, no direct workspace save.
+- File-backed viewer and dedicated tab: edit original .mmd/.mermaid; Save or Ctrl+S; Reload; download a draft without overwriting. File name/path displayed. No automatic save, file creation or Save As.
+- Authenticated session-bound read/write routes from Better Sidebar. Verify expectedMtimeMs enforcement in the live host; preflight is not an atomic compare-and-swap.
+- Unsupported valid Mermaid stays source-only; source editing and saving remain available even if preview is invalid. No markdown viewer interception.
+- Save disabled if baseline mtime missing; on conflict the draft remains editable/exportable. Reload after resolving or exporting the draft.
+
+## Acceptance checklist (not executed in live host yet)
+1. Native Studio opens with Better Sidebar disabled. Visual, Source, Split and Preview work; add a node and export MMD/SVG.
+2. Enable Better Sidebar 0.32.1. Open a test copy of examples/basic.mmd from Files; both normal viewer and context action open correct diagram.
+3. Change label, press Save, independently read file on disk and confirm content; close/reopen and confirm same content.
+4. Modify file externally while draft dirty, then Save; expect conflict and preserved draft, no overwrite.
+5. Cancel Reload on dirty file, then export draft and confirm Reload. Verify latest disk text.
+6. Test missing mtime, binary, oversized file, inaccessible session, unsupported syntax, closing dirty tab, mobile narrow pane, theme and native tab independently.
+7. Record DSH version, Better Sidebar version, commit, browser and results; no claim of stable integration until checks pass.
+
+## Diagnostics
+    Test-Path .\lib\index.js
+    Test-Path .\lib\client.js
+    $profile = Join-Path $env:USERPROFILE '.dsh\profiles\web'
+    Test-Path (Join-Path $profile 'node_modules\dsh-mermaid-gui\package.json')
+    dsh web --dump-config | Select-String 'dsh-mermaid-gui'
+
+If plugin unavailable: check active profile and build output; do not bypass engine version checks. If client fails to load: copy exact browser console error and DSH host log (redact credentials). ReactDOM module resolution requires actual DSH runtime verification.

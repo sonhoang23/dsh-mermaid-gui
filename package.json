@@ -1,6 +1,6 @@
 {
   "name": "dsh-mermaid-gui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Native visual Mermaid Studio for DeepSeek Harness",
@@ -48,7 +48,8 @@
     "@deepseek-ai/cordis": "^4.1.0",
     "@deepseek-ai/schemastery": "^3.19.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "dsh-better-sidebar": "^0.32.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",
@@ -60,11 +61,17 @@
     "@types/node": "^24.0.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "dsh-better-sidebar": "0.32.1"
   },
   "icon": "./src/assets/icon.svg",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sonhoang23/dsh-mermaid-gui.git"
+  },
+  "peerDependenciesMeta": {
+    "dsh-better-sidebar": {
+      "optional": true
+    }
   }
 }

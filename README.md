@@ -4,7 +4,7 @@ Visual Mermaid editing inside DeepSeek Harness (DSH).
 
 **Experimental MVP.** Baseline CI passed and the user reports local execution. Current revision requires independent checks; full DSH/mobile acceptance is still pending. Not a stable release.
 
-Current implementation: native tab registration, source editor, local Mermaid preview, Visual / Source / Split / Preview, undo/redo, local MMD import/export and sanitized SVG download. Flowchart GUI supports 13 legacy node shapes, adding/duplicating/deleting nodes, node labels and hex fill/border, solid/dotted/thick links with optional labels and arrowheads, direction, fit/auto-layout and session-only drag positions. Strict grammar and semantic round-trip checks protect unsupported source; groups, comments and advanced styles remain source-only. Undo/redo applies to source, not coordinates. Unsupported source remains unchanged and source-editable. Advanced syntax and additional diagram-specific editors are planned. No workspace save yet.
+Current implementation: native tab registration, source editor, local Mermaid preview, Visual / Source / Split / Preview, undo/redo, local MMD import/export and sanitized SVG download. Flowchart GUI supports 13 legacy node shapes, adding/duplicating/deleting nodes, node labels and hex fill/border, solid/dotted/thick links with optional labels and arrowheads, direction, fit/auto-layout and session-only drag positions. Strict grammar and semantic round-trip checks protect unsupported source; groups, comments and advanced styles remain source-only. Undo/redo applies to source, not coordinates. Unsupported source remains unchanged and source-editable. Advanced syntax and additional diagram-specific editors are planned. Optional Better Sidebar file-backed editing for .mmd and .mermaid uses scoped read/write routes, exact snapshot comparison and expected modification time. Workspace runtime acceptance is pending. Native Studio remains independent.
 
 ## Development
 Node >=24.9, pnpm, DSH >=0.2.2-0 <0.3.0. From a local clone:
@@ -21,7 +21,7 @@ Open http://localhost:4173. For experimental DSH integration, after a successful
     dsh plugin --profile web add .
     dsh plugin --profile web install
 
-Restart DSH web, refresh and choose Mermaid Studio in the right-sidebar tab menu. This host workflow is not yet verified.
+Restart DSH web, hard-refresh and choose Mermaid Studio in the right-sidebar tab menu. With Better Sidebar 0.32.1 installed (DSH 0.2.2-rc.2+), open a .mmd or .mermaid file from Files or use Open in Mermaid Studio; Save / Ctrl+S writes the original file and Reload retrieves the latest revision. See [DSH integration](docs/DSH_INTEGRATION.md) for installation and conflict tests. Host workflow is not yet verified.
 
 ## Project documents
 - [Master plan](docs/MASTER_PLAN.md)
