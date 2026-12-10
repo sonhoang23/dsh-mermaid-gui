@@ -72,3 +72,6 @@ A single root, consistent sibling indentation, bounded depth 12 and 500 nodes, u
 
 ## Session 008 planning adapters
 Gantt supports YYYY-MM-DD, nonempty explicit sections, tasks with unique IDs, plain labels, supported status tokens, valid dates or earlier-task dependency, and date or bounded duration ends. Reordering that breaks a dependency is refused. Kanban supports explicitly identified columns and one-level cards with plain bracket labels; moves retain identity and order. Unsupported metadata/directives stay source-only; no metadata or task is silently removed. All changes use shared validation/history. No external service or host writes.
+
+## Session 009 architecture and block adapters
+Architecture models ordered explicit groups, services with built-in icons, junctions, and directional links between previously declared endpoints. Block models explicit columns, labeled blocks with bounded span, spaces and links; header alias is retained. Structured forms support add/edit/reorder/remove; ID rename updates references. Any dangling reference, unsupported statement or semantic round-trip mismatch blocks mutation. Custom icons, group-edge syntax, composite blocks, advanced shapes/styles and comments remain source-only. Local Mermaid validation is still required; live host acceptance pending.

@@ -181,3 +181,9 @@ Parent: fe488d54147f94477f8c307fbc2381ddd043ec40. Checkpoint: commit containing 
 Parent: f0c1a3965110557baea8502baa00c5122ee88974. Checkpoint: commit containing this entry.
 - Previous run [48468991934](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468991934): frozen install, check (typecheck/unit/build) succeeded; Chromium failed at Kanban Completed because the text locator matched the column heading and two select options. Scope to the actual column heading; retain source/undo assertions. No production behavior changed.
 - New CI pending. Live DSH/mobile acceptance remains deferred. Next ED-03 architecture/block; verify corrected browser run.
+
+### Session 009 — ED-03 architecture and block editors
+Parent: 14925f716b44adaa604ccdfad2d6ced2648db043. Checkpoint: commit containing this entry.
+- ED-02 selector correction CI at start of commit: Run 48503847073: completed, success.
+- ED-03 bounded structured adapters: architecture groups/services/junctions and directional links, block columns/spans/spaces/links. Forms add/edit/reorder/remove, atomic reference rename, round-trip rejection for unresolved references and unsupported metadata. Added templates, unit corpus and browser mutation/undo cases. Renderer validation remains shared.
+- CI pending for this commit; local and live DSH/mobile not executed. Composite blocks, additional icon packs, group-edge syntax, advanced styling and drag layout remain source-only/deferred. ED-03 implementation partial until renderer/browser evidence. Next verify CI then ED-04 charts; SD-06/ED-05 release gates remain partial.
