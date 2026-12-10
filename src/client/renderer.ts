@@ -1,35 +1,36 @@
-import mermaid from 'mermaid'
+import {createRenderQueue} from '../core/render-queue'
+let runtime:Promise<typeof import('mermaid')['default']>|undefined
+const getMermaid=()=>runtime??=import('mermaid').then(m=>m.default)
 import {sanitizeStaticSvg} from './svg-safety'
 
 let ready = false
 let counter = 0
-let queue: Promise<unknown> = Promise.resolve()
+const enqueue=createRenderQueue()
 
 import {assertRenderSafe} from '../core/render-policy'
 export {assertRenderSafe} from '../core/render-policy'
 
-function run<T>(source: string, job: () => Promise<T>): Promise<T> {
-  const task = queue.then(async () => {
+function run<T>(source: string, job: (mermaid:Awaited<ReturnType<typeof getMermaid>>)=>Promise<T>,signal?:AbortSignal): Promise<T> {
+  return enqueue(async () => {
     assertRenderSafe(source)
+    const mermaid=await getMermaid();signal?.throwIfAborted()
     if (!ready) {
       mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
         maxTextSize: 100_000, maxEdges: 1000, flowchart: { htmlLabels: false } })
       ready = true
     }
-    return job()
-  })
-  queue = task.catch(() => {})
-  return task
+    return job(mermaid)
+  },signal)
 }
 
-export function validate(source: string): Promise<void> {
-  return run(source, async () => { await mermaid.parse(source) })
+export function validate(source: string,signal?:AbortSignal): Promise<void> {
+  return run(source, async mermaid => { await mermaid.parse(source) },signal)
 }
 
-export function render(source: string): Promise<string> {
-  return run(source, async () => {
-    await mermaid.parse(source)
+export function render(source: string,signal?:AbortSignal): Promise<string> {
+  return run(source, async mermaid => {
+    await mermaid.parse(source);signal?.throwIfAborted()
     const { svg } = await mermaid.render('dshMermaid' + (++counter), source)
-    return sanitizeStaticSvg(svg)
-  })
+    signal?.throwIfAborted();return sanitizeStaticSvg(svg)
+  },signal)
 }

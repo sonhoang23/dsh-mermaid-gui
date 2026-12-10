@@ -35,6 +35,8 @@ jobs:
       - name: Check browser script syntax
         run: node --check scripts/browser-smoke.mjs
       - run: pnpm build
+      - name: Bundle profile
+        run: node scripts/bundle-profile.mjs
       - name: Install isolated browser test tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/mermaid-browser" --no-audit --no-fund --save-exact playwright@1.51.1

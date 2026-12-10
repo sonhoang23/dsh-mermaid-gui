@@ -29,6 +29,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const url='http://127.0.0.1:'+server.address().port
 let browser
 const errors=[]
+const profile=[]
 async function visible(locator){await locator.waitFor({state:'visible',timeout:20000})}
 async function imageReady(locator){await visible(locator);await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Preview has no decoded dimensions.')})}
 async function enabled(locator){await locator.waitFor({state:'visible',timeout:20000});await locator.page().waitForFunction(el=>!el.disabled,await locator.elementHandle(),{timeout:20000})}
@@ -46,7 +47,7 @@ try{
     const page=await context.newPage()
     page.on('pageerror',error=>errors.push(name+': '+error.message))
     try{
-      await page.goto(url);await ready(page)
+      const started=performance.now();await page.goto(url);await ready(page);profile.push({viewport:name,initialEditorReadyMs:Math.round(performance.now()-started)})
       await page.screenshot({path:join(output,name+'-initial.png')})
       await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('vi')
       await visible(page.getByRole('button',{name:'Mã nguồn',exact:true}))
@@ -389,5 +390,6 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  await (await import('node:fs/promises')).writeFile(join(output,'render-profile.json'),JSON.stringify({version:1,measurements:profile},null,2))
   assert.deepEqual(errors,[],'Unexpected uncaught browser errors')
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));await rm(fixtureDir,{recursive:true,force:true})}

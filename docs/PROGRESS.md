@@ -289,3 +289,9 @@ Parent: 5a33d2765cbf4645f6f8cfea45a8249c15232f55. Checkpoint: commit containing 
 Parent: 8640e8fe36e63b03038cbf55c2ff816623a4fac1. Checkpoint: commit containing this entry.
 - QP-01/02 prior CI at review: Run 48513836172: completed, success.
 - Added six bounded beta-family models/forms/templates and inspection metrics, eight unit cases and per-family browser mutation/undo/decoded-preview tests. All registry families now have a strict adapter implementation; this is not full grammar coverage. Advanced syntax remains source-only; CI pending for new families. Next verify pinned renderer compatibility and complete release/host-independent hardening.
+
+### Session 011 — QP-03 renderer scheduling and measurement
+Parent: 62692c67057fb2451d5bc55989ae85bb5a2bbdb4. Checkpoint: commit containing this entry.
+- Six beta-family CI at review: Run 48514278534: completed, success.
+- Deferred Mermaid module initialization, added serial cancellable queue for stale preview/proposal requests, two queue tests, raw/gzip bundle size profile and browser readiness measurements. Preserved single-file host module-loader packaging; not claiming network chunk splitting or hard cancellation. New CI pending.
+- Next verify beta and QP-03 CI; package/acceptance evidence, portable draft recovery and host API compatibility audit.

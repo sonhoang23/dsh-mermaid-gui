@@ -118,13 +118,13 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   }
   useEffect(()=>{
     if(visible===false)return
-    let cancelled=false
+    const controller=new AbortController()
     const timer=setTimeout(()=>{
       if(!source.trim()){setPreview({source,svg:'',error:'Empty source'});return}
-      void render(source).then(svg=>{if(!cancelled)setPreview({source,svg,error:''})},
-        err=>{if(!cancelled)setPreview({source,svg:'',error:String(err?.message??err)})})
+      void render(source,controller.signal).then(svg=>{if(!controller.signal.aborted)setPreview({source,svg,error:''})},
+        err=>{if(!controller.signal.aborted)setPreview({source,svg:'',error:String(err?.message??err)})})
     },250)
-    return ()=>{cancelled=true;clearTimeout(timer)}
+    return ()=>{controller.abort();clearTimeout(timer)}
   },[source,visible])
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
   const errorLine=preview.source===source&&preview.error?diagnosticLine(preview.error,source):null
