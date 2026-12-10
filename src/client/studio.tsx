@@ -29,6 +29,7 @@ import { saveWorkspace, validMtime } from '../core/workspace'
 import type { WorkspaceBinding, Toolbar } from './workspace-studio'
 
 const SAMPLE = DEFAULT_TEMPLATE.source
+let studioSequence=0
 type Mode = 'Visual' | 'Source' | 'Split' | 'Preview'
 type History = { past: string[]; current: string; future: string[] }
 function download(name: string, data: string|Blob, type: string) {
@@ -76,10 +77,11 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const memory=useRef(emptyLayout())
   const layoutHistory=useRef(emptyLayoutHistory())
   const [documentKey,setDocumentKey]=useState(0)
+  const [studioScope]=useState(()=>String(++studioSequence))
   const mutationPending=useRef(false)
   const revision=useRef(0)
   const savedSource=useRef(initial)
-  const scope=():DraftScope=>({documentId:String(documentKey),revision:revision.current,source:sourceRef.current})
+  const scope=():DraftScope=>({documentId:studioScope+':'+documentKey,revision:revision.current,source:sourceRef.current})
   const dirty=source!==saved
   const fileBusy=fileState==='saving'||reloading
   const flow=useMemo(()=>readDiagram(source),[source])

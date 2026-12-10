@@ -3,6 +3,7 @@ import {assertRenderSafe} from './render-policy'
 import {ensureTextSize} from './workspace'
 export interface DraftScope {documentId:string;revision:number;source:string}
 export interface SourceDiff {unchangedPrefix:number;unchangedSuffix:number;removed:string;added:string}
+const reviewed=new WeakSet<object>()
 export interface ReviewedCandidate {
   readonly version:1
   readonly base:Readonly<DraftScope>
@@ -38,10 +39,12 @@ export async function reviewCandidate(base:DraftScope,source:string,render:(sour
   const diff=Object.freeze(sourceDiff(snapshot.source,source)),parsed=readDiagram(source),previous=readDiagram(snapshot.source)
   const svg=await render(source)
   if(!svg)throw Error('Candidate has no valid preview.')
-  return Object.freeze({version:1,base:snapshot,source,diff,svg,sourceOnly:!parsed.ok,kindChanged:parsed.kind!==previous.kind})
+  const result:ReviewedCandidate=Object.freeze({version:1,base:snapshot,source,diff,svg,sourceOnly:!parsed.ok,kindChanged:parsed.kind!==previous.kind})
+  reviewed.add(result);return result
 }
 export function candidateSource(candidate:ReviewedCandidate,current:DraftScope,confirmed:boolean):string{
   if(!confirmed)throw Error('Explicit confirmation required.')
+  if(!reviewed.has(candidate))throw Error('Candidate was not produced by local review.')
   if(candidate.base.documentId!==current.documentId||candidate.base.revision!==current.revision||candidate.base.source!==current.source)throw Error('Draft changed since review. Start a new review.')
   return candidate.source
 }

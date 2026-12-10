@@ -251,3 +251,9 @@ Parent: 568643958511dafdcdf756aa1d81e8a9a0cb0c2c. Checkpoint: commit containing 
 Parent: add8cff8b9b1c3df2d3a2ca352d6edfa43be5db0. Checkpoint: commit containing this entry.
 - Requirement/C4 run 48511246490 failed TypeScript/build because the final registry error string gained a stray quote during dispatch insertion. Corrected the literal; no semantic changes. Treemap subtree changes are preserved.
 - New CI pending. No runtime acceptance claimed. Next verify check/browser, then AI-04 conversion.
+
+### Session 010 — AI-04 bounded tree conversion
+Parent: 04c7effc49f61065869601eaf6c2741b5e7474e0. Checkpoint: commit containing this entry.
+- Corrected ED-04 CI at start: Run 48511506474: in_progress, pending.
+- Added explicit Flowchart↔Mindmap conversion only for compatible rooted-tree semantics, metadata rejection, collision-free ID mapping, visible loss report and shared candidate validation/confirmation. Hardened review provenance and per-instance draft scope. Five conversion tests, one provenance test, desktop conversion/refusal/apply/undo smoke.
+- New CI pending; AI-04 partial until broader validated conversions, tool/host acceptance. No agent API assumed. Next verify CI, address any ED-04 errors, continue QP and remaining diagram family audit.

@@ -2,6 +2,9 @@ import {useEffect,useRef,useState} from 'react'
 import {formatCandidate,reviewCandidate} from '../core/diagram-candidate'
 import type {DraftScope,ReviewedCandidate} from '../core/diagram-candidate'
 import {render} from './renderer'
+import {convertDiagram} from '../core/diagram-conversion'
+import type {ConversionProposal} from '../core/diagram-conversion'
+import {detectDiagram} from '../core/diagram-registry'
 function CandidatePreview({svg}:{svg:string}){
   const [url,setUrl]=useState('')
   useEffect(()=>{const next=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));setUrl(next);return ()=>URL.revokeObjectURL(next)},[svg])
@@ -9,10 +12,12 @@ function CandidatePreview({svg}:{svg:string}){
 }
 export function CandidateEditor({base,current,busy,onClose,onApply}:{base:DraftScope;current:DraftScope;busy:boolean;onClose:()=>void;onApply:(candidate:ReviewedCandidate)=>boolean}){
   const [draft,setDraft]=useState(base.source),[review,setReview]=useState<ReviewedCandidate>(),[error,setError]=useState(''),[pending,setPending]=useState(false)
+  const [conversion,setConversion]=useState<ConversionProposal>()
+  const kind=detectDiagram(base.source)?.kind,target=kind==='mindmap'?'flowchart':kind==='flowchart'?'mindmap':undefined
   const request=useRef(0)
   useEffect(()=>()=>{request.current++},[])
   const stale=base.documentId!==current.documentId||base.revision!==current.revision||base.source!==current.source
-  function change(next:string){request.current++;setPending(false);setReview(undefined);setError('');setDraft(next)}
+  function change(next:string){request.current++;setPending(false);setReview(undefined);setError('');setConversion(undefined);setDraft(next)}
   async function check(){
     const id=++request.current;setReview(undefined);setError('');setPending(true)
     try{const candidate=await reviewCandidate(base,draft,render);if(request.current===id)setReview(candidate)}
@@ -26,9 +31,11 @@ export function CandidateEditor({base,current,busy,onClose,onApply}:{base:DraftS
     <label className="mg-candidate-label">Proposed Mermaid source<textarea value={draft} maxLength={100000} onChange={e=>change(e.target.value)} rows={5}/></label>
     <div className="mg-actions">
       <button type="button" disabled={stale||busy||pending} onClick={()=>{try{change(formatCandidate(base.source))}catch(err){setError(String(err instanceof Error?err.message:err))}}}>Format original</button>
+      {target&&<button type="button" disabled={stale||busy||pending} onClick={()=>{try{const proposal=convertDiagram(base.source,target);change(proposal.source);setConversion(proposal)}catch(err){setError(String(err instanceof Error?err.message:err))}}}>Convert to {target}</button>}
       <button type="button" disabled={stale||busy||pending||draft===base.source} onClick={()=>void check()}>{pending?'Reviewing…':'Validate proposal'}</button>
     </div>
     {error&&<p role="alert">{error}</p>}
+    {conversion&&<div role="status"><strong>Conversion loss report</strong><ul>{conversion.losses.map(loss=><li key={loss}>{loss}</li>)}{conversion.idChanges.map(change=><li key={change.from}>{change.from} → {change.to}</li>)}</ul></div>
     {review&&<div className="mg-candidate-result">
       <p role="status">Proposal validated and rendered locally.</p>
       {(review.sourceOnly||review.kindChanged)&&<p role="status">{review.kindChanged?'Diagram kind changes. ':''}{review.sourceOnly?'Source-only syntax: visual editing is unavailable. ':''}Review the complete replacement before applying.</p>}

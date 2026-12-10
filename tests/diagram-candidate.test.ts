@@ -42,3 +42,10 @@ describe('controlled candidate contract',()=>{
     expect(c).toMatchObject({sourceOnly:true,kindChanged:true})
   })
 })
+
+describe('candidate provenance',()=>{
+  it('rejects reconstructed or tampered review objects',async()=>{
+    const c=await reviewCandidate(base,proposed,render)
+    expect(()=>candidateSource({...c,source:'changed'},base,true)).toThrow('not produced')
+  })
+})

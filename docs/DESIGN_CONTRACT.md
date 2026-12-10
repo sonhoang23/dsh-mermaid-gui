@@ -99,3 +99,6 @@ Requirement models explicit declarations, required ID/text/risk/verification fie
 
 ## Session 010 Treemap subtree operations
 Move actions exchange whole adjacent sibling subtrees only; section removal confirms removal of descendants. Existing row depth is read-only; adding a section explicitly creates its first placeholder leaf, and all operations still pass strict semantic and renderer validation. No implicit reparenting through row swaps.
+
+## Session 010 AI-04 bounded conversion
+Flowchart-to-Mindmap is restricted to a single rooted directed tree, supported shapes, plain unlabeled arrows, no grouping/styles/comments or other unmodeled metadata. Mindmap-to-Flowchart preserves labels, hierarchy and safe IDs, allocates collision-free IDs when needed and reports all remaps. Conversion reports changes to arrow semantics, layout, plain shapes and identifiers; no automatic application. Use the AI-02 candidate review, local render and explicit confirmation. A reviewed candidate must originate from the local review function (in-memory provenance), and scope IDs are unique per mounted Studio instance. No general diagram conversion, agent registration or file write.
