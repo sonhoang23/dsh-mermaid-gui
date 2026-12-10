@@ -1,12 +1,20 @@
 import type { BetterSidebarService } from 'dsh-better-sidebar'
-import { ensureTextSize, isMermaidFile, validMtime } from '../core/workspace'
+import { ensureTextSize, isMermaidFile, validMtime, WorkspaceRenameContention } from '../core/workspace'
 import type { WorkspaceAccess, Snapshot } from '../core/workspace'
 import {isDiagramDocument,directChild,diagramFilename,createDiagramCopy} from '../core/workspace-navigation'
 export interface Scope {sessionId:string;cwd?:string}
 type ReadResult={kind:'text';content:string;mtimeMs?:number;size:number}|{kind:'binary'|'too-large';size:number}
-async function envelope<T>(response:Response):Promise<T>{
-  const result=await response.json().catch(()=>null) as {ok?:boolean;value?:T;error?:{message?:string}}|null
-  if(!response.ok||result?.ok!==true||result.value===undefined)throw new Error(result?.error?.message??('HTTP '+response.status))
+// Better Sidebar v0.32.1 writeWorkspaceText reports failed temp-sibling
+// replacement as a 400 fs-error. Do not retry other permission failures,
+// revision conflicts, malformed envelopes or ambiguous network failures.
+const renameContention=/^cannot write "[^\r\n]+": (?:EPERM|EBUSY): [^\r\n]+, rename '[^\r\n]+\.dsh-sidebar-tmp-[0-9a-f-]{36}\.tmp' -> '[^\r\n]+'$/i
+async function envelope<T>(response:Response,write=false):Promise<T>{
+  const result=await response.json().catch(()=>null) as {ok?:boolean;value?:T;error?:{code?:string;message?:string}}|null
+  if(!response.ok||result?.ok!==true||result.value===undefined){
+    const message=result?.error?.message
+    if(write&&response.status===400&&result?.ok===false&&result.error?.code==='fs-error'&&typeof message==='string'&&renameContention.test(message))throw new WorkspaceRenameContention(message)
+    throw new Error(typeof message==='string'?message:'HTTP '+response.status)
+  }
   return result.value
 }
 /** Route contract follows dsh-uml / Better Sidebar 0.32.1.
@@ -34,7 +42,7 @@ export function workspaceTextAccess(service:BetterSidebarService,scope:Scope,pat
       const query=new URLSearchParams({...payload,expectedMtimeMs:String(expectedMtimeMs)})
       const value=await envelope<{mtimeMs?:number}>(await fetch(service.hostRouteUrl('sidebar/write?'+query.toString()),{
         method:'POST',headers:{'content-type':'text/plain; charset=utf-8'},body:content
-      }))
+      }),true)
       if(!validMtime(value.mtimeMs))throw new Error('Write status uncertain: missing new mtime. Reload to verify.')
       return value.mtimeMs
     }

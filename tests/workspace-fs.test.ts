@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BetterSidebarService } from 'dsh-better-sidebar'
 import { workspaceAccess } from '../src/client/workspace-fs'
+import { WorkspaceRenameContention, saveWorkspace } from '../src/core/workspace'
 const scope={sessionId:'session-1',cwd:'C:\\workspace'}
 const path='C:\\workspace\\diagram.mmd'
 const service={hostRouteUrl:(route:string)=>'https://example.test/'+route} as BetterSidebarService
@@ -35,6 +36,34 @@ describe('Better Sidebar scoped routes',()=>{
   it('preserves explicit server errors',async()=>{
     vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:false,error:{message:'revision mismatch'}}),{status:409})))
     await expect(workspaceAccess(service,scope,path).write('flowchart LR',123)).rejects.toThrow('revision mismatch')
+  })
+  const renameError=(code:string)=>"cannot write \""+path+"\": "+code+": operation not permitted, rename '"+scope.cwd+"\\.diagram.mmd.dsh-sidebar-tmp-f775fee4-f2a9-491b-abf2-5c7136659f0b.tmp' -> '"+path+"'"
+  const reject=(message:string,code='fs-error',status=400)=>new Response(JSON.stringify({ok:false,error:{code,message}}),{status})
+  it.each(['EPERM','EBUSY'])('recognizes only explicit host temp rename failure (%s)',async code=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>reject(renameError(code))))
+    await expect(workspaceAccess(service,scope,path).write('flowchart LR',123)).rejects.toBeInstanceOf(WorkspaceRenameContention)
+  })
+  it('retries a failed host rename using a fresh read and unchanged expected mtime',async()=>{
+    const snapshot={kind:'text',content:'flowchart TD',mtimeMs:123,size:12}
+    const fetchMock=vi.fn().mockResolvedValueOnce(ok(snapshot)).mockResolvedValueOnce(reject(renameError('EPERM'))).mockResolvedValueOnce(ok(snapshot)).mockResolvedValueOnce(ok({mtimeMs:124}))
+    vi.stubGlobal('fetch',fetchMock)
+    expect(await saveWorkspace(workspaceAccess(service,scope,path),{content:snapshot.content,mtimeMs:123},'flowchart LR')).toEqual({content:'flowchart LR',mtimeMs:124})
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    for(const index of [1,3]){
+      expect(new URL(fetchMock.mock.calls[index][0]).searchParams.get('expectedMtimeMs')).toBe('123')
+      expect(fetchMock.mock.calls[index][1].body).toBe('flowchart LR')
+    }
+  })
+  it.each([
+    ["EPERM: operation not permitted, open 'diagram.mmd'",'fs-error',400],
+    [renameError('EACCES'),'fs-error',400],
+    [renameError('EPERM'),'fs-conflict',409],
+    [renameError('EPERM'),'other-error',400],
+  ] as const)('does not classify unrelated or ambiguous errors as retryable (%s)',async(message,code,status)=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>reject(message,code,status)))
+    const promise=workspaceAccess(service,scope,path).write('flowchart LR',123)
+    await expect(promise).rejects.toThrow(message)
+    await expect(promise).rejects.not.toBeInstanceOf(WorkspaceRenameContention)
   })
   it('rejects binary and oversize responses',async()=>{
     const fetchMock=vi.fn().mockResolvedValueOnce(ok({kind:'binary',size:10})).mockResolvedValueOnce(ok({kind:'text',content:'x'.repeat(100001),size:100001,mtimeMs:1}))
