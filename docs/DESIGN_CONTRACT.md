@@ -1,0 +1,14 @@
+# Design contract
+
+## Source and safety
+- Raw Mermaid text remains authoritative. Opening a file, previewing, moving nodes or switching views must not rewrite text. GUI mutations produce a candidate source; validate before commit. Unknown, lossy or invalid input must remain source-editable; block unsafe visual mutations.
+- Keep original draft on parse/render failure. Never automatically drop comments, directives, styles, groups, or unknown tokens. Explicitly distinguish graphical layout from official Mermaid rendering.
+- Mermaid renderer runs locally with strict security, sanitized SVG; reject configuration overrides and external links/resources for untrusted source. Avoid injecting untrusted SVG into the host DOM.
+- Workspace writes are separate from download/import. Future file editing requires session scope, revision check, and visible conflict resolution.
+
+## UI
+Native tab, optional expanded workspace. Visual / Source / Split / Preview; toolbar new/import/export/undo/redo/fit; canvas and inspector. On narrow panes use stacked layout and compact controls. No global CSS leakage; inherit DSH theme. Keyboard-accessible controls and touch targets.
+## Architecture
+Core parsers/models/generators and tests independent of DSH; visual adapter registry; renderer boundary; DSH host/client entry points; optional Better Sidebar integration. React 18 and TypeScript, React Flow, Dagre, Mermaid. Use DSH module-loader contract from dsh-uml. Native integration must not depend on Better Sidebar.
+## Acceptance
+Record build and runtime separately. Source round-trip corpus, invalid source handling, selection/delete/undo, export, narrow pane and mobile real-device tests. No claim of feature parity or stable release until tested.

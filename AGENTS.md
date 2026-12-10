@@ -1,0 +1,3 @@
+# Project instructions
+
+Read docs/MASTER_PLAN.md, docs/PROGRESS.md, docs/DESIGN_CONTRACT.md and docs/UPSTREAM.md before changing code. Use the latest main checkpoint, not a stale chat summary. Work by task ID, preserve existing files and user changes, and update progress in the same commit. Keep Mermaid source authoritative; never silently drop unsupported syntax. No host-specific imports in core; no external renderer or CDN. Avoid unsafe HTML, network access from diagrams, and silent file overwrites. Keep upstream MIT notices. Test typecheck, unit tests, build, and live DSH/mobile acceptance separately; never mark unexecuted tests passed. Record blockers and next task in PROGRESS. Do not publish a stable release before acceptance.
