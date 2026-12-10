@@ -162,3 +162,10 @@
 .dsh-mermaid-studio .mg-inspection{border-bottom:1px solid var(--mg-border, #8885);padding:8px 12px;max-height:180px;overflow:auto;flex:none;font-size:12px;overflow-wrap:anywhere}
 .dsh-mermaid-studio .mg-inspection p{margin:4px 0}
 .dsh-mermaid-studio .mg-inspection-metrics{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0}
+
+.dsh-mermaid-studio .mg-candidate{flex:none;max-height:45%;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--mg-border,#8885);overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-candidate-label{display:flex;flex-direction:column;gap:4px}
+.dsh-mermaid-studio .mg-candidate-label textarea{width:100%;box-sizing:border-box;font-family:monospace;resize:vertical}
+.dsh-mermaid-studio .mg-candidate-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.dsh-mermaid-studio .mg-candidate-diff pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+.dsh-mermaid-studio .mg-candidate-preview{display:block;max-width:100%;max-height:180px;margin:8px auto}

@@ -11,6 +11,9 @@ import { LayoutDiagramEditor } from './layout-diagram-editor'
 import { ChartEditor } from './chart-editor'
 import { StoryEditor } from './story-editor'
 import { analyzeDiagram } from '../core/diagram-inspection'
+import { CandidateEditor } from './candidate-editor'
+import { candidateSource } from '../core/diagram-candidate'
+import type { DraftScope, ReviewedCandidate } from '../core/diagram-candidate'
 import type { DiagramIR } from '../core/diagram-registry'
 import { SourceEditor } from './source-editor'
 import type { LineRequest } from './source-editor'
@@ -65,6 +68,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [expanded,setExpanded]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
   const [inspectionOpen,setInspectionOpen]=useState(false)
+  const [candidateBase,setCandidateBase]=useState<DraftScope>()
   const inspection=useMemo(()=>inspectionOpen?analyzeDiagram(source):null,[source,inspectionOpen])
   const input=useRef<HTMLInputElement>(null)
   const memory=useRef(emptyLayout())
@@ -73,6 +77,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const mutationPending=useRef(false)
   const revision=useRef(0)
   const savedSource=useRef(initial)
+  const scope=():DraftScope=>({documentId:String(documentKey),revision:revision.current,source:sourceRef.current})
   const dirty=source!==saved
   const fileBusy=fileState==='saving'||reloading
   const flow=useMemo(()=>readDiagram(source),[source])
@@ -84,6 +89,11 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
     setIssue('');setExportStatus('');setJump(undefined)
     setFileStatus('')
     if(access)setFileState('idle')
+  }
+  const applyCandidate=(candidate:ReviewedCandidate):boolean=>{
+    if(filePending.current||mutationPending.current)return false
+    try{const next=candidateSource(candidate,scope(),true);commit(next);setCandidateBase(undefined);setMode('Source');return true}
+    catch{return false}
   }
   const undo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
   const redo=()=>{if(!mutationPending.current&&!filePending.current){revision.current++;layoutHistory.current=emptyLayoutHistory();setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
@@ -192,7 +202,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       <button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Restore':'Expand'}</button>
     </header>
     <nav className="mg-toolbar" aria-label="Editor mode">{(['Visual','Source','Split','Preview'] as Mode[]).map(m=>
-      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}<button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)}>Inspect</button></nav>
+      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}<button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)}>Inspect</button><button type="button" aria-pressed={Boolean(candidateBase)} disabled={busy||fileBusy} onClick={()=>setCandidateBase(v=>v?undefined:scope())}>Review change</button></nav>
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label="Diagram templates">
       {DIAGRAMS.flatMap(d=>d.template?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
@@ -208,6 +218,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
       {inspection.diagnostics.map((d,i)=><p key={i}>{d.stage}: {d.message}</p>)}
       {inspection.insights.map((insight,i)=><p key={i}>{insight}</p>)}
     </section>}
+    {candidateBase&&<CandidateEditor base={candidateBase} current={scope()} busy={busy||fileBusy} onClose={()=>setCandidateBase(undefined)} onApply={applyCandidate}/>}
     {fileStatus&&<div className="mg-status" role="status">{fileStatus}</div>}
     {workspace&&!validMtime(baselineTime)&&<div className="mg-status" role="status">No reliable file revision. Saving disabled; reload or export the draft.</div>}
     {issue && <div className="mg-status" role="alert">{issue}</div>}
