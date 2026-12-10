@@ -38,3 +38,19 @@ export function dissolveSubgraph(ir:MermaidIR,id:string):MermaidIR{
   for(const child of next.subgraphs)if(child.parent===id){if(group.parent)child.parent=group.parent;else delete child.parent}
   return next
 }
+
+/** Descendant membership in source order, including nested groups. */
+export function descendantNodeIds(ir:MermaidIR,id:string):string[]{
+  const groups=new Set([id])
+  let changed=true
+  while(changed){changed=false;for(const g of ir.subgraphs)if(g.parent&&groups.has(g.parent)&&!groups.has(g.id)){groups.add(g.id);changed=true}}
+  return ir.nodes.filter(n=>n.subgraph&&groups.has(n.subgraph)).map(n=>n.id)
+}
+export function reparentSubgraph(ir:MermaidIR,id:string,parent?:string):MermaidIR|null{
+  if(!ir.subgraphs.some(g=>g.id===id)||parent&&!ir.subgraphs.some(g=>g.id===parent))return null
+  const seen=new Set([id]);let cursor=parent
+  while(cursor){if(seen.has(cursor))return null;seen.add(cursor);cursor=ir.subgraphs.find(g=>g.id===cursor)?.parent??undefined}
+  const next=structuredClone(ir),group=next.subgraphs.find(g=>g.id===id)!
+  if(parent)group.parent=parent;else delete group.parent
+  return next
+}

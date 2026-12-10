@@ -1,6 +1,6 @@
 # Progress tracker
 
-Session 004 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
+Session 006 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
 Implemented = code committed; partial = incomplete; accepted = applicable tests and runtime evidence.
 
 | Task | Status | Evidence / next action |
@@ -70,3 +70,10 @@ Parent: cb48b32ee5c7a5907e04862534cf8559bb01269b. Checkpoint: commit containing 
 - Added group manager: create from selected nodes, choose parent for nesting, move members, select direct members, rename and dissolve with explicit reparenting. Dagre clusters members and node badges show group path; group frames/direct group drag/reparent group controls still deferred. Group removal never deletes nodes or edges.
 - Added grouped corpus and graph action tests. CI pending. Local, browser, live DSH and mobile not run. No claim of complete FP-05 acceptance.
 - Next: verify CI, complete group frame visual/editing acceptance and broaden syntax only with semantic proof; then FP-06 comments/styles. FP-01 resizing and live DSH gates remain outstanding.
+
+### Session 006 — FP-05 group frames and direct manipulation
+Parent: 3cde9a1f57240f27376c28f40c447f32d373a8dd. Checkpoint: commit containing this entry.
+- Prior FP-05 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48463403838 (78 tests, typecheck/build).
+- FP-05 implementation extended: nested world-coordinate frames, selectable/drag-enabled headers, descendant translation, keyboard/touch nudge controls, fit group, cycle-safe reparenting and direction editing. Positions remain session-only; source edits use existing validated gate.
+- New pure geometry and reparenting tests authored; CI pending. Browser/DSH/mobile pointer, layering and focus acceptance not executed.
+- Scope remains the explicit grouped grammar documented above; unsupported Mermaid syntax remains source-only. Next FP-06 comment/class/style safety; runtime acceptance still required at FP-09.

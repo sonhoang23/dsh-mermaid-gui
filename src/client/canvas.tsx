@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
-import { ReactFlow, Background, Controls, MiniMap, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
+import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import { computeLayout } from '../core/dagre'
@@ -10,7 +10,8 @@ import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
-import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath } from '../core/subgraph-actions'
+import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath, descendantNodeIds, reparentSubgraph } from '../core/subgraph-actions'
+import { groupFrames, translateMembers } from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
@@ -62,6 +63,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const [groupMode,setGroupMode]=useState(false)
   const [groupsOpen,setGroupsOpen]=useState(false)
   const [groupTarget,setGroupTarget]=useState('')
+  const dragFrame=useRef<{id:string;pointer:number;x:number;y:number;zoom:number;start:Record<string,{x:number;y:number}>}|null>(null)
   const [newGroupLabel,setNewGroupLabel]=useState('')
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
@@ -103,6 +105,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
   const targetGroup=ir.subgraphs.find(g=>g.id===groupTarget)
+  const frames=useMemo(()=>groupFrames(ir,nodes),[ir,nodes])
   useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('')},[groupTarget,targetGroup])
   const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
     if (busy) return false
@@ -199,6 +202,15 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     if(command==='edit'&&node){event.preventDefault();event.stopPropagation();selectNode(node.id,true)}
   }
   const menuNode=menu?.kind==='node'?ir.nodes.find(n=>n.id===menu.id):undefined
+  const selectFrame=(id:string)=>{
+    setGroupTarget(id);setGroupsOpen(true);setMenu(null)
+  }
+  const nudgeFrame=(id:string,dx:number,dy:number)=>{
+    if(busy)return
+    const positions=translateMembers(ir,nodes,id,dx,dy)
+    memory.current={direction:ir.direction,positions:{...memory.current.positions,...positions}}
+    setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
+  }
   return <div className="mg-visual" onKeyDown={keyDown}>
     <div className="mg-toolbar">
       <button aria-pressed={paletteOpen} onClick={()=>setPaletteOpen(v=>!v)}>Elements</button>
@@ -237,17 +249,26 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           <option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}
         </select></label>
         <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>{const next=moveNodesToGroup(ir,selectedNodeIds,targetGroup?.id);if(next)void onChange(next)}}>Move selected here</button>
-        <button type="button" disabled={!targetGroup} onClick={()=>{if(!targetGroup)return;setGroupMode(true);setSelected(null);setGroupIds(ir.nodes.filter(n=>n.subgraph===targetGroup.id).map(n=>n.id))}}>Select members</button>
+        <button type="button" disabled={!targetGroup} onClick={()=>{if(!targetGroup)return;setGroupMode(true);setSelected(null);setGroupIds(descendantNodeIds(ir,targetGroup.id))}}>Select members</button>
         <button type="button" disabled={busy||!targetGroup} onClick={()=>{if(targetGroup)void onChange(dissolveSubgraph(ir,targetGroup.id))}}>Dissolve group</button>
       </div>
       {targetGroup&&<form className="mg-actions" key={targetGroup.id+targetGroup.label} onSubmit={e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('groupLabel')).trim();if(!safeLabel(label)){setIssue('Use a plain-text group label.');return}void mutate(d=>{d.subgraphs.find(g=>g.id===targetGroup.id)!.label=label})}}>
         <label className="mg-inline">Label <input name="groupLabel" defaultValue={targetGroup.label} maxLength={160} required/></label><button disabled={busy}>Rename</button>
       </form>}
+      {targetGroup&&<div className="mg-actions">
+        <label className="mg-inline">Parent <select aria-label="Group parent" disabled={busy} value={targetGroup.parent??''} onChange={e=>{
+          const next=reparentSubgraph(ir,targetGroup.id,e.target.value||undefined)
+          if(next)void onChange(next);else setIssue('Cannot move a group inside itself or a descendant.')
+        }}><option value="">Root</option>{ir.subgraphs.filter(g=>g.id!==targetGroup.id&&reparentSubgraph(ir,targetGroup.id,g.id)).map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}</select></label>
+        <label className="mg-inline">Group direction <select disabled={busy} value={targetGroup.direction??''} onChange={e=>{const direction=e.target.value as Direction|'';void mutate(d=>{const g=d.subgraphs.find(g=>g.id===targetGroup.id)!;if(direction)g.direction=direction;else delete g.direction})}}><option value="">Inherit</option>{['TD','TB','LR','RL','BT'].map(d=><option key={d}>{d}</option>)}</select></label>
+        <button type="button" disabled={!instance} onClick={()=>void instance?.fitView({nodes:descendantNodeIds(ir,targetGroup.id).map(id=>({id})),padding:0.4,duration:200})}>Fit group</button>
+        {([['←',-18,0],['↑',0,-18],['↓',0,18],['→',18,0]] as const).map(([label,dx,dy])=><button key={label} type="button" disabled={busy} aria-label={'Move group '+label} onClick={()=>nudgeFrame(targetGroup.id,dx,dy)}>{label}</button>)}
+      </div>}
       <form className="mg-actions" onSubmit={async e=>{e.preventDefault();const result=createSubgraph(ir,selectedNodeIds,newGroupLabel.trim(),targetGroup?.id);if(!result){setIssue('Select nodes and enter a valid group label.');return}if(await onChange(result.ir)){setNewGroupLabel('');setGroupTarget(result.id);setIssue('')}}}>
         <label className="mg-inline">New group <input value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
         <button disabled={busy||!selectedNodeIds.length}>Group selected</button>
       </form>
-      <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Auto layout clusters group members.</small>
+      <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>
     </div>}
     <div className="mg-visual-body">
       {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
@@ -272,6 +293,39 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           onNodeContextMenu={(event,n)=>openMenu(event,'node',n.id)}
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
           onPaneClick={()=>{setSelected(null);setGroupIds([]);setMenu(null);canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
+          <ViewportPortal>
+            {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height}}>
+              <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id}
+                onClick={e=>{e.stopPropagation();selectFrame(frame.id)}}
+                onPointerDown={e=>{
+                  if(busy||e.button!==0)return
+                  e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)
+                  const ids=new Set(descendantNodeIds(ir,frame.id))
+                  dragFrame.current={id:frame.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,zoom:instance?.getZoom()??1,start:Object.fromEntries(nodes.filter(n=>ids.has(n.id)).map(n=>[n.id,{...n.position}]))}
+                  selectFrame(frame.id)
+                }}
+                onPointerMove={e=>{
+                  const drag=dragFrame.current
+                  if(!drag||drag.id!==frame.id||drag.pointer!==e.pointerId)return
+                  e.stopPropagation()
+                  let dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom
+                  if(snap){dx=Math.round(dx/18)*18;dy=Math.round(dy/18)*18}
+                  setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:{x:drag.start[n.id].x+dx,y:drag.start[n.id].y+dy}}:n))
+                }}
+                onPointerUp={e=>{
+                  const drag=dragFrame.current
+                  if(!drag||drag.pointer!==e.pointerId)return
+                  e.stopPropagation();dragFrame.current=null
+                  let dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom
+                  if(snap){dx=Math.round(dx/18)*18;dy=Math.round(dy/18)*18}
+                  const positions=Object.fromEntries(Object.entries(drag.start).map(([id,p])=>[id,{x:p.x+dx,y:p.y+dy}]))
+                  memory.current={direction:ir.direction,positions:{...memory.current.positions,...positions}}
+                  setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
+                }}
+                onPointerCancel={e=>{const drag=dragFrame.current;if(drag?.pointer===e.pointerId){dragFrame.current=null;setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:drag.start[n.id]}:n))}}}
+              >{frame.label}</button>
+            </div>)}
+          </ViewportPortal>
           <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
         </ReactFlow>
         {menu&&<div ref={menuRef} className="mg-context" style={{left:menu.x,top:menu.y}} role="group" aria-label="Selection actions">
