@@ -176,3 +176,8 @@ Parent: 842a994d0669ec6e4a88337c857eefdded7a9a4f. Checkpoint: commit containing 
 Parent: fe488d54147f94477f8c307fbc2381ddd043ec40. Checkpoint: commit containing this entry.
 - ED-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468583144. ED-02 run 48468909511 failed typecheck due to combined kind discriminator; split the Gantt/Kanban result cases to ensure correct UI narrowing. Use a separate Kanban ID policy so a column named Done is not rejected as a Gantt status token. New CI pending.
 - Next verify ED-02 and continue ED-03/04; live DSH acceptance deferred by user.
+
+### Session 009 — ED-02 browser regression selector
+Parent: f0c1a3965110557baea8502baa00c5122ee88974. Checkpoint: commit containing this entry.
+- Previous run [48468991934](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468991934): frozen install, check (typecheck/unit/build) succeeded; Chromium failed at Kanban Completed because the text locator matched the column heading and two select options. Scope to the actual column heading; retain source/undo assertions. No production behavior changed.
+- New CI pending. Live DSH/mobile acceptance remains deferred. Next ED-03 architecture/block; verify corrected browser run.

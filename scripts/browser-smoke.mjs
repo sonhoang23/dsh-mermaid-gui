@@ -144,7 +144,7 @@ try{
             await page.getByRole('textbox',{name:'New column ID',exact:true}).fill('Done')
             await page.getByRole('textbox',{name:'New column label',exact:true}).fill('Completed')
             await page.getByRole('button',{name:'Add column',exact:true}).click()
-            await visible(page.getByText('Completed',{exact:true}))
+            await visible(page.getByRole('region',{name:'Kanban editor'}).locator('strong').filter({hasText:/^Completed$/}))
             await page.getByRole('button',{name:'Source',exact:true}).click()
             await checkSource(page,/Done\[Completed\]/)
             await page.getByRole('button',{name:'Undo',exact:true}).click()
