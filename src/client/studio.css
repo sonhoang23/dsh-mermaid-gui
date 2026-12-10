@@ -133,3 +133,17 @@
 .dsh-mermaid-studio .mg-template-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;padding:8px;border-bottom:1px solid var(--mg-border);max-height:240px;overflow:auto;flex-shrink:0}
 .dsh-mermaid-studio .mg-template-picker button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:8px;min-height:72px}
 .dsh-mermaid-studio .mg-template-picker button span,.dsh-mermaid-studio .mg-template-picker button small{font-size:11px}
+
+/* SD-02: structured sequence forms, independent of flowchart canvas layout. */
+.dsh-mermaid-studio .mg-sequence-editor{flex:1;min-width:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.dsh-mermaid-studio .mg-sequence-participants,.dsh-mermaid-studio .mg-sequence-items{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dsh-mermaid-studio .mg-sequence-item{border:1px solid var(--mg-border);border-radius:7px;padding:8px;min-width:0}
+.dsh-mermaid-studio .mg-sequence-item-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:5px;font-size:12px}
+.dsh-mermaid-studio .mg-sequence-fields{display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:0;padding:5px 0}
+.dsh-mermaid-studio .mg-sequence-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px;min-width:0}
+.dsh-mermaid-studio .mg-sequence-fields .mg-sequence-text{flex:1 1 160px}
+.dsh-mermaid-studio .mg-sequence-fields input,.dsh-mermaid-studio .mg-sequence-fields select{min-width:0;width:100%}
+.dsh-mermaid-studio .mg-sequence-fragment{border-left:2px solid #7186ae;padding-left:7px;display:flex;flex-direction:column;gap:6px}
+.dsh-mermaid-studio .mg-sequence-branch{padding:5px 0;border-bottom:1px dashed var(--mg-border)}
+.dsh-mermaid-studio .mg-sequence-add{border-top:1px dashed var(--mg-border)}
+@container(max-width:540px){.dsh-mermaid-studio .mg-sequence-editor{padding:6px}.dsh-mermaid-studio .mg-sequence-item{padding:5px}.dsh-mermaid-studio .mg-sequence-fragment{padding-left:3px}}

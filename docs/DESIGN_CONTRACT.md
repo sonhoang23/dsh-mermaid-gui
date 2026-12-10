@@ -57,3 +57,6 @@ Browser fixtures are test-only, use actual workspace components and client route
 
 ## Session 007 diagram registry
 Header detection is descriptive, not renderer validation. Registry descriptors identify known kinds and advertise visual capability explicitly; only the flowchart adapter currently accepts visual mutations. Template selection creates a new standalone draft with existing dirty confirmation and resets history; workspace files are never replaced by template actions. Source-only kinds retain original source and use local preview when valid. Future adapters must implement a strict parser/writer semantic gate before visual capability is enabled.
+
+## Session 007 sequence visual adapter
+Sequence supports explicit participant/actor declarations with unique safe IDs, optional plain aliases, ordered messages between declared IDs with four arrow types, and bounded nested alt/else, opt, loop, par/and fragments. Structured forms mutate a cloned AST, preserve order, guard referenced participants, and submit one candidate through semantic round-trip and local Mermaid validation before updating source history. Unsupported statements are never removed implicitly. Empty fragments/branches are permitted only if Mermaid validation accepts them. Official Mermaid Preview is separate from the structured editor; no timeline drag or host writes.

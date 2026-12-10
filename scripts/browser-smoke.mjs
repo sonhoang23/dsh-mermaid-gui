@@ -90,6 +90,17 @@ try{
           await page.getByRole('button',{name:'Templates',exact:true}).click()
           const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
           await picker.click()
+          if(label==='Sequence'){
+            await visible(page.getByRole('region',{name:'Sequence editor'}))
+            const message=page.getByRole('textbox',{name:'Message',exact:true}).last()
+            await message.fill('Browser added')
+            await page.getByRole('button',{name:'Add message',exact:true}).click()
+            await visible(page.getByText('Message 3',{exact:true}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/Client->>Server: Browser added/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Browser added/)
+          }
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
           await page.getByRole('button',{name:'Preview',exact:true}).click()

@@ -135,3 +135,10 @@ Parent: 2e2928d949a86f21b77feea08a357bbc1d970391. Checkpoint: commit containing 
 - QP-05 standalone browser CI passed after runner pin: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48466863411. Mock-host browser CI pending at start of this slice.
 - Added descriptive registry for 15 Mermaid families and unknown fallback, adapter dispatch for strict flowchart only, shared source/preview shell and explicit template picker (flowchart, sequence, class, ER, state, mindmap). Templates open as new standalone drafts only after dirty confirmation; other kinds visibly source-only until their adapters exist. Added registry unit and template browser smoke cases.
 - New CI pending. DW-01 live DSH evidence remains blocked, so no Markdown/Save As host behavior added. SD-01 implementation available; next SD-02 sequence adapter, while keeping host acceptance separate.
+
+### Session 007 — SD-02 structured sequence adapter
+Parent: 7e499ce2963785146b6caad394ee5c1a88be451b. Checkpoint: commit containing this entry.
+- DW-01 mocked browser workspace CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48466961017; SD-01 registry/template CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48467182410.
+- SD-02 initial implementation: strict explicit participant/actor declarations and aliases, ordered messages (four arrow kinds), nested alt/else, opt, loop and par/and fragments with round-trip checks and limits. Structured editor supports participant/message/fragment creation, editing, order and removal; referenced participants protected. Shared renderer validation and source-history transaction remain required.
+- Unsupported implicit participants, notes, activation, autonumber, directives, comments, advanced arrows and other fragments stay source/preview only. No draggable timeline; form editor plus official Mermaid preview. Added sequence fixtures and browser mutation/undo smoke. New CI pending. Real DSH/mobile and visual-diff acceptance still outstanding.
+- Next verify CI, then SD-03 class adapter; DW-02–07 remain host-gated.

@@ -9,12 +9,13 @@ describe('diagram kind registry',()=>{
   })
   it('keeps unsupported and malformed flowcharts in source-only mode',()=>{
     expect(readDiagram('sequenceDiagram\n A->>B: Hi')).toMatchObject({ok:false,kind:'sequence'})
+    expect(readDiagram('sequenceDiagram\n participant A\n participant B\n A->>B: Hi')).toMatchObject({ok:true,kind:'sequence'})
     expect(readDiagram('flowchart TD\n A[broken')).toMatchObject({ok:false,kind:'flowchart'})
     expect(readDiagram('not a diagram')).toMatchObject({ok:false,kind:'unknown'})
   })
   it('routes only the supported flowchart adapter through semantic generation',()=>{
     const result=readDiagram(DEFAULT_TEMPLATE.source)
-    if(!result.ok)throw Error(result.reason)
+    if(!result.ok||result.kind!=='flowchart')throw Error('Expected flowchart model')
     expect(readDiagram(writeDiagram(result.kind,result.ir))).toMatchObject({ok:true,kind:'flowchart'})
     expect(()=>writeDiagram('sequence',result.ir)).toThrow()
   })
