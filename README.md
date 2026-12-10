@@ -12,6 +12,8 @@ Node >=24.9, pnpm, DSH >=0.2.2-0 <0.3.0. From a local clone:
     pnpm install
     pnpm check
 
+CI also runs standalone Chromium smoke checks at desktop and narrow touch-emulated viewport sizes, with screenshots attached to the browser job. Real DSH/mobile acceptance remains separate.
+
 For standalone browser testing after build:
 
     python -m http.server 4173 --directory demo

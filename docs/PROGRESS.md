@@ -1,6 +1,6 @@
 # Progress tracker
 
-Session 006 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
+Session 007 — 2026-12-10. Checkpoint: latest main (git rev-parse HEAD).
 Implemented = code committed; partial = incomplete; accepted = applicable tests and runtime evidence.
 
 | Task | Status | Evidence / next action |
@@ -113,3 +113,9 @@ Parent: e6dbc587b2db0a0bb4503e187ca1d5fe7f87a48a. Checkpoint: commit containing 
 - CI now requires pnpm install --frozen-lockfile against the committed lockfile. New CI pending. No dependency version change in this commit.
 - Implementation scope FP-01 through FP-08 is available on main (bounded grammar, not full Mermaid feature parity). Browser and DSH desktop/mobile acceptance remain blocked in this environment; FP-09 release gate stays partial. Do not publish or bump stable version without evidence.
 - Next: verify frozen CI, add browser smoke/regression coverage under QP-05, then execute real native/Better Sidebar conflict and mobile acceptance under DW-01/FP-09. Continue later adapter milestones by dependency.
+
+### Session 007 — QP-05 standalone Chromium smoke
+Parent: 322256b67f346520128ebf9055dffe53e50083ce. Checkpoint: commit containing this entry.
+- FP-09 frozen CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465465581 (frozen install, typecheck/test/build).
+- Added independent Chromium browser job using isolated pinned Playwright tooling (no production dependency/lockfile changes), desktop and narrow touch-emulated viewports, screenshots and browser assertions for insertion, undo/redo, invalid draft export, unsupported fallback, search, SVG/PNG/Markdown and panel resize. New browser CI pending; screenshots are evidence, not visual-diff baselines.
+- Real native DSH/Better Sidebar/mobile hardware acceptance remains unverified; DW-01 and FP-09 partial. Next verify browser run, correct failures, extend host contract regression.

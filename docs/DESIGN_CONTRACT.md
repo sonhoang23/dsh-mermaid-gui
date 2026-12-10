@@ -48,3 +48,6 @@ Wide visual panes expose independently bounded Elements (120–230px) and Inspec
 
 ## Session 006 reproducible CI
 CI installs using the committed pnpm lockfile in frozen mode, then executes pnpm check (typecheck, unit tests and build). Passing this gate is not browser, mobile or live DSH acceptance and does not authorize a stable release.
+
+## Session 007 browser acceptance
+Standalone demo Chromium smoke runs separately from frozen typecheck/unit/build. Browser tooling is isolated from production dependencies and pinned in CI. Desktop and narrow touch emulation exercise user-visible behavior and capture screenshots; they are not real-device or DSH host evidence. Keep host acceptance distinct.
