@@ -187,3 +187,8 @@ Parent: 14925f716b44adaa604ccdfad2d6ced2648db043. Checkpoint: commit containing 
 - ED-02 selector correction CI at start of commit: Run 48503847073: completed, success.
 - ED-03 bounded structured adapters: architecture groups/services/junctions and directional links, block columns/spans/spaces/links. Forms add/edit/reorder/remove, atomic reference rename, round-trip rejection for unresolved references and unsupported metadata. Added templates, unit corpus and browser mutation/undo cases. Renderer validation remains shared.
 - CI pending for this commit; local and live DSH/mobile not executed. Composite blocks, additional icon packs, group-edge syntax, advanced styling and drag layout remain source-only/deferred. ED-03 implementation partial until renderer/browser evidence. Next verify CI then ED-04 charts; SD-06/ED-05 release gates remain partial.
+
+### Session 009 — ED-03 browser script correction
+Parent: e35687568a502a0ec084de7c581b5d8e1c55f015. Checkpoint: commit containing this entry.
+- ED-03 run [48504146631](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504146631) check passed (183/183 tests, typecheck/build). Browser failed before execution due to an invalid JS token introduced by replacement-string interpolation in the newly inserted test. Reconstruct the script from the preceding passing version with literal insertion, preserve ED-03 assertions.
+- New browser CI pending; live DSH/mobile not run. Next verify ED-03 regression and continue ED-04.
