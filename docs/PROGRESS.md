@@ -228,3 +228,9 @@ Parent: 2c96f89040cfba34163e1f3525c7ffffd2d9b1f9. Checkpoint: commit containing 
 - AI-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48506197575 (216 tests across 23 files, typecheck/build, Chromium).
 - Added explicit draft-scoped source proposal, strict adapter formatting, exact changed-span diff, local sanitized preview and confirmation against current document/revision/source. Cancel or edit invalidates pending response; Apply is one undoable draft change; workspace save remains separate. Seven unit cases and desktop/narrow browser review/cancel/apply/undo checks.
 - New CI pending. AI-02 partial until agent/tool integration and live host evidence; no host APIs invented. Next verify CI, continue ED-04 additional adapters and AI-04 safe conversion.
+
+### Session 010 — ED-04 Git graph, Packet and Treemap
+Parent: 7a14aa200add3d9738fdbaaafcd8f6f9fb279559. Checkpoint: commit containing this entry.
+- AI-02 CI at start: Run 48510463465: completed, success.
+- Added strict ordered Git graph, contiguous Packet and hierarchical Treemap adapters, forms, templates, inspection counts, nine unit cases and browser mutation/undo cases. Updated capability matrix. Unsupported metadata and advanced syntax remain source-only. Documentation references public Mermaid syntax; pinned tag could not be retrieved, CI uses the committed lockfile.
+- New CI pending. Live DSH/mobile not run. ED-04 partial; next Requirement and C4, remaining family audit, AI-04 conversion and release gates.

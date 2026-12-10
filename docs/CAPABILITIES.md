@@ -20,7 +20,10 @@ Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descript
 | Quadrant | Axis/quadrant labels, normalized points | Styles and advanced directives |
 | Journey | Sections, tasks, scores, actors | Implicit sections, directives |
 | Timeline | Ordered sections, periods and events, continuations | HTML, mixed grouped/ungrouped, advanced directives |
-| Git graph, requirement, C4, packet, treemap, Wardley, Venn, Ishikawa, event modeling, railroad, swimlane | Source/Preview only | Strict structured adapters and renderer-specific fixture audit pending |
+| Git graph | Ordered commits, branches, checkout, merge, commit ID/type/tag | Cherry-pick, merge attributes, arbitrary directives |
+| Packet | Contiguous explicit bit ranges and labels | Relative lengths, styles, gaps |
+| Treemap | Quoted hierarchical sections and positive leaves | Styles, tabs, empty sections |
+| Requirement, C4, Wardley, Venn, Ishikawa, event modeling, railroad, swimlane | Source/Preview only | Strict structured adapters and renderer-specific fixture audit pending |
 
 Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline full CI passed in run 48505421427. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
 

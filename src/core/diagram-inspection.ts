@@ -56,6 +56,9 @@ function metrics(parsed:Parsed):Record<string,number>{
     }
     case 'quadrant':return {points:parsed.ir.chartRows.filter(r=>r.type==='point').length}
     case 'journey':return {sections:parsed.ir.sections.length,tasks:parsed.ir.sections.reduce((n,s)=>n+s.entries.length,0),actors:new Set(parsed.ir.sections.flatMap(s=>s.entries.flatMap(e=>e.details))).size}
+    case 'gitgraph':return {commits:parsed.ir.dataRows.filter(r=>r.type==='commit').length,branches:1+parsed.ir.dataRows.filter(r=>r.type==='branch').length,merges:parsed.ir.dataRows.filter(r=>r.type==='merge').length}
+    case 'packet':return {fields:parsed.ir.dataRows.length,bits:Number(parsed.ir.dataRows.at(-1)?.cells[1]??-1)+1}
+    case 'treemap':return {sections:parsed.ir.dataRows.filter(r=>r.type==='section').length,leaves:parsed.ir.dataRows.filter(r=>r.type==='leaf').length,depth:Math.max(0,...parsed.ir.dataRows.map(r=>Number(r.cells[0])+1))}
     case 'timeline':return {sections:parsed.ir.sections.filter(s=>s.label).length,periods:parsed.ir.sections.reduce((n,s)=>n+s.entries.length,0),events:parsed.ir.sections.reduce((n,s)=>n+s.entries.reduce((a,e)=>a+e.details.length,0),0)}
   }
 }

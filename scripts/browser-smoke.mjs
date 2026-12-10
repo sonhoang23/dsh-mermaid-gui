@@ -111,7 +111,7 @@ try{
       await page.screenshot({path:join(output,name+'-edited.png')})
       if(name==='desktop'){
         page.once('dialog',dialog=>dialog.accept())
-        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta'],['Pie','pie'],['XY chart','xychart-beta'],['Radar','radar-beta'],['Sankey','sankey-beta'],['Quadrant','quadrantChart'],['Journey','journey'],['Timeline','timeline']]){
+        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta'],['Pie','pie'],['XY chart','xychart-beta'],['Radar','radar-beta'],['Sankey','sankey-beta'],['Quadrant','quadrantChart'],['Journey','journey'],['Timeline','timeline'],['Git graph','gitGraph'],['Packet','packet-beta'],['Treemap','treemap-beta']]){
           await page.getByRole('button',{name:'Templates',exact:true}).click()
           const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
           await picker.click()
@@ -216,6 +216,20 @@ try{
             await region.getByRole('textbox',{name:label==='Journey'?'New task actors (comma separated)':'New period events (one per line)',exact:true}).fill(label==='Journey'?'User, Team':'New milestone')
             await region.getByRole('button',{name:'Add '+noun,exact:true}).click()
             await visible(region.locator('strong').filter({hasText:/^Extra$/}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/Extra/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Extra/)
+          }
+          if(['Git graph','Packet','Treemap'].includes(label)){
+            const region=page.getByRole('region',{name:label+' editor'})
+            await visible(region)
+            const spec={'Git graph':['commit',['ID'],['Extra']],Packet:['field',['Start bit','End bit','Label'],['16','23','Extra']],Treemap:['leaf',['Depth','Label','Value'],['1','Extra','10']]}[label]
+            const [type,fields,values]=spec
+            await region.locator('summary').filter({hasText:new RegExp('^Add '+type+'$')}).click()
+            for(let i=0;i<fields.length;i++)await region.getByRole('textbox',{name:'New '+type+' '+fields[i],exact:true}).fill(values[i])
+            await region.getByRole('button',{name:'Add '+type,exact:true}).click()
+            await visible(region.locator('strong').filter({hasText:new RegExp('^'+type+' · Extra$')}))
             await page.getByRole('button',{name:'Source',exact:true}).click()
             await checkSource(page,/Extra/)
             await page.getByRole('button',{name:'Undo',exact:true}).click()
