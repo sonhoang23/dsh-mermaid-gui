@@ -154,3 +154,8 @@ Parent: a745f71b296bc2153a8b1e12199afe43cf656306. Checkpoint: commit containing 
 - Implemented explicit state/alias declarations, local transitions, start/end markers and nested composite states with bounded strict parse/write semantic validation. Recursive editor adds, renames and removes states and transitions; referenced states protected, rename updates local endpoints, composite removal requires confirmation.
 - Updated state template, registry, unit fixtures and browser mutation/undo checks. New CI pending. Cross-scope transitions, implicit state declarations, notes, choice/fork/join and arbitrary directives stay source-only. No timeline/canvas dragging.
 - SD-01–05 implementation available; SD-06 overall gate still needs automated and eventual real DSH evidence. Next ED-01 mindmap, then extended editors; user deferred hands-on acceptance to the end.
+
+### Session 008 — SD-05 typecheck correction
+Parent: 8b62f25a987fb9596e986c94acbc7c58c75e8791. Checkpoint: commit containing this entry.
+- SD-03/04 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468140527.
+- SD-05 run 48468315709 check failed: TypeScript inferred state writer line array as a header-only literal union. Explicitly type it string[]. Browser job not yet confirmed. New CI pending; continue independent ED-01 after the correction.

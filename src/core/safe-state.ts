@@ -40,7 +40,7 @@ export function readState(source:string):StateResult{
   return {ok:true,ir:{kind:'state',header,root}}
 }
 export function writeState(ir:StateIR):string{
-  const lines=[ir.header]
+  const lines:string[]=[ir.header]
   let count=0
   function emit(scope:StateScope,depth:number){
     if(depth>8)throw Error('State nesting limit exceeded.')
