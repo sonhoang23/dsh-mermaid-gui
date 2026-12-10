@@ -132,5 +132,5 @@ export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if((kind==='journey'||kind==='timeline')&&'sections' in ir&&ir.kind===kind)return writeStory(ir)
   if('dataRows' in ir&&ir.kind===kind)return writeDataDiagram(ir)
   if((kind==='requirement'||kind==='c4')&&'nodes' in ir&&'kind' in ir&&ir.kind===kind)return writeSystem(ir)
-  throw Error('Visual adapter' or model does not match this diagram kind.')
+  throw Error('Visual adapter or model does not match this diagram kind.')
 }

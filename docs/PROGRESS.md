@@ -246,3 +246,8 @@ Parent: 568643958511dafdcdf756aa1d81e8a9a0cb0c2c. Checkpoint: commit containing 
 - Git graph/Packet/Treemap full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48510858435 (232 tests). Requirement/C4 CI at review: Run 48511246490: completed, failure.
 - Treemap now moves entire sibling subtrees, removes descendants only after confirmation, prevents implicit depth edits, and creates a new section with its first leaf. Three pure subtree tests. New CI pending; no live DSH/mobile evidence.
 - Next verify CI, AI-04 conversion and remaining diagram families.
+
+### Session 010 — ED-04 registry syntax correction
+Parent: add8cff8b9b1c3df2d3a2ca352d6edfa43be5db0. Checkpoint: commit containing this entry.
+- Requirement/C4 run 48511246490 failed TypeScript/build because the final registry error string gained a stray quote during dispatch insertion. Corrected the literal; no semantic changes. Treemap subtree changes are preserved.
+- New CI pending. No runtime acceptance claimed. Next verify check/browser, then AI-04 conversion.
