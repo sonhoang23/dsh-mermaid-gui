@@ -17,6 +17,8 @@ describe('canvas commands',()=>{
     expect(canvasCommand(key('F2'),false)).toBe('edit')
     expect(canvasCommand(key('Escape'),false)).toBe('clear')
     expect(canvasCommand(key('Backspace'),false)).toBeUndefined()
+    expect(canvasCommand(key('Tab'),false)).toBeUndefined()
+    expect(canvasCommand(key('Tab',{shiftKey:true}),false)).toBeUndefined()
     expect(canvasCommand(key('c',{ctrlKey:true}),false)).toBe('copy')
     expect(canvasCommand(key('v',{metaKey:true}),false)).toBe('paste')
   })

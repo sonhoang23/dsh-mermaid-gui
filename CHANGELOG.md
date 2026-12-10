@@ -13,3 +13,9 @@ Limitations: no full grammar coverage or complete localization, no verified new 
 
 ## 0.1.1 — experimental baseline
 Native DSH Studio, strict flowchart subset, local rendering and import/export, optional Better Sidebar file-backed editing. Version preserved until release gates are met.
+
+## Interaction & Productivity (unreleased)
+- Contextual canvas actions, one-click and named creation, atomic insertion/connection changes, touch hold and keyboard commands.
+- Searchable command palette, grouped exports, unified import, template search/favorites, scoped recent files and Save and open.
+- Shared add navigation and per-family form productivity improvements.
+- Desktop/mobile emulated interaction and geometry regressions; real host acceptance remains required.

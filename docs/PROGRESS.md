@@ -355,3 +355,7 @@ Parent: 6baed87edc7a362d80f5c484fe20636099c61ada. Checkpoint: commit containing 
 ### Session 014 — UX-01/02/03 final quick actions
 Parent: f8f9ae9011a5313951acbae88b142554cf1bf94f. Checkpoint: commit containing this entry.
 - Previous run 48535478663 at review: browser: completed success, check: completed success. Added named node and connected/insert creation, edge style shortcuts, compact group actions and connect-mode drag guard. Extended desktop/mobile smoke to named creation and wait for validated mutation before source assertion. New CI pending. Native iOS/DSH and complete per-family direct manipulation remain outstanding.
+
+### Session 014 — UX-01/03/08 connection accessibility and final regression
+Parent: b5e04d4be2a068473258538401a43ba1a7387ccd. Checkpoint: commit containing this entry.
+- Full CI 48535889122 passed (284 tests / 36 files, typecheck, build, reproducible package, Chromium). Quick add=1, quick label=2 actions plus input, next=1 after selection, one undo; named creation passed on both viewports. Canvas heights unchanged (desktop 605 px, mobile 390×844 663.5 px). Added node connection list, accessible edge names, compact selection strip as default, desktop palette preservation, three core preservation tests and mobile connection/delete/undo interaction. New CI pending; actual iOS/DSH acceptance and remaining per-family refinement required. Tab navigation intentionally preserved. No stable release.

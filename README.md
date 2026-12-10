@@ -40,3 +40,6 @@ Reference: [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-merma
 
 ### Workspace navigation (experimental)
 With Better Sidebar 0.32.1, use More → Open from Workspace / Save to Workspace (Save As for a bound file), or the Workspace Mermaid Studio tab. Markdown files offer Edit Mermaid blocks in Files; choose one supported fence and Save. New files use exclusive create then guarded write, never overwrite existing files by Save As. See integration guide for limits and recovery.
+
+### Quick editing (Interaction & Productivity)
+Use + for a default node, +… for a named node, select a node for Edit / Next / Connect / More / Delete. Select a connection for Insert / Style / Delete; More includes Reverse and Reconnect. If a thin edge is hard to tap, choose a node → More actions → Connections. On desktop N adds, C starts connection, F fits, Enter edits and Ctrl/Cmd+Enter adds next; Shift variant adds previous. Tab remains focus navigation. Ctrl/Cmd+K opens searchable commands. More contains grouped export, workspace actions and templates. Named mindmap ideas, repeated form entry and Jump to add are available in structured editors. See acceptance notes for real device verification.
