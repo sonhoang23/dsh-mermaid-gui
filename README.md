@@ -4,7 +4,7 @@ Visual Mermaid editing inside DeepSeek Harness (DSH).
 
 **Experimental MVP source. Build, live DSH and browser acceptance not yet verified.** Not a stable release or complete Mermaid GUI.
 
-Current implementation: native tab registration, source editor, local Mermaid preview, Visual / Source / Split / Preview, undo/redo, local MMD import/export and sanitized SVG download. Restricted flowchart GUI supports adding and deleting nodes, basic shapes, label editing, directed connections, direction and temporary drag positions. Unsupported source remains unchanged and source-editable. Advanced syntax and additional diagram-specific editors are planned. The decision shape currently uses a double-border placeholder on the canvas; official preview uses Mermaid's shape. No workspace save yet.
+Current implementation: native tab registration, source editor, local Mermaid preview, Visual / Source / Split / Preview, undo/redo, local MMD import/export and sanitized SVG download. Restricted flowchart GUI supports adding and deleting nodes, basic shapes, label editing, directed connections, direction and temporary drag positions. Unsupported source remains unchanged and source-editable. Advanced syntax and additional diagram-specific editors are planned. No workspace save yet.
 
 ## Development
 Node >=24.9, pnpm, DSH >=0.2.2-0 <0.3.0. From a local clone:

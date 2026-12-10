@@ -13,6 +13,7 @@ function MermaidNode({ data, selected }: NodeProps<VisualNode>) {
   const source = horizontal ? (reverse ? Position.Left : Position.Right) : (reverse ? Position.Top : Position.Bottom)
   return <div className={'mg-node mg-shape-' + data.shape + (selected ? ' mg-selected' : '')}>
     <Handle type="target" position={target} />
+    {data.shape === 'rhombus' && <svg className="mg-diamond" viewBox="0 0 160 60" aria-hidden="true"><polygon points="80,1 159,30 80,59 1,30" /></svg>}
     <div className="mg-node-label">{data.label}</div>
     <Handle type="source" position={source} />
   </div>
