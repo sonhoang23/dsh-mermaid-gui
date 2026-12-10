@@ -25,7 +25,12 @@ Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descript
 | Treemap | Quoted hierarchical sections and positive leaves | Styles, tabs, empty sections |
 | Requirement | Explicit requirement and element fields, typed links | Reverse links, styles, directives |
 | C4 | Flat Context/Container/Component declarations and relationships | Nested boundaries, dynamic/deployment, custom styles |
-| Wardley, Venn, Ishikawa, event modeling, railroad, swimlane | Source/Preview only | Strict structured adapters and renderer-specific fixture audit pending |
+| Wardley | Anchors, components, normalized coordinates, dependencies | Pipelines, decorators, custom stages |
+| Venn | Bare IDs, sets, overlaps, optional labels and sizes | Nested text and styles |
+| Ishikawa | Plain problem, categories, one level of causes | Deeper nesting and custom syntax |
+| Event modeling | Explicit numbered UI/command/event frames | Data blocks, reset frames, explicit references |
+| Railroad | EBNF rules of quoted literal alternatives | Other notations, repetition, grouping, references |
+| Swimlane | Explicit flat lanes, quoted rectangles, plain handoffs | Nested groups, advanced shapes/styles, labels |
 
 Evidence: prior flowchart/engineering/planning/layout/charts desktop and narrow-emulated Chromium smoke; Journey/Timeline full CI passed in run 48505421427. Real DSH, Better Sidebar and actual mobile acceptance remain pending. No visual-diff baselines or stable release claim.
 

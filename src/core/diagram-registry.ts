@@ -26,6 +26,9 @@ import type {DataIR} from './safe-data-diagram'
 import {readSystem,writeSystem} from './safe-system'
 import type {SystemIR} from './safe-system'
 
+import {readBeta,writeBeta} from './safe-beta'
+import type {BetaIR} from './safe-beta'
+
 export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'journey'|'timeline'|'gitgraph'|'requirement'|'c4'|'packet'|'treemap'|'wardley'|'venn'|'ishikawa'|'eventmodeling'|'railroad'|'swimlane'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
 export interface DiagramDescriptor {
@@ -54,12 +57,12 @@ export const DIAGRAMS:readonly DiagramDescriptor[]=[
   {kind:'c4',label:'C4',header:/^C4(?:Context|Container|Component|Dynamic|Deployment)(?:\s|$)/,visual:true,template:{id:'c4-basic',label:'Service context',source:"C4Context\n  title Service context\n  Person(user, \"User\")\n  System(app, \"Application\", \"Handles requests\")\n  Rel(user, app, \"Uses\")\n"}},
   {kind:'packet',label:'Packet',header:/^packet(?:-beta)?(?:\s|$)/,visual:true,template:{id:'packet-basic',label:'Packet fields',source:"packet-beta\n  0-7: \"Header\"\n  8-15: \"Payload\"\n"}},
   {kind:'treemap',label:'Treemap',header:/^treemap(?:-beta)?(?:\s|$)/,visual:true,template:{id:'treemap-basic',label:'Project allocation',source:"treemap-beta\n\"Project\"\n  \"Design\": 20\n  \"Build\": 50\n"}},
-  {kind:'wardley',label:'Wardley map',header:/^wardley-beta(?:\s|$)/,visual:false},
-  {kind:'venn',label:'Venn',header:/^venn-beta(?:\s|$)/,visual:false},
-  {kind:'ishikawa',label:'Ishikawa',header:/^ishikawa-beta(?:\s|$)/,visual:false},
-  {kind:'eventmodeling',label:'Event modeling',header:/^eventmodeling(?:-beta)?(?:\s|$)/,visual:false},
-  {kind:'railroad',label:'Railroad',header:/^railroad(?:-ebnf|-abnf|-peg)?-beta(?:\s|$)/,visual:false},
-  {kind:'swimlane',label:'Swimlane',header:/^swimlane-beta(?:\s|$)/,visual:false}
+  {kind:'wardley',label:'Wardley map',header:/^wardley-beta(?:\s|$)/,visual:true,template:{id:'wardley-basic',label:'Service map',source:"wardley-beta\n  anchor Customer [0.9, 0.8]\n  component Service [0.5, 0.6]\n  Customer -> Service\n"}},
+  {kind:'venn',label:'Venn',header:/^venn-beta(?:\s|$)/,visual:true,template:{id:'venn-basic',label:'Team overlap',source:"venn-beta\n  set Frontend[\"UI\"]:20\n  set Backend[\"API\"]:12\n  union Frontend,Backend[\"Shared\"]:3\n"}},
+  {kind:'ishikawa',label:'Ishikawa',header:/^ishikawa-beta(?:\s|$)/,visual:true,template:{id:'ishikawa-basic',label:'Cause analysis',source:"ishikawa-beta\n  Delivery delay\n  Process\n    Missing checks\n  Equipment\n    Slow tools\n"}},
+  {kind:'eventmodeling',label:'Event modeling',header:/^eventmodeling(?:-beta)?(?:\s|$)/,visual:true,template:{id:'eventmodeling-basic',label:'Order events',source:"eventmodeling\n  tf 01 ui OrderUI\n  tf 02 cmd SubmitOrder\n  tf 03 evt OrderSubmitted\n"}},
+  {kind:'railroad',label:'Railroad',header:/^railroad(?:-ebnf|-abnf|-peg)?-beta(?:\s|$)/,visual:true,template:{id:'railroad-basic',label:'Status grammar',source:"railroad-ebnf-beta\n  status = \"open\" | \"closed\" ;\n"}},
+  {kind:'swimlane',label:'Swimlane',header:/^swimlane-beta(?:\s|$)/,visual:true,template:{id:'swimlane-basic',label:'Order handoff',source:"swimlane-beta LR\n  subgraph Sales\n    Quote[\"Prepare quote\"]\n  end\n  subgraph Finance\n    Review[\"Review quote\"]\n  end\n  Quote --> Review\n"}}
 ]
 export const DEFAULT_TEMPLATE=DIAGRAMS[0].template!
 /** Header detection is descriptive only; the local renderer and adapter remain authoritative. */
@@ -89,6 +92,12 @@ export type DiagramResult=
   |{ok:true;kind:'treemap';label:string;ir:DataIR<'treemap'>}
   |{ok:true;kind:'requirement';label:string;ir:SystemIR<'requirement'>}
   |{ok:true;kind:'c4';label:string;ir:SystemIR<'c4'>}
+  |{ok:true;kind:'wardley';label:string;ir:BetaIR<'wardley'>}
+  |{ok:true;kind:'venn';label:string;ir:BetaIR<'venn'>}
+  |{ok:true;kind:'ishikawa';label:string;ir:BetaIR<'ishikawa'>}
+  |{ok:true;kind:'eventmodeling';label:string;ir:BetaIR<'eventmodeling'>}
+  |{ok:true;kind:'railroad';label:string;ir:BetaIR<'railroad'>}
+  |{ok:true;kind:'swimlane';label:string;ir:BetaIR<'swimlane'>}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)
@@ -116,9 +125,15 @@ export function readDiagram(source:string):DiagramResult{
   if(descriptor?.kind==='treemap')return {...readDataDiagram(source,'treemap'),kind:'treemap',label:descriptor.label}
   if(descriptor?.kind==='requirement')return {...readSystem(source,'requirement'),kind:'requirement',label:descriptor.label}
   if(descriptor?.kind==='c4')return {...readSystem(source,'c4'),kind:'c4',label:descriptor.label}
+  if(descriptor?.kind==='wardley')return {...readBeta(source,'wardley'),kind:'wardley',label:descriptor.label}
+  if(descriptor?.kind==='venn')return {...readBeta(source,'venn'),kind:'venn',label:descriptor.label}
+  if(descriptor?.kind==='ishikawa')return {...readBeta(source,'ishikawa'),kind:'ishikawa',label:descriptor.label}
+  if(descriptor?.kind==='eventmodeling')return {...readBeta(source,'eventmodeling'),kind:'eventmodeling',label:descriptor.label}
+  if(descriptor?.kind==='railroad')return {...readBeta(source,'railroad'),kind:'railroad',label:descriptor.label}
+  if(descriptor?.kind==='swimlane')return {...readBeta(source,'swimlane'),kind:'swimlane',label:descriptor.label}
   return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
 }
-export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR|StoryIR|DataIR|SystemIR
+export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR|StoryIR|DataIR|SystemIR|BetaIR
 export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if(kind==='flowchart'&&'direction' in ir)return writeEditableFlow(ir)
   if(kind==='sequence'&&'participants' in ir)return writeSequence(ir)
@@ -132,5 +147,6 @@ export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if((kind==='journey'||kind==='timeline')&&'sections' in ir&&ir.kind===kind)return writeStory(ir)
   if('dataRows' in ir&&ir.kind===kind)return writeDataDiagram(ir)
   if((kind==='requirement'||kind==='c4')&&'nodes' in ir&&'kind' in ir&&ir.kind===kind)return writeSystem(ir)
+  if('betaRows' in ir&&ir.kind===kind)return writeBeta(ir)
   throw Error('Visual adapter or model does not match this diagram kind.')
 }

@@ -147,7 +147,7 @@ try{
       await page.screenshot({path:join(output,name+'-edited.png')})
       if(name==='desktop'){
         page.once('dialog',dialog=>dialog.accept())
-        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta'],['Pie','pie'],['XY chart','xychart-beta'],['Radar','radar-beta'],['Sankey','sankey-beta'],['Quadrant','quadrantChart'],['Journey','journey'],['Timeline','timeline'],['Git graph','gitGraph'],['Packet','packet-beta'],['Treemap','treemap-beta'],['Requirement','requirementDiagram'],['C4','C4Context']]){
+        for(const [label,header] of [['Sequence','sequenceDiagram'],['Class','classDiagram'],['Entity relationship','erDiagram'],['State','stateDiagram-v2'],['Mindmap','mindmap'],['Gantt','gantt'],['Kanban','kanban'],['Architecture','architecture-beta'],['Block','block-beta'],['Pie','pie'],['XY chart','xychart-beta'],['Radar','radar-beta'],['Sankey','sankey-beta'],['Quadrant','quadrantChart'],['Journey','journey'],['Timeline','timeline'],['Git graph','gitGraph'],['Packet','packet-beta'],['Treemap','treemap-beta'],['Requirement','requirementDiagram'],['C4','C4Context'],['Wardley map','wardley-beta'],['Venn','venn-beta'],['Ishikawa','ishikawa-beta'],['Event modeling','eventmodeling'],['Railroad','railroad-ebnf-beta'],['Swimlane','swimlane-beta']]){
           await page.getByRole('button',{name:'Templates',exact:true}).click()
           const picker=page.getByRole('button',{name:new RegExp('^'+label+' ')})
           await picker.click()
@@ -282,6 +282,20 @@ try{
             }else await region.getByRole('textbox',{name:'New node label',exact:true}).fill('Extra actor')
             await region.getByRole('button',{name:'Add node',exact:true}).click()
             await visible(region.locator('strong').filter({hasText:/ · Extra$/}))
+            await page.getByRole('button',{name:'Source',exact:true}).click()
+            await checkSource(page,/Extra/)
+            await page.getByRole('button',{name:'Undo',exact:true}).click()
+            assert.doesNotMatch(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),/Extra/)
+          }
+          if(['Wardley map','Venn','Ishikawa','Event modeling','Railroad','Swimlane'].includes(label)){
+            const region=page.getByRole('region',{name:label+' editor'})
+            await visible(region)
+            const specs={'Wardley map':['component',['Name','Visibility','Evolution'],['Extra','0.4','0.5']],Venn:['set',['ID','Label','Size'],['Extra','Extra','10']],Ishikawa:['cause',['Category','Cause'],['Process','Extra']], 'Event modeling':['frame',['Number','Entity'],['04','Extra']],Railroad:['rule',['Rule','Alternatives'],['Extra','yes, no']],Swimlane:['step',['Lane ID','Node ID','Label'],['Sales','Extra','Extra']]}
+            const [type,fields,values]=specs[label]
+            await region.locator('summary').filter({hasText:new RegExp('^Add '+type+'$')}).click()
+            for(let i=0;i<fields.length;i++)await region.getByRole('textbox',{name:'New '+type+' '+fields[i],exact:true}).fill(values[i])
+            await region.getByRole('button',{name:'Add '+type,exact:true}).click()
+            await visible(region.locator('strong').filter({hasText:/ · (Extra|04)$/}))
             await page.getByRole('button',{name:'Source',exact:true}).click()
             await checkSource(page,/Extra/)
             await page.getByRole('button',{name:'Undo',exact:true}).click()

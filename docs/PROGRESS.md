@@ -284,3 +284,8 @@ Parent: 5a33d2765cbf4645f6f8cfea45a8249c15232f55. Checkpoint: commit containing 
 - Previous sanitizer correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512753725 (257 tests, typecheck/build and Chromium).
 - Added English/Vietnamese shell translation, host/light/dark theme controls, scoped focus-visible rules, touch targets and narrow form improvements. Added locale unit case, desktop/narrow language/theme assertions and screenshots. Preferences are instance-local; editor form/diagnostic localization and real mobile/theme acceptance remain outstanding.
 - New CI pending. Next QP-03 build profiling, renderer scheduling, remaining family capability audit and release checklist. No stable release.
+
+### Session 011 — ED-04 remaining beta-family subsets
+Parent: 8640e8fe36e63b03038cbf55c2ff816623a4fac1. Checkpoint: commit containing this entry.
+- QP-01/02 prior CI at review: Run 48513836172: completed, success.
+- Added six bounded beta-family models/forms/templates and inspection metrics, eight unit cases and per-family browser mutation/undo/decoded-preview tests. All registry families now have a strict adapter implementation; this is not full grammar coverage. Advanced syntax remains source-only; CI pending for new families. Next verify pinned renderer compatibility and complete release/host-independent hardening.

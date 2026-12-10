@@ -61,6 +61,12 @@ function metrics(parsed:Parsed):Record<string,number>{
     case 'gitgraph':return {commits:parsed.ir.dataRows.filter(r=>r.type==='commit').length,branches:1+parsed.ir.dataRows.filter(r=>r.type==='branch').length,merges:parsed.ir.dataRows.filter(r=>r.type==='merge').length}
     case 'packet':return {fields:parsed.ir.dataRows.length,bits:Number(parsed.ir.dataRows.at(-1)?.cells[1]??-1)+1}
     case 'treemap':return {sections:parsed.ir.dataRows.filter(r=>r.type==='section').length,leaves:parsed.ir.dataRows.filter(r=>r.type==='leaf').length,depth:Math.max(0,...parsed.ir.dataRows.map(r=>Number(r.cells[0])+1))}
+    case 'wardley':return {statements:parsed.ir.betaRows.length}
+    case 'venn':return {statements:parsed.ir.betaRows.length}
+    case 'ishikawa':return {statements:parsed.ir.betaRows.length}
+    case 'eventmodeling':return {statements:parsed.ir.betaRows.length}
+    case 'railroad':return {statements:parsed.ir.betaRows.length}
+    case 'swimlane':return {statements:parsed.ir.betaRows.length}
     case 'timeline':return {sections:parsed.ir.sections.filter(s=>s.label).length,periods:parsed.ir.sections.reduce((n,s)=>n+s.entries.length,0),events:parsed.ir.sections.reduce((n,s)=>n+s.entries.reduce((a,e)=>a+e.details.length,0),0)}
   }
 }
