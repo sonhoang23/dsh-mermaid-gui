@@ -339,3 +339,7 @@ Parent: 19d56f15e1f36f410bb2d087ee92be319565d9da. Checkpoint: commit containing 
 Parent: 2d435628445e7e59ba86529e64e7e701c52b1652. Checkpoint: commit containing this entry.
 - Previous full CI 48527443159 passed; user reports workspace workflow works on actual DSH. Added approved eight-phase interaction roadmap.
 - Added atomic quick graph actions, contextual node/edge toolbar, quick label/shape, next/previous/branch/insert/reverse/reconnect, tap-connect, wider edge hit region, quick add/layout, scoped shortcuts and Shift-click. Four unit tests and desktop quick-add/next/undo smoke. CI pending; live DSH/mobile not run. Tab focus retained rather than using Tab for node creation. Long press and full gesture acceptance pending. Next UX-04/05 and shared editors.
+
+### Session 014 — UX-04/05 (FP-03/08/DW-04/05)
+Parent: 2f35e0dd9bc6a03595509b0edbb517aae09d6a19. Checkpoint: commit containing this entry.
+- Added searchable command palette, Ctrl/Cmd+K/O/Shift+S, primary standalone Save, New template selector/search, compact Export group, session-instance recent paths revalidated before opening, current-folder Save As, Save and open. Added browser command and export regression adaptations. CI pending. Recent list deliberately not global or persistent. Unified import and favorite templates deferred; no hidden writes or weaker destination checks. Next UX-06/07.

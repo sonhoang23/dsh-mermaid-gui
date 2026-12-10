@@ -16,6 +16,9 @@ import { BetaEditor } from './beta-editor'
 import { analyzeDiagram } from '../core/diagram-inspection'
 import { CandidateEditor } from './candidate-editor'
 import {useCompactPane} from './compact-pane'
+import {recentScope,rememberRecent} from './workspace-recent'
+import {CommandPalette} from './command-palette'
+import type {Command} from './command-palette'
 import {WorkspacePicker} from './workspace-picker'
 import type {WorkspaceContext} from './workspace-picker'
 import {MarkdownPicker,exportMarkdown} from './markdown-picker'
@@ -83,6 +86,12 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const {ref:studioRef,compact}=useCompactPane()
   const [actionsOpen,setActionsOpen]=useState(false)
   const [workspacePicker,setWorkspacePicker]=useState<'open'|'save'>()
+  const [commandsOpen,setCommandsOpen]=useState(false)
+  const [templateQuery,setTemplateQuery]=useState('')
+  const [exportOpen,setExportOpen]=useState(false)
+  const [recent,setRecent]=useState<string[]>([])
+  const recentKey=workspaceContext?recentScope(workspaceContext.scope):''
+  useEffect(()=>{setRecent([])},[recentKey])
   const [splitPane,setSplitPane]=useState<'visual'|'source'>('visual')
   useEffect(()=>{setActionsOpen(false)},[compact])
   const [locale,setLocale]=useState<Locale>('en')
@@ -236,10 +245,36 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
   },[access,dirty])
-  return <section ref={studioRef} data-compact={compact?'true':'false'} lang={locale} data-mg-theme={theme} className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
+  const openPicker=(kind:'open'|'save')=>{setActionsOpen(false);setTemplatesOpen(false);setExportOpen(false);setWorkspacePicker(kind)}
+  const commands:Command[]=[
+    ...(['Visual','Source','Split','Preview'] as Mode[]).map(m=>({id:m,label:'Show '+m,run:()=>setMode(m)})),
+    {id:'undo',label:'Undo',disabled:!history.past.length||busy||fileBusy,run:undo},
+    {id:'redo',label:'Redo',disabled:!history.future.length||busy||fileBusy,run:redo},
+    {id:'open',label:'Open from Workspace',keywords:'file recent',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('open')},
+    {id:'save',label:'Save',disabled:(!access&&!workspaceContext)||busy||fileBusy||!!access&&(!dirty||!validMtime(baselineTime)),run:()=>access?void save():openPicker('save')},
+    {id:'saveas',label:'Save As',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('save')},
+    {id:'new',label:'New diagram from template',disabled:!!workspace||busy,run:()=>{setTemplateQuery('');setTemplatesOpen(true)}},
+    {id:'inspect',label:'Inspect diagram',run:()=>setInspectionOpen(true)},
+    {id:'review',label:'Review / format / convert diagram',disabled:busy||fileBusy,run:()=>setCandidateBase(scope())},
+    {id:'mmd',label:'Export Mermaid MMD',run:()=>download(filename,source,'text/plain;charset=utf-8')},
+    {id:'md',label:'Export Markdown',run:()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')},
+    {id:'svg',label:'Export SVG',disabled:preview.source!==source||!preview.svg,run:()=>download(baseName+'.svg',preview.svg,'image/svg+xml')},
+    {id:'png',label:'Export PNG',disabled:exportBusy||preview.source!==source||!preview.svg,run:()=>void exportPng()},
+    {id:'copy',label:'Copy Mermaid source',run:()=>void copy(source)},
+    {id:'expand',label:expanded?'Restore Studio':'Expand Studio',run:()=>setExpanded(v=>!v)},
+    ...(['host','light','dark'] as Theme[]).map(theme=>({id:'theme-'+theme,label:'Theme '+theme,run:()=>setTheme(theme)}))
+  ]
+  return <section ref={studioRef} tabIndex={-1} data-compact={compact?'true':'false'} lang={locale} data-mg-theme={theme} className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
+    if(e.key==='Escape'&&commandsOpen){e.stopPropagation();setCommandsOpen(false);return}
+    if(e.key==='Escape'&&exportOpen){e.stopPropagation();setExportOpen(false);return}
     if(e.key==='Escape'&&actionsOpen){e.stopPropagation();setActionsOpen(false);return}
     if(e.key==='Escape'&&expanded){setExpanded(false);return}
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&access){e.preventDefault();e.stopPropagation();void save();return}
+    if(!e.nativeEvent.isComposing&&!e.altKey&&(e.ctrlKey||e.metaKey)){
+      const key=e.key.toLowerCase()
+      if(key==='s'&&(access||workspaceContext)){e.preventDefault();e.stopPropagation();if(!busy&&!fileBusy){if(workspaceContext&&(e.shiftKey||!access))openPicker('save');else void save()}return}
+      if(key==='k'&&!e.shiftKey){e.preventDefault();e.stopPropagation();setActionsOpen(false);setCommandsOpen(v=>!v);return}
+      if(key==='o'&&workspaceContext&&!e.shiftKey){e.preventDefault();e.stopPropagation();if(!busy&&!fileBusy)openPicker('open');return}
+    }
     if(e.target instanceof HTMLElement && (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
     if(!(e.ctrlKey||e.metaKey))return
     if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
@@ -248,16 +283,17 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     <style>{flowStyles}</style><style>{styles}</style>
     <header className="mg-toolbar mg-studio-header">
       <div className="mg-document-title"><strong>Mermaid Studio</strong><span className="mg-muted" title={workspace?.path??filename}>{filename}{dirty?" •":""}</span></div>
-      <div className="mg-primary-actions">{workspace&&<button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{t(fileState==='saving'?'Saving…':'Save')}</button>}
+      <div className="mg-primary-actions">{!workspace&&workspaceContext&&<button type="button" aria-label="Quick save to workspace" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>Save</button>}{workspace&&<button disabled={!dirty||busy||fileBusy||!validMtime(baselineTime)} onClick={()=>void save()}>{t(fileState==='saving'?'Saving…':'Save')}</button>}
       <button onClick={undo} disabled={!history.past.length||busy||fileBusy} >{t('Undo')}</button>
       <button onClick={redo} disabled={!history.future.length||busy||fileBusy} >{t('Redo')}</button>
       {compact&&<button type="button" aria-expanded={actionsOpen} aria-label="Studio actions" onClick={()=>setActionsOpen(v=>!v)}>More</button>}</div>
       {compact&&actionsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close Studio actions" onClick={()=>setActionsOpen(false)}/>}
-      <div className="mg-studio-actions" hidden={compact&&!actionsOpen} aria-label="Studio action panel" onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)'))setActionsOpen(false)}}>
-      {workspaceContext&&<><button type="button" disabled={busy||fileBusy} onClick={()=>setWorkspacePicker('open')}>Open from Workspace</button><button type="button" disabled={busy||fileBusy} onClick={()=>setWorkspacePicker('save')}>{workspace?'Save As':'Save to Workspace'}</button></>}
+      <div className="mg-studio-actions" hidden={compact&&!actionsOpen} aria-label="Studio action panel" onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)')&&!e.target.closest('[data-keep-menu]')){setActionsOpen(false);setExportOpen(false)}}}>
+      <button type="button" onClick={()=>{setActionsOpen(false);setCommandsOpen(true)}}>Commands</button>
+      {workspaceContext&&<><button type="button" disabled={busy||fileBusy} onClick={()=>openPicker('open')}>Open from Workspace</button><button type="button" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>{workspace?'Save As':'Save to Workspace'}</button></>}
       {onChooseFence&&<button type="button" disabled={busy||fileBusy} onClick={()=>{if(!dirty||window.confirm('Discard unsaved changes to this block? Export the draft first if needed.'))onChooseFence()}}>Choose Mermaid block</button>}
-      {!workspace&&<button disabled={busy} onClick={()=>{if(source!==savedSource.current&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}} >{t('New')}</button>}
-      {!workspace&&<button disabled={busy} aria-pressed={templatesOpen} onClick={()=>setTemplatesOpen(v=>!v)} >{t('Templates')}</button>}
+      {!workspace&&<button disabled={busy} onClick={()=>{setTemplateQuery('');setTemplatesOpen(true)}} >{t('New')}</button>}
+      {!workspace&&<button disabled={busy} aria-pressed={templatesOpen} onClick={()=>{setTemplateQuery('');setTemplatesOpen(v=>!v)}} >{t('Templates')}</button>}
       {!workspace&&<button disabled={busy} onClick={()=>{if(source===savedSource.current||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}} >{t('Import')}</button>}
       {workspace&&<><button disabled={busy||fileBusy} onClick={()=>void reload()}>{t(reloading?'Reloading…':'Reload')}</button>{!workspace.markdown&&<button type="button" disabled={busy||fileBusy||!dirty||!validMtime(baselineTime)} onClick={()=>void compareDisk()} >{t('Compare disk')}</button>}</>}
       <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
@@ -279,11 +315,13 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       }}/>}
 
 
+      <button type="button" data-keep-menu aria-expanded={exportOpen} onClick={()=>setExportOpen(v=>!v)}>Export</button>
+      <div className="mg-export-options" hidden={compact&&!exportOpen}>
       <button onClick={()=>download(filename,source,'text/plain;charset=utf-8')}>MMD ↓</button>
       <button disabled={preview.source!==source||!preview.svg} onClick={()=>download(filename.replace(/\.[^.]+$/,'')+'.svg',preview.svg,'image/svg+xml')}>SVG ↓</button>
       <button disabled={exportBusy||preview.source!==source||!preview.svg} onClick={()=>void exportPng()}>{exportBusy?'PNG…':'PNG ↓'}</button>
       <button onClick={()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')}>MD ↓</button>
-      <button onClick={()=>void copy(source)} >{t('Copy MMD')}</button><button onClick={()=>void copy(markdownFence(source))} >{t('Copy MD')}</button>
+      <button onClick={()=>void copy(source)} >{t('Copy MMD')}</button><button onClick={()=>void copy(markdownFence(source))} >{t('Copy MD')}</button></div>
       <button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
 
       <button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)} >{t('Inspect')}</button><button type="button" aria-pressed={Boolean(candidateBase)} disabled={busy||fileBusy} onClick={()=>setCandidateBase(v=>v?undefined:scope())} >{t('Review change')}</button>
@@ -295,10 +333,12 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)} >{t(m)}</button>)}</nav>
 
     {compact&&mode==='Split'&&<div className="mg-split-switch" aria-label="Split pane"><button aria-pressed={splitPane==='visual'} onClick={()=>setSplitPane('visual')}>Diagram</button><button aria-pressed={splitPane==='source'} onClick={()=>setSplitPane('source')}>Code</button></div>}
-    {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+workspaceContext.scope.sessionId} context={workspaceContext} mode={workspacePicker} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}
+    {commandsOpen&&<CommandPalette commands={commands} onClose={()=>{setCommandsOpen(false);studioRef.current?.focus()}}/>}
+    {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+workspaceContext.scope.sessionId} context={{...workspaceContext,open:path=>{setRecent(v=>rememberRecent(v,path));workspaceContext.open(path)}}} recent={recent} mode={workspacePicker} currentPath={workspace?.path} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label={t('Diagram templates')}>
       {compact&&<div className="mg-mobile-sheet-heading"><strong>{t('Templates')}</strong><button type="button" onClick={()=>setTemplatesOpen(false)}>Close templates</button></div>}
-      {DIAGRAMS.flatMap(d=>d.template?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
+      <label className="mg-template-search">Search templates<input value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)} placeholder="Diagram type"/></label>
+      {DIAGRAMS.flatMap(d=>d.template&&(d.label+' '+d.template.label+' '+d.kind).toLowerCase().includes(templateQuery.trim().toLowerCase())?[<button key={d.kind} type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
         const template=d.template!
         openDocument(template.source,template.id+'.mmd');setMode(d.visual?'Visual':'Source');setTemplatesOpen(false)

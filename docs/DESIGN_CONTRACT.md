@@ -137,3 +137,6 @@ Before creating a copy, re-resolve session root and re-list every chosen folder 
 
 ## Session 014 UX-01/02/03
 Quick add and selection actions overlay canvas without reducing its layout height. Atomic connected additions and insertion preserve the original directed edge metadata on the first segment; new segment uses a plain arrow. Reverse/reconnect keep label/style and reject duplicate/self endpoints. Tap-to-connect is explicit and cancellable. Quick label/shape/duplicate/delete remain validated single history mutations. Expanded edge hit area, scoped N/C/F/Enter and Shift-click selection; Tab navigation retained. No native long-press or iOS acceptance claim.
+
+## Session 014 UX-04/05
+Commands are searchable and call existing guarded operations; no global keyboard listeners. Compact export options collapse inside More. New opens template selection. Workspace copy defaults to current parent only if each folder is verified under current root; Save and open remains explicit, exclusive-create + guarded write. Recent paths are bounded to mounted Studio/session and revalidated by listing each hop. No persistent recent cache. Source review, conflict and overwrite guards unchanged.

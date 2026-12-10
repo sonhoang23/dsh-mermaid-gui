@@ -41,6 +41,7 @@ async function action(page,name){await openActions(page);await page.getByRole('b
 async function ready(page){const add=page.getByRole('button',{name:'Add Process',exact:true});if(await compact(page)&&!await add.isVisible())await page.getByRole('button',{name:'Elements',exact:true}).click();await enabled(add)}
 async function download(page,name,verify){
   await openActions(page)
+  if(await compact(page)&&['MMD ↓','SVG ↓','PNG ↓','MD ↓'].includes(name)){const toggle=page.getByRole('button',{name:'Export',exact:true});if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click()}
   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name,exact:true}).click()])
   const path=await file.path();assert.ok(path)
   await verify(await readFile(path),file.suggestedFilename())
@@ -89,7 +90,10 @@ try{
       await page.screenshot({path:join(output,name+'-dark.png')})
       await page.getByRole('combobox',{name:'Theme',exact:true}).selectOption('host')
       await closeActions(page)
-      await action(page,'Inspect')
+      await action(page,'Commands')
+      const commands=page.getByRole('region',{name:'Command palette'})
+      await commands.getByRole('textbox',{name:'Search commands'}).fill('inspect')
+      await commands.getByRole('button',{name:'Inspect diagram',exact:true}).click()
       const inspection=page.getByRole('region',{name:'Diagram inspection'})
       await visible(inspection.getByText('nodes: 3',{exact:true}))
       await page.getByRole('button',{name:'Source',exact:true}).click()
