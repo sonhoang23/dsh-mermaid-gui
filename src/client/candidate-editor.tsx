@@ -35,7 +35,7 @@ export function CandidateEditor({base,current,busy,onClose,onApply}:{base:DraftS
       <button type="button" disabled={stale||busy||pending||draft===base.source} onClick={()=>void check()}>{pending?'Reviewing…':'Validate proposal'}</button>
     </div>
     {error&&<p role="alert">{error}</p>}
-    {conversion&&<div role="status"><strong>Conversion loss report</strong><ul>{conversion.losses.map(loss=><li key={loss}>{loss}</li>)}{conversion.idChanges.map(change=><li key={change.from}>{change.from} → {change.to}</li>)}</ul></div>
+    {conversion&&<div role="status"><strong>Conversion loss report</strong><ul>{conversion.losses.map(loss=><li key={loss}>{loss}</li>)}{conversion.idChanges.map(change=><li key={change.from}>{change.from} → {change.to}</li>)}</ul></div>}
     {review&&<div className="mg-candidate-result">
       <p role="status">Proposal validated and rendered locally.</p>
       {(review.sourceOnly||review.kindChanged)&&<p role="status">{review.kindChanged?'Diagram kind changes. ':''}{review.sourceOnly?'Source-only syntax: visual editing is unavailable. ':''}Review the complete replacement before applying.</p>}

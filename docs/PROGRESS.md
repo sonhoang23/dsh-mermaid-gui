@@ -257,3 +257,8 @@ Parent: 04c7effc49f61065869601eaf6c2741b5e7474e0. Checkpoint: commit containing 
 - Corrected ED-04 CI at start: Run 48511506474: in_progress, pending.
 - Added explicit Flowchart↔Mindmap conversion only for compatible rooted-tree semantics, metadata rejection, collision-free ID mapping, visible loss report and shared candidate validation/confirmation. Hardened review provenance and per-instance draft scope. Five conversion tests, one provenance test, desktop conversion/refusal/apply/undo smoke.
 - New CI pending; AI-04 partial until broader validated conversions, tool/host acceptance. No agent API assumed. Next verify CI, address any ED-04 errors, continue QP and remaining diagram family audit.
+
+### Session 010 — AI-04 conversion report JSX correction
+Parent: 83a82f625b0047ebec6d564beb519a05ba32ea3b. Checkpoint: commit containing this entry.
+- Corrected ED-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511506474. AI-04 run 48511766610 failed typecheck/build due to missing closing JSX expression brace in the loss report. Fixed the syntax; new CI pending. No runtime acceptance claimed yet.
+- Next verify unit/browser tests, then continue host-independent quality/workflow tasks.
