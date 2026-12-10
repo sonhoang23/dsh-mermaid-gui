@@ -268,3 +268,9 @@ Parent: a2c7bd45b8f60550dcb17d095e550a981eb6edeb. Checkpoint: commit containing 
 - AI-04 corrected CI at start: Run 48511978603: completed, success.
 - Added bounded three-way line-span merge, exact snapshot/revision review, manual conflict choice, Compare disk UI and explicit adoption with fresh read. No host write during review/adoption; existing Save route and revision check remain unchanged. Six unit tests and mock browser overlap/adoption/no-write/explicit-save assertions.
 - New CI pending. DW-06 partial: persistent recovery and actual host acceptance not implemented; DW-03/04/05/07 remain host-gated. Next verify CI and continue QP-04, QP-05, remaining family audit.
+
+### Session 010 — QP-04/QP-05 static SVG and browser hardening
+Parent: 6bf57bb2d5c81fbdd26aad061f69df05f3f21a2e. Checkpoint: commit containing this entry.
+- DW-06 conflict review full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512270417. AI-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511978603 (247 tests).
+- Hardened source and static SVG resource policy, inert fragment sanitization, local-only href/CSS references and renderer limits. Added four pure policy tests and browser resource-request check; require actual SVG image decoding rather than visibility alone. No host writes or new dependencies.
+- New CI pending; QP-04/QP-05 partial. Need production host and security acceptance, further accessibility/localization/performance, and remaining diagram-family renderer audit. Next verify CI and update current handoff.

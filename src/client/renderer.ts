@@ -1,5 +1,5 @@
 import mermaid from 'mermaid'
-import DOMPurify from 'dompurify'
+import {sanitizeStaticSvg} from './svg-safety'
 
 let ready = false
 let counter = 0
@@ -13,7 +13,7 @@ function run<T>(source: string, job: () => Promise<T>): Promise<T> {
     assertRenderSafe(source)
     if (!ready) {
       mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
-        flowchart: { htmlLabels: false } })
+        maxTextSize: 100_000, maxEdges: 1000, flowchart: { htmlLabels: false } })
       ready = true
     }
     return job()
@@ -30,7 +30,6 @@ export function render(source: string): Promise<string> {
   return run(source, async () => {
     await mermaid.parse(source)
     const { svg } = await mermaid.render('dshMermaid' + (++counter), source)
-    return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true },
-      FORBID_TAGS: ['foreignObject', 'a', 'image', 'script'] })
+    return sanitizeStaticSvg(svg)
   })
 }

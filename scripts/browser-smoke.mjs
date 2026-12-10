@@ -30,6 +30,7 @@ const url='http://127.0.0.1:'+server.address().port
 let browser
 const errors=[]
 async function visible(locator){await locator.waitFor({state:'visible',timeout:20000})}
+async function imageReady(locator){await visible(locator);await locator.evaluate(async img=>{await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Preview has no decoded dimensions.')})}
 async function enabled(locator){await locator.waitFor({state:'visible',timeout:20000});await locator.page().waitForFunction(el=>!el.disabled,await locator.elementHandle(),{timeout:20000})}
 async function checkSource(page,pattern){const area=page.getByRole('textbox',{name:'Mermaid source',exact:true});await visible(area);assert.match(await area.inputValue(),pattern)}
 async function ready(page){await enabled(page.getByRole('button',{name:'Add Process',exact:true}))}
@@ -59,7 +60,7 @@ try{
       const proposal=review.getByRole('textbox',{name:'Proposed Mermaid source'})
       await proposal.fill(original.replace('Start','Proposed'))
       await review.getByRole('button',{name:'Validate proposal',exact:true}).click()
-      await visible(review.getByRole('img',{name:'Proposed diagram preview'}))
+      await imageReady(review.getByRole('img',{name:'Proposed diagram preview'}))
       assert.equal(await page.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),original)
       await review.getByRole('button',{name:'Cancel review',exact:true}).click()
       await page.getByRole('button',{name:'Review change',exact:true}).click()
@@ -105,6 +106,12 @@ try{
       await visible(page.getByText('Mermaid validation:',{exact:false}))
       assert.equal(await area.inputValue(),'flowchart TD\n A[broken')
       await download(page,'MMD ↓',async(data)=>assert.equal(data.toString(),'flowchart TD\n A[broken'))
+      let blockedRequests=0
+      await page.route('**/tracking.gif',route=>{blockedRequests++;return route.abort()})
+      await area.fill('flowchart TD\n A[Start]\n style A fill:url(/tracking.gif)')
+      await visible(page.getByText('Preview disabled for configuration, HTML, URLs or interactive directives in untrusted source.',{exact:false}))
+      assert.equal(blockedRequests,0)
+      await page.unroute('**/tracking.gif')
       await area.fill('sequenceDiagram\n Alice->>Bob: Hello')
       await page.getByRole('button',{name:'Visual',exact:true}).click()
       await visible(page.getByRole('button',{name:'Open Source',exact:true}))
@@ -117,7 +124,7 @@ try{
       await search.fill('N1');await page.getByRole('button',{name:'N1 · Process',exact:true}).click()
       await visible(page.getByText('ID: N1',{exact:true}))
       await page.getByRole('button',{name:'Preview',exact:true}).click()
-      await visible(page.getByRole('img',{name:'Mermaid diagram preview'}))
+      await imageReady(page.getByRole('img',{name:'Mermaid diagram preview'}))
       await download(page,'SVG ↓',async(data)=>assert.match(data.toString(),/<svg\b/))
       await download(page,'PNG ↓',async(data)=>assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a'))
       await download(page,'MD ↓',async(data)=>assert.match(data.toString(),/mermaid\nflowchart/))
@@ -273,8 +280,8 @@ try{
           const source=page.getByRole('textbox',{name:'Mermaid source',exact:true})
           assert.ok((await source.inputValue()).startsWith(header))
           await page.getByRole('button',{name:'Preview',exact:true}).click()
-          await visible(page.getByRole('img',{name:'Mermaid diagram preview'}))
-          assert.ok(await page.getByRole('img',{name:'Mermaid diagram preview'}).evaluate(img=>img.complete&&img.naturalWidth>0).catch(()=>false)||await page.getByRole('img',{name:'Mermaid diagram preview'}).isVisible())
+          await imageReady(page.getByRole('img',{name:'Mermaid diagram preview'}))
+          // imageReady requires actual SVG decode and nonzero dimensions.
         }
         await page.getByRole('button',{name:'Templates',exact:true}).click()
         await page.getByRole('button',{name:/^Flowchart Basic flowchart/}).click()
