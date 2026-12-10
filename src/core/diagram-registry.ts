@@ -23,6 +23,9 @@ import type {StoryIR} from './safe-story'
 import {readDataDiagram,writeDataDiagram} from './safe-data-diagram'
 import type {DataIR} from './safe-data-diagram'
 
+import {readSystem,writeSystem} from './safe-system'
+import type {SystemIR} from './safe-system'
+
 export type DiagramKind='flowchart'|'sequence'|'class'|'er'|'state'|'mindmap'|'gantt'|'kanban'|'architecture'|'block'|'pie'|'xy'|'radar'|'sankey'|'quadrant'|'journey'|'timeline'|'gitgraph'|'requirement'|'c4'|'packet'|'treemap'|'wardley'|'venn'|'ishikawa'|'eventmodeling'|'railroad'|'swimlane'|'unknown'
 export interface DiagramTemplate {id:string;label:string;source:string}
 export interface DiagramDescriptor {
@@ -47,8 +50,8 @@ export const DIAGRAMS:readonly DiagramDescriptor[]=[
   {kind:'journey',label:'Journey',header:/^journey(?:\s|$)/,visual:true,template:{id:'journey-basic',label:'User onboarding',source:"journey\n  title Onboarding\n  section Start\n    Register : 4 : User\n    Confirm : 3 : User, Team\n"}},
   {kind:'timeline',label:'Timeline',header:/^timeline(?:\s|$)/,visual:true,template:{id:'timeline-basic',label:'Project history',source:"timeline\n  title Project history\n  section Planning\n    2026 : Research : Design\n    2027 : Release\n"}},
   {kind:'gitgraph',label:'Git graph',header:/^gitGraph(?:\s|:|$)/,visual:true,template:{id:'gitgraph-basic',label:'Branch history',source:"gitGraph\n  commit id: \"Initial\"\n  branch feature\n  commit id: \"Feature\"\n  checkout main\n  merge feature\n"}},
-  {kind:'requirement',label:'Requirement',header:/^requirementDiagram(?:\s|$)/,visual:false},
-  {kind:'c4',label:'C4',header:/^C4(?:Context|Container|Component|Dynamic|Deployment)(?:\s|$)/,visual:false},
+  {kind:'requirement',label:'Requirement',header:/^requirementDiagram(?:\s|$)/,visual:true,template:{id:'requirement-basic',label:'System requirement',source:"requirementDiagram\n  requirement access {\n    id: 1\n    text: Users authenticate\n    risk: medium\n    verifymethod: test\n  }\n  element service {\n    type: service\n  }\n  service - satisfies -> access\n"}},
+  {kind:'c4',label:'C4',header:/^C4(?:Context|Container|Component|Dynamic|Deployment)(?:\s|$)/,visual:true,template:{id:'c4-basic',label:'Service context',source:"C4Context\n  title Service context\n  Person(user, \"User\")\n  System(app, \"Application\", \"Handles requests\")\n  Rel(user, app, \"Uses\")\n"}},
   {kind:'packet',label:'Packet',header:/^packet(?:-beta)?(?:\s|$)/,visual:true,template:{id:'packet-basic',label:'Packet fields',source:"packet-beta\n  0-7: \"Header\"\n  8-15: \"Payload\"\n"}},
   {kind:'treemap',label:'Treemap',header:/^treemap(?:-beta)?(?:\s|$)/,visual:true,template:{id:'treemap-basic',label:'Project allocation',source:"treemap-beta\n\"Project\"\n  \"Design\": 20\n  \"Build\": 50\n"}},
   {kind:'wardley',label:'Wardley map',header:/^wardley-beta(?:\s|$)/,visual:false},
@@ -84,6 +87,8 @@ export type DiagramResult=
   |{ok:true;kind:'gitgraph';label:string;ir:DataIR<'gitgraph'>}
   |{ok:true;kind:'packet';label:string;ir:DataIR<'packet'>}
   |{ok:true;kind:'treemap';label:string;ir:DataIR<'treemap'>}
+  |{ok:true;kind:'requirement';label:string;ir:SystemIR<'requirement'>}
+  |{ok:true;kind:'c4';label:string;ir:SystemIR<'c4'>}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
   const descriptor=detectDiagram(source)
@@ -109,11 +114,13 @@ export function readDiagram(source:string):DiagramResult{
   if(descriptor?.kind==='gitgraph')return {...readDataDiagram(source,'gitgraph'),kind:'gitgraph',label:descriptor.label}
   if(descriptor?.kind==='packet')return {...readDataDiagram(source,'packet'),kind:'packet',label:descriptor.label}
   if(descriptor?.kind==='treemap')return {...readDataDiagram(source,'treemap'),kind:'treemap',label:descriptor.label}
+  if(descriptor?.kind==='requirement')return {...readSystem(source,'requirement'),kind:'requirement',label:descriptor.label}
+  if(descriptor?.kind==='c4')return {...readSystem(source,'c4'),kind:'c4',label:descriptor.label}
   return {ok:false,kind:descriptor?.kind??'unknown',label:descriptor?.label??'Unknown diagram',reason:descriptor?descriptor.label+' visual editing is not implemented yet. Original source is preserved. Use Source / Preview.':'Diagram kind is not recognized. Original source is preserved. Use Source / Preview.'}
 }
-export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR|StoryIR|DataIR
+export type DiagramIR=MermaidIR|SequenceIR|RecordIR|StateIR|MindmapIR|PlanningIR|LayoutIR|ChartIR|StoryIR|DataIR|SystemIR
 export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
-  if(kind==='flowchart'&&'nodes' in ir)return writeEditableFlow(ir)
+  if(kind==='flowchart'&&'direction' in ir)return writeEditableFlow(ir)
   if(kind==='sequence'&&'participants' in ir)return writeSequence(ir)
   if((kind==='class'||kind==='er')&&'entities' in ir&&ir.kind===kind)return writeRecord(ir)
   if(kind==='state'&&'root' in ir&&ir.kind==='state')return writeState(ir)
@@ -124,5 +131,6 @@ export function writeDiagram(kind:DiagramKind,ir:DiagramIR):string{
   if('chartRows' in ir&&ir.kind===kind)return writeChart(ir)
   if((kind==='journey'||kind==='timeline')&&'sections' in ir&&ir.kind===kind)return writeStory(ir)
   if('dataRows' in ir&&ir.kind===kind)return writeDataDiagram(ir)
-  throw Error('Visual adapter or model does not match this diagram kind.')
+  if((kind==='requirement'||kind==='c4')&&'nodes' in ir&&'kind' in ir&&ir.kind===kind)return writeSystem(ir)
+  throw Error('Visual adapter' or model does not match this diagram kind.')
 }

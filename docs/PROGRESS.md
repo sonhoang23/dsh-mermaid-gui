@@ -234,3 +234,9 @@ Parent: 7a14aa200add3d9738fdbaaafcd8f6f9fb279559. Checkpoint: commit containing 
 - AI-02 CI at start: Run 48510463465: completed, success.
 - Added strict ordered Git graph, contiguous Packet and hierarchical Treemap adapters, forms, templates, inspection counts, nine unit cases and browser mutation/undo cases. Updated capability matrix. Unsupported metadata and advanced syntax remain source-only. Documentation references public Mermaid syntax; pinned tag could not be retrieved, CI uses the committed lockfile.
 - New CI pending. Live DSH/mobile not run. ED-04 partial; next Requirement and C4, remaining family audit, AI-04 conversion and release gates.
+
+### Session 010 — ED-04 Requirement and C4
+Parent: 36665d041310816da8d730115ecdb29b5e1ddb6b. Checkpoint: commit containing this entry.
+- Previous data adapter CI at start: Run 48510858435: completed, success.
+- Added strict requirement fields and typed links, flat C4 Context/Container/Component declarations and relationships, node rename, guarded deletion, forms/templates, inspection metrics, six unit cases and Chromium mutation/undo tests. Updated capability matrix. No nested C4 boundaries or advanced metadata; fallback preserves source.
+- New CI pending. Live host/mobile not run. Next verify all new CI, audit remaining six families, strengthen tree operations and AI-04 conversion.
