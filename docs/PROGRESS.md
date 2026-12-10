@@ -274,3 +274,7 @@ Parent: 6bf57bb2d5c81fbdd26aad061f69df05f3f21a2e. Checkpoint: commit containing 
 - DW-06 conflict review full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512270417. AI-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511978603 (247 tests).
 - Hardened source and static SVG resource policy, inert fragment sanitization, local-only href/CSS references and renderer limits. Added four pure policy tests and browser resource-request check; require actual SVG image decoding rather than visibility alone. No host writes or new dependencies.
 - New CI pending; QP-04/QP-05 partial. Need production host and security acceptance, further accessibility/localization/performance, and remaining diagram-family renderer audit. Next verify CI and update current handoff.
+
+### Session 010 — QP-04 sanitizer fragment guard
+Parent: 24bb7d5274e55faa21075b0556a252e796964cac. Checkpoint: commit containing this entry.
+- QP-04 run 48512635393 check failed TS18047: DOMPurify's fragment return can be null. Explicitly reject null before accessing elements. Browser result not yet confirmed at correction time. New CI pending.
