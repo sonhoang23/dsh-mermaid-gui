@@ -45,6 +45,7 @@ export function indexMermaidFences(markdown:string):MermaidFence[]{
   }
   for(let i=start;i<lines.length;i++){
     const raw=i===0?lines[i].text.replace(/^\uFEFF/,''):lines[i].text
+    if(/^ {0,3}(?:>|(?:[-+*]|\d{1,9}[.)])[ \t]+)|^\t/.test(raw))throw Error('Markdown containers require a full parser; fence editing is unavailable.')
     if(/^ {0,3}<(?:[A-Za-z/!?])/.test(raw))throw Error('Raw HTML blocks require a Markdown parser; fence editing is unavailable.')
     const m=opening.exec(raw)
     if(!m||m[2][0]==='\x60'&&m[3].includes('\x60'))continue

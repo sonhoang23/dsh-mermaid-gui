@@ -15,6 +15,9 @@ import { SystemDiagramEditor } from './system-diagram-editor'
 import { BetaEditor } from './beta-editor'
 import { analyzeDiagram } from '../core/diagram-inspection'
 import { CandidateEditor } from './candidate-editor'
+import {MarkdownPicker,exportMarkdown} from './markdown-picker'
+import type {MarkdownBinding} from './markdown-picker'
+import {createBackup,readBackup,MAX_BACKUP_BYTES} from '../core/draft-backup'
 import {translate} from './studio-preferences'
 import type {Locale,Theme} from './studio-preferences'
 import { WorkspaceConflictEditor } from './workspace-conflict-editor'
@@ -79,6 +82,9 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const [busy,setBusy]=useState(false)
   const [expanded,setExpanded]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
+  const [markdownOpen,setMarkdownOpen]=useState(false)
+  const [markdownBinding,setMarkdownBinding]=useState<MarkdownBinding>()
+  const backupInput=useRef<HTMLInputElement>(null)
   const [inspectionOpen,setInspectionOpen]=useState(false)
   const [candidateBase,setCandidateBase]=useState<DraftScope>()
   const [conflictReview,setConflictReview]=useState<ConflictReview>()
@@ -114,7 +120,7 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();layoutHistory.current=emptyLayoutHistory();setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined)
+    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -231,6 +237,17 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
         if(f.size>100_000){setIssue('File exceeds 100 KB.');return}
         try{const base=revision.current;const text=await f.text();if(revision.current!==base){setIssue('Draft changed while reading the file. Import again.');return}openDocument(text,f.name)}catch(err){setIssue(String(err))}
       }}/>
+      {!workspace&&<><button type="button" disabled={busy} aria-pressed={markdownOpen} onClick={()=>setMarkdownOpen(v=>!v)}>Import Markdown</button><button type="button" disabled={busy} onClick={()=>backupInput.current?.click()}>Recover draft</button></>}
+      {markdownBinding&&<button type="button" onClick={()=>{try{download(markdownBinding.filename.replace(/\.(md|markdown)$/i,'')+'-edited.md',exportMarkdown(markdownBinding,source),'text/markdown;charset=utf-8');setExportStatus('Updated Markdown copy exported.')}catch(err){setIssue(String(err instanceof Error?err.message:err))}}}>Export updated Markdown</button>}
+      <button type="button" onClick={()=>{try{download(baseName+'.mermaid-draft.json',createBackup(filename,source,saved),'application/json');setExportStatus('Draft backup exported. Keep this file private.')}catch(err){setIssue(String(err instanceof Error?err.message:err))}}}>Backup draft</button>
+      {!workspace&&<input ref={backupInput} type="file" hidden accept=".json,application/json" onChange={async e=>{
+        const el=e.currentTarget,file=el.files?.[0];el.value='';if(!file)return
+        if(file.size>MAX_BACKUP_BYTES){setIssue('Backup exceeds 500 KB.');return}
+        try{const before=revision.current,backup=readBackup(await file.text());if(revision.current!==before||mutationPending.current){setIssue('Draft changed during recovery. Retry.');return}
+          if(!window.confirm('Recover the selected backup as a standalone draft? No workspace file will be written.'))return
+          openDocument(backup.source,backup.filename);setSaved(backup.original);savedSource.current=backup.original;setMode('Source');setExportStatus('Recovered draft. Original baseline retained for comparison.')
+        }catch(err){setIssue(String(err instanceof Error?err.message:err))}
+      }}/>}
       <button onClick={undo} disabled={!history.past.length||busy||fileBusy} >{t('Undo')}</button>
       <button onClick={redo} disabled={!history.future.length||busy||fileBusy} >{t('Redo')}</button>
       <button onClick={()=>download(filename,source,'text/plain;charset=utf-8')}>MMD ↓</button>
@@ -250,6 +267,11 @@ export function Studio({workspace,visible,onToolbarState,onToolbarControls}: {wo
         openDocument(template.source,template.id+'.mmd');setMode(d.visual?'Visual':'Source');setTemplatesOpen(false)
       }}><strong>{d.label}</strong><span>{d.template.label}</span><small>{d.visual?'Visual + Source':'Source + Preview'}</small></button>]:[])}
     </div>}
+    {markdownOpen&&!workspace&&<MarkdownPicker busy={busy} onClose={()=>setMarkdownOpen(false)} onOpen={(text,binding)=>{
+      if(mutationPending.current)return
+      if(sourceRef.current!==savedSource.current&&!window.confirm('Replace the current draft with this Markdown fence? Export it first if needed.'))return
+      openDocument(text,binding.filename.replace(/\.(md|markdown)$/i,'')+'.mmd');setMarkdownBinding(binding);setMode('Visual')
+    }}/>}
     {inspection&&<section className="mg-inspection" aria-label="Diagram inspection">
       <div className="mg-panel-heading"><strong>{inspection.label} inspection</strong><button type="button" onClick={()=>setInspectionOpen(false)} >{t('Close inspection')}</button></div>
       <div>Security: {inspection.security} · Adapter: {inspection.adapter} · Renderer: {inspection.security==='blocked'?'blocked':preview.source!==source?'not checked':preview.error?'unavailable':'valid preview'}</div>

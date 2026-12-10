@@ -295,3 +295,9 @@ Parent: 62692c67057fb2451d5bc55989ae85bb5a2bbdb4. Checkpoint: commit containing 
 - Six beta-family CI at review: Run 48514278534: completed, success.
 - Deferred Mermaid module initialization, added serial cancellable queue for stale preview/proposal requests, two queue tests, raw/gzip bundle size profile and browser readiness measurements. Preserved single-file host module-loader packaging; not claiming network chunk splitting or hard cancellation. New CI pending.
 - Next verify beta and QP-03 CI; package/acceptance evidence, portable draft recovery and host API compatibility audit.
+
+### Session 011 — DW-02/03/06 portable workflow
+Parent: 419c7d225c289b3209d52899e7d40fcec2b39bff. Checkpoint: commit containing this entry.
+- QP-03 prior CI at review: Run 48514557072: completed, success.
+- Added standalone local Markdown import/fence selection/surgical export; reject ambiguous list/quote contexts; explicit bounded portable backup and standalone recovery, no private path/session metadata or silent persistence. Three unit cases and browser Markdown/backup export checks. New CI pending.
+- DW-03 host chat/Markdown hook and DW-04/05 actual workspace create/explorer remain gated; DW-06 recovery now available through user-controlled files, live host acceptance pending. Next release packaging and acceptance documentation.

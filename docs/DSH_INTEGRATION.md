@@ -48,3 +48,6 @@ The pure DW-02 index/replacement helper can prepare a proposed Markdown document
 
 ## Conflict review (experimental)
 After a stale save, select Compare disk, inspect original/current/draft, then manually resolve overlap or review a non-overlapping merge. Adopt resolved draft rereads the file and updates only local draft/baseline; it never writes. Verify that Save separately checks the latest revision and that another external edit after review is rejected. This is tested against mock host routes; live Better Sidebar atomicity remains unverified.
+
+## Standalone Markdown and recovery
+Import Markdown opens one supported top-level Mermaid fence; Export updated Markdown downloads a copy with only that body changed. Lists, blockquotes and raw HTML are conservatively refused. Backup draft exports explicit JSON; Recover draft restores a standalone draft and original baseline, not workspace access. Keep backup files private. No new host endpoints.

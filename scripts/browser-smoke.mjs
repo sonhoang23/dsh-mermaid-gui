@@ -312,6 +312,18 @@ try{
         await page.getByRole('button',{name:/^Flowchart Basic flowchart/}).click()
         await ready(page)
       }
+      if(name==='desktop'){
+        const fence=String.fromCharCode(96).repeat(3),md='Intro\n'+fence+'mermaid\nflowchart TD\n A[Markdown] --> B[End]\n'+fence+'\nTail\n'
+        await page.getByRole('button',{name:'Import Markdown',exact:true}).click()
+        const picker=page.getByRole('region',{name:'Import Markdown'})
+        await picker.locator('input[type=file]').setInputFiles({name:'notes.md',mimeType:'text/markdown',buffer:Buffer.from(md)})
+        await picker.getByRole('button',{name:'Open fence at line 2',exact:true}).click()
+        await page.getByRole('button',{name:'Source',exact:true}).click()
+        const area=page.getByRole('textbox',{name:'Mermaid source',exact:true})
+        await area.fill('flowchart TD\n A[Edited] --> B[End]\n')
+        await download(page,'Export updated Markdown',async data=>assert.equal(data.toString(),md.replace('Markdown','Edited')))
+        await download(page,'Backup draft',async data=>assert.equal(JSON.parse(data.toString()).source,'flowchart TD\n A[Edited] --> B[End]\n'))
+      }
       console.log('PASS browser '+name+': insert, source undo/redo, invalid draft, unsupported fallback, search, SVG/PNG/Markdown export, responsive panel')
     }catch(error){await page.screenshot({path:join(output,name+'-failure.png')}).catch(()=>{});throw error}
     finally{await context.close()}

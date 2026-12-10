@@ -59,3 +59,11 @@ describe('bounded Markdown fence index and replacement',()=>{
     expect(()=>indexMermaidFences('あ'.repeat(40000))).toThrow('100 KB')
   })
 })
+
+describe('container ambiguity',()=>{
+  it('refuses list and quote contexts rather than indexing an ambiguous nested fence',()=>{
+    expect(()=>indexMermaidFences('- Item\n  '+f+'mermaid\n  A\n  '+f+'\n')).toThrow('containers')
+    expect(()=>indexMermaidFences('> quoted\n'+mmd('A'))).toThrow('containers')
+    expect(indexMermaidFences(mmd('flowchart TD\n A --> B'))).toHaveLength(1)
+  })
+})
