@@ -1,5 +1,5 @@
 import { emptyIR } from './ir-types'
-import type { Direction, EdgeHead, EdgeStyle, IRNode, MermaidIR, NodeShape } from './ir-types'
+import type { Direction, EdgeHead, EdgeStyle, IRNode, IRSubgraph, MermaidIR, NodeShape } from './ir-types'
 import { SHAPE_BRACKETS, SHAPE_BY_KEY } from './shapes'
 
 export const EDITABLE_SHAPES = [
@@ -49,7 +49,7 @@ function fail(line: number, message: string): SafeFlow {
 // Deliberately independent strict grammar, not the upstream permissive parser.
 // Accept only statements whose semantic model we can reproduce. Comments,
 // classes, directives, groups and unsupported link lengths remain source-only.
-export function readEditableFlow(source: string): SafeFlow {
+function readFlatFlow(source: string): SafeFlow {
   if (source.length > 100_000) return fail(1,'Diagram exceeds 100 KB.')
   const lines = source.split(/\r?\n/)
   const header = lines.findIndex(s => s.trim() !== '')
@@ -125,7 +125,7 @@ function signature(ir: MermaidIR): string {
   })
 }
 
-export function writeEditableFlow(ir: MermaidIR): string {
+function writeFlatFlow(ir: MermaidIR): string {
   if(ir.rawLines.length||ir.leadingRawLines.length||ir.subgraphs.length||ir.curve!=='basis'||ir.nodes.some(n=>n.subgraph)){
     throw new Error('Unsupported graph metadata.')
   }
@@ -148,18 +148,116 @@ export function writeEditableFlow(ir: MermaidIR): string {
     if(fields.length)lines.push('  style '+n.id+' '+fields.join(','))
   }
   const source=lines.join('\n')+'\n'
-  const check=readEditableFlow(source)
+  const check=readFlatFlow(source)
   if(!check.ok||signature(check.ir)!==signature(ir))throw new Error('Generated source failed semantic round-trip.')
   return source
 }
 
 export function nextNodeId(ir: MermaidIR): string {
   let i=1
-  while(ir.nodes.some(n=>n.id==='N'+i))i++
+  while(ir.nodes.some(n=>n.id==='N'+i)||ir.subgraphs.some(g=>g.id==='N'+i))i++
   return 'N'+i
 }
 
 export function setEdgeKind(edge:MermaidIR['edges'][number], style:EdgeStyle, head:'arrow'|'none'):void {
   const c=connectors.find(c=>c.style===style&&c.head===head)!
   Object.assign(edge,{style,head,length:c.length})
+}
+
+
+// FP-05: deliberately narrow grouped grammar. Definitions are explicit,
+// edges are root-level references, and no group styling/implicit membership is inferred.
+const GROUP_LIMIT=64
+const GROUP_DEPTH=8
+const groupStart=/^subgraph\s+([A-Za-z][A-Za-z0-9_]{0,79})\s*\[\s*"([^"]+)"\s*\]$/
+export function readEditableFlow(source:string):SafeFlow{
+  if(!/^\s*subgraph\b/m.test(source))return readFlatFlow(source)
+  if(source.length>100_000)return fail(1,'Diagram exceeds 100 KB.')
+  const lines=source.split(/\r?\n/),header=lines.findIndex(s=>s.trim()!=='')
+  if(!/^(?:flowchart|graph)\s+(TD|TB|LR|RL|BT)$/.test(lines[header]?.trim()??''))return fail(Math.max(1,header+1),'Expected a flowchart with an explicit direction.')
+  const flat=[lines[header]],groups:IRSubgraph[]=[],stack:IRSubgraph[]=[]
+  const membership=new Map<string,string|undefined>(),used=new Set<string>(),content=new Set<string>()
+  let linksStarted=false
+  for(let i=header+1;i<lines.length;i++){
+    const s=lines[i].trim(),parent=stack.at(-1)
+    if(!s)continue
+    if(/^subgraph\b/.test(s)){
+      const m=groupStart.exec(s)
+      if(!m||!safeId(m[1])||!safeLabel(m[2])||used.has(m[1])||linksStarted||groups.length>=GROUP_LIMIT||stack.length>=GROUP_DEPTH)
+        return fail(i+1,'Unsupported, duplicate or over-limit subgraph. Use explicit ID["Label"] before root links.')
+      const group:IRSubgraph={id:m[1],label:m[2],...(parent?{parent:parent.id}:{})}
+      if(parent)content.add(parent.id)
+      groups.push(group);stack.push(group);used.add(group.id);continue
+    }
+    if(s==='end'){
+      if(!parent||!content.has(parent.id))return fail(i+1,'Unexpected end or empty subgraph.')
+      stack.pop();continue
+    }
+    if(/^direction\b/.test(s)){
+      const m=/^direction\s+(TD|TB|LR|RL|BT)$/.exec(s)
+      if(!parent||!m||parent.direction||content.has(parent.id))return fail(i+1,'Group direction must precede its contents.')
+      parent.direction=m[1] as Direction;continue
+    }
+    const n=readNode(s,0)
+    if(n?.explicit&&n.end===s.length){
+      if(linksStarted||used.has(n.id))return fail(i+1,'Grouped diagrams require unique node definitions before root links.')
+      used.add(n.id);membership.set(n.id,parent?.id);if(parent)content.add(parent.id)
+      flat.push(s);continue
+    }
+    if(parent)return fail(i+1,'Declare nodes inside groups; put all connections and node styles at root.')
+    if(/^style\s+/.test(s)){
+      linksStarted=true;flat.push(s);continue
+    }
+    if(!n||n.explicit||!connectors.some(c=>s.slice(n.end).trimStart().startsWith(c.token))||/[\[\](){}]/.test(s))
+      return fail(i+1,'Grouped diagrams require explicit node declarations and root-level links.')
+    linksStarted=true;flat.push(s)
+  }
+  if(stack.length)return fail(lines.length,'Unclosed subgraph.')
+  const parsed=readFlatFlow(flat.join('\n'))
+  if(!parsed.ok)return fail(1,'Unsupported node, style or link in grouped diagram.')
+  if(parsed.ir.nodes.length!==membership.size||parsed.ir.nodes.some(n=>!membership.has(n.id)))
+    return fail(1,'Group endpoints and implicit nodes are not editable.')
+  parsed.ir.subgraphs=groups
+  for(const node of parsed.ir.nodes){const group=membership.get(node.id);if(group)node.subgraph=group}
+  return parsed
+}
+function groupSignature(ir:MermaidIR):string{
+  // Keep node and group sibling order; moving a node between scopes may
+  // intentionally change its global declaration order.
+  const scopes=[null,...ir.subgraphs.map(g=>g.id).sort()]
+  return JSON.stringify({
+    direction:ir.direction,
+    scopes:scopes.map(scope=>[
+      scope,
+      ir.subgraphs.filter(g=>(g.parent??null)===scope).map(g=>[g.id,g.label,g.direction??null]),
+      ir.nodes.filter(n=>(n.subgraph??null)===scope).map(n=>[n.id,n.label,n.shape,n.color?.toLowerCase()??null,n.borderColor?.toLowerCase()??null])
+    ]),
+    edges:ir.edges.map(e=>[e.source,e.target,e.style,e.head,e.label??null,e.length])
+  })
+}
+export function writeEditableFlow(ir:MermaidIR):string{
+  if(!ir.subgraphs.length)return writeFlatFlow(ir)
+  const groups=ir.subgraphs,groupIds=new Set(groups.map(g=>g.id)),nodeIds=new Set(ir.nodes.map(n=>n.id))
+  if(groups.length>GROUP_LIMIT||groupIds.size!==groups.length||groups.some(g=>!safeId(g.id)||!g.label||!safeLabel(g.label)||nodeIds.has(g.id)||g.color!==undefined||g.borderColor!==undefined||(g.parent&&!groupIds.has(g.parent))||(g.direction&&!['TD','TB','LR','RL','BT'].includes(g.direction)))||ir.nodes.some(n=>n.subgraph&&!groupIds.has(n.subgraph)))
+    throw new Error('Unsupported group metadata, membership or ID.')
+  const plain=structuredClone(ir)
+  plain.subgraphs=[];plain.nodes.forEach(n=>{delete n.subgraph})
+  const flat=writeFlatFlow(plain).trimEnd().split('\n'),lines=[flat[0]],seen=new Set<string>()
+  const definitions=new Map(ir.nodes.map((n,i)=>[n.id,flat[i+1].trim()]))
+  function emit(scope:string|null,depth:number){
+    const pad='  '.repeat(depth)
+    for(const node of ir.nodes.filter(n=>(n.subgraph??null)===scope))lines.push(pad+definitions.get(node.id)!)
+    for(const group of groups.filter(g=>(g.parent??null)===scope)){
+      if(seen.has(group.id)||depth>GROUP_DEPTH)throw new Error('Cyclic or over-depth subgraph.')
+      seen.add(group.id);lines.push(pad+'subgraph '+group.id+'["'+group.label+'"]')
+      if(group.direction)lines.push(pad+'  direction '+group.direction)
+      emit(group.id,depth+1);lines.push(pad+'end')
+    }
+  }
+  emit(null,1)
+  if(seen.size!==groups.length)throw new Error('Cyclic or unreachable subgraph.')
+  lines.push(...flat.slice(ir.nodes.length+1))
+  const source=lines.join('\n')+'\n',check=readEditableFlow(source)
+  if(!check.ok||groupSignature(check.ir)!==groupSignature(ir))throw new Error(check.ok?'Grouped source failed semantic round-trip.':check.reason)
+  return source
 }

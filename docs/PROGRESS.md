@@ -62,3 +62,11 @@ Parent: b27b7f6d798ef851a75ca48cf0ef3d939b0d1581. Checkpoint: commit containing 
 - FP-04 implemented initial group workflow: explicit multi-select mode, canvas click and keyboard/touch selection list, select all/clear, local copy/paste/duplicate with remapped IDs and internal edges, atomic delete including incident edges. Source actions use one validated commit/history entry; alignment and distribution update session-only positions, not source or source undo history.
 - Added unit cases for fragment copy/remapping, deletion, limits and coordinates, plus shortcut tests. New CI pending; local and live DSH/mobile not run. Clipboard scoped to mounted canvas, not OS clipboard; marquee selection and layout undo remain deferred (FP-07), runtime multi-drag acceptance pending.
 - Next: verify CI, continue FP-05 strict nested subgraph grammar and visual editing; FP-01 resizing, FP-02/03/04 runtime acceptance and DW-01 host conflicts remain outstanding.
+
+### Session 005 — FP-05 strict subgraph slice
+Parent: cb48b32ee5c7a5907e04862534cf8559bb01269b. Checkpoint: commit containing this entry (see git log).
+- FP-04 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462986436. Multi-drag and live interaction still pending.
+- FP-05 partial: strict explicit quoted-ID group grammar, nested membership/direction, root-level node links, node styles, semantic round-trip. Reject ambiguous implicit membership, inline group edges, group endpoints, group styles, duplicate IDs, empty or cyclic groups; unsupported input stays source-only.
+- Added group manager: create from selected nodes, choose parent for nesting, move members, select direct members, rename and dissolve with explicit reparenting. Dagre clusters members and node badges show group path; group frames/direct group drag/reparent group controls still deferred. Group removal never deletes nodes or edges.
+- Added grouped corpus and graph action tests. CI pending. Local, browser, live DSH and mobile not run. No claim of complete FP-05 acceptance.
+- Next: verify CI, complete group frame visual/editing acceptance and broaden syntax only with semantic proof; then FP-06 comments/styles. FP-01 resizing and live DSH gates remain outstanding.

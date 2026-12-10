@@ -94,3 +94,8 @@
 .dsh-mermaid-studio .mg-group-nodes{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding-bottom:3px}
 .dsh-mermaid-studio .mg-group-nodes button{max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
 .dsh-mermaid-studio .mg-group-nodes button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 14%,transparent)}
+
+/* FP-05: membership labels are separate from Mermaid node text. */
+.dsh-mermaid-studio .mg-node-group{position:absolute;top:-19px;left:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:16px;padding:0 4px;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:3px;color:inherit;pointer-events:none}
+.dsh-mermaid-studio .mg-node:has(.mg-node-group){position:relative}
+.dsh-mermaid-studio .mg-group-bar form{margin:0;flex-wrap:wrap}

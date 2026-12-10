@@ -10,10 +10,11 @@ import type { LayoutMemory, NodePlacement } from '../core/layout-memory'
 import { Palette, SHAPE_NAMES, SHAPE_MIME, isPaletteShape, shapeLabel } from './palette'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
+import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath } from '../core/subgraph-actions'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
-type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string }, 'mermaidNode'>
+type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string }, 'mermaidNode'>
 const polygon:Partial<Record<IRNode['shape'],string>>={
   rhombus:'80,1 159,30 80,59 1,30',
   hexagon:'20,1 140,1 159,30 140,59 20,59 1,30',
@@ -32,22 +33,22 @@ function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   const source = horizontal ? (reverse ? Position.Left : Position.Right) : (reverse ? Position.Top : Position.Bottom)
   const points=polygon[data.shape]
   const vector=Boolean(points)||data.shape==='cylinder'||data.shape==='circle'||data.shape==='subroutine'
-  return <div title={data.label} className={'mg-node mg-shape-' + data.shape + (vector?' mg-vector':'')+(selected ? ' mg-selected' : '')}
+  return <div title={data.group?data.group+' / '+data.label:data.label} className={'mg-node mg-shape-' + data.shape + (vector?' mg-vector':'')+(selected ? ' mg-selected' : '')}
     style={vector?undefined:{backgroundColor:data.color,borderColor:data.borderColor}}>
     <Handle type="target" position={target} />
     {vector && <svg className="mg-shape-svg" viewBox="0 0 160 60" aria-hidden="true" style={{fill:data.color,stroke:data.borderColor}}>
       {points?<polygon points={points}/>:data.shape==='circle'?<circle cx="80" cy="30" r="28"/>:data.shape==='cylinder'?<><path d="M1 10 Q80 -7 159 10 V50 Q80 67 1 50 Z"/><path d="M1 10 Q80 27 159 10" fill="none"/></>:<><rect x="1" y="1" width="158" height="58" rx="4"/><path d="M14 1V59M146 1V59" fill="none"/></>}
     </svg>}
-    <div className="mg-node-label">{data.label}</div>
+    <div className="mg-node-label">{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
     <Handle type="source" position={source} />
   </div>
 }
 const nodeTypes = { mermaidNode: MermaidNode }
 function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
-  const auto=computeLayout(ir.nodes, ir.edges, [], ir.direction)
+  const auto=computeLayout(ir.nodes, ir.edges, ir.subgraphs, ir.direction)
   const pos=reconcilePositions(memory,ir.direction,auto)
   return ir.nodes.map(n => ({ id: n.id, type: 'mermaidNode', position: pos[n.id] ?? {x:0,y:0},
-    data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color,borderColor:n.borderColor } }))
+    data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color,borderColor:n.borderColor,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
 export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory> }) {
@@ -59,6 +60,9 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const searchRef=useRef<HTMLInputElement>(null)
   const [query,setQuery]=useState('')
   const [groupMode,setGroupMode]=useState(false)
+  const [groupsOpen,setGroupsOpen]=useState(false)
+  const [groupTarget,setGroupTarget]=useState('')
+  const [newGroupLabel,setNewGroupLabel]=useState('')
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
   const displayNodes=useMemo(()=>nodes.map(n=>({...n,selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected])
@@ -97,6 +101,9 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
     selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
+  const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
+  const targetGroup=ir.subgraphs.find(g=>g.id===groupTarget)
+  useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('')},[groupTarget,targetGroup])
   const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
     if (busy) return false
     setIssue('')
@@ -199,6 +206,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
       <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
       <button aria-pressed={groupMode} onClick={switchGroup}>Multi-select</button>
+      <button aria-pressed={groupsOpen} onClick={()=>setGroupsOpen(v=>!v)}>Groups ({ir.subgraphs.length})</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
       </select></label>
@@ -222,6 +230,24 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
       <button type="button" disabled={busy||groupIds.length<3} onClick={()=>arrangeGroup('distribute-x')}>Space X</button><button type="button" disabled={busy||groupIds.length<3} onClick={()=>arrangeGroup('distribute-y')}>Space Y</button></div>
       <div className="mg-group-nodes" aria-label="Select nodes">{ir.nodes.map(n=><button key={n.id} type="button" aria-pressed={groupIds.includes(n.id)} onClick={()=>toggleGroup(n.id)} title={n.label}>{n.id} · {n.label}</button>)}</div>
       <small className="mg-muted">Click nodes to toggle selection. Copy is local to this canvas; only internal connections are copied.</small>
+    </div>}
+    {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">
+      <div className="mg-actions">
+        <label className="mg-inline">Group <select value={targetGroup?.id??''} onChange={e=>setGroupTarget(e.target.value)}>
+          <option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}
+        </select></label>
+        <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>{const next=moveNodesToGroup(ir,selectedNodeIds,targetGroup?.id);if(next)void onChange(next)}}>Move selected here</button>
+        <button type="button" disabled={!targetGroup} onClick={()=>{if(!targetGroup)return;setGroupMode(true);setSelected(null);setGroupIds(ir.nodes.filter(n=>n.subgraph===targetGroup.id).map(n=>n.id))}}>Select members</button>
+        <button type="button" disabled={busy||!targetGroup} onClick={()=>{if(targetGroup)void onChange(dissolveSubgraph(ir,targetGroup.id))}}>Dissolve group</button>
+      </div>
+      {targetGroup&&<form className="mg-actions" key={targetGroup.id+targetGroup.label} onSubmit={e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('groupLabel')).trim();if(!safeLabel(label)){setIssue('Use a plain-text group label.');return}void mutate(d=>{d.subgraphs.find(g=>g.id===targetGroup.id)!.label=label})}}>
+        <label className="mg-inline">Label <input name="groupLabel" defaultValue={targetGroup.label} maxLength={160} required/></label><button disabled={busy}>Rename</button>
+      </form>}
+      <form className="mg-actions" onSubmit={async e=>{e.preventDefault();const result=createSubgraph(ir,selectedNodeIds,newGroupLabel.trim(),targetGroup?.id);if(!result){setIssue('Select nodes and enter a valid group label.');return}if(await onChange(result.ir)){setNewGroupLabel('');setGroupTarget(result.id);setIssue('')}}}>
+        <label className="mg-inline">New group <input value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
+        <button disabled={busy||!selectedNodeIds.length}>Group selected</button>
+      </form>
+      <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Auto layout clusters group members.</small>
     </div>}
     <div className="mg-visual-body">
       {paletteOpen&&<Palette busy={busy} onAdd={shape=>void add(shape)}/>}
@@ -265,7 +291,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
           if (!safeLabel(label)|| (color&&!safeColor(color)) || (borderColor&&!safeColor(borderColor))) {setIssue('Use plain-text labels and #RRGGBB colors (or leave empty).'); return}
           mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.color=color||undefined;n.borderColor=borderColor||undefined})
         }}>
-          <small>ID: {node.id}</small>
+          <small>ID: {node.id}{node.subgraph?' · '+groupPath(ir,node.subgraph):''}</small>
           <label>Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
           <label>Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
           <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
@@ -284,6 +310,7 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
         {issue && <small role="alert">{issue}</small>}
       </aside>}
     </div>
-    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
+    {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
+    <small className="mg-muted">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · Drag positions are session-only. Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }
