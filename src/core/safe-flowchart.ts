@@ -8,7 +8,7 @@ export const EDITABLE_SHAPES = [
 ] as const satisfies readonly NodeShape[]
 export const safeLabel = (s: string) => /^[\p{L}\p{M}\p{N} .,:?!_/-]{1,160}$/u.test(s) && s.trim() === s
 export const safeColor = (s: string) => /^#[0-9a-f]{6}$/i.test(s)
-const reserved = new Set(['end','graph','flowchart','subgraph','direction','style','class','classdef','linkstyle','click','default'])
+const reserved = new Set(['end','graph','flowchart','subgraph','direction','style','class','classdef','linkstyle','click','default','constructor','prototype','tostring','valueof','hasownproperty','isprototypeof','propertyisenumerable','tolocalestring'])
 export const safeId = (s: string) => /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(s) && !reserved.has(s.toLowerCase())
 const ID = /^[A-Za-z][A-Za-z0-9_]{0,79}/
 const connectors: readonly { token: string; style: EdgeStyle; head: EdgeHead; length: number }[] = [

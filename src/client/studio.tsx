@@ -38,18 +38,20 @@ export function Studio() {
   const memory=useRef(emptyLayout())
   const [documentKey,setDocumentKey]=useState(0)
   const mutationPending=useRef(false)
+  const revision=useRef(0)
+  const savedSource=useRef(SAMPLE)
   const flow=useMemo(()=>readEditableFlow(source),[source])
   const commit=(next:string) => {
     if(next===sourceRef.current)return
-    sourceRef.current=next
+    sourceRef.current=next;revision.current++
     setHistory(h=>({past:[...h.past,h.current].slice(-100),current:next,future:[]}))
     setIssue('')
   }
-  const undo=()=>{if(!mutationPending.current)setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}
-  const redo=()=>{if(!mutationPending.current)setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}
+  const undo=()=>{if(!mutationPending.current){revision.current++;setHistory(h=>h.past.length?{past:h.past.slice(0,-1),current:h.past[h.past.length-1],future:[h.current,...h.future]}:h)}}
+  const redo=()=>{if(!mutationPending.current){revision.current++;setHistory(h=>h.future.length?{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)}:h)}}
   const openDocument=(next:string,name:string)=>{
     memory.current=emptyLayout();setDocumentKey(k=>k+1)
-    sourceRef.current=next;setHistory({past:[],current:next,future:[]})
+    sourceRef.current=next;revision.current++;savedSource.current=next;setHistory({past:[],current:next,future:[]})
     setFilename(name);setIssue('')
   }
   useEffect(()=>{
@@ -63,13 +65,13 @@ export function Studio() {
   },[source])
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
   const mutate=async (ir:MermaidIR)=>{
-    const base=sourceRef.current
+    const base=sourceRef.current,baseRevision=revision.current
     if(!canEdit||mutationPending.current)return
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
       const next=writeEditableFlow(ir)
       await validate(next)
-      if(sourceRef.current===base)commit(next)
+      if(sourceRef.current===base&&revision.current===baseRevision)commit(next)
     }catch(e){setIssue(String(e instanceof Error?e.message:e))}
     finally{mutationPending.current=false;setBusy(false)}
   }
@@ -82,13 +84,13 @@ export function Studio() {
   }}>
     <style>{flowStyles}</style><style>{styles}</style>
     <header className="mg-toolbar"><strong>Mermaid Studio</strong><span className="mg-muted">{filename}</span>
-      <button disabled={busy} onClick={()=>{if(history.past.length&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}}>New</button>
-      <button disabled={busy} onClick={()=>{if(!history.past.length||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}}>Import</button>
+      <button disabled={busy} onClick={()=>{if(source!==savedSource.current&&!window.confirm('Start a new diagram? Export the current draft first if needed.'))return;openDocument(SAMPLE,'diagram.mmd');setMode('Visual')}}>New</button>
+      <button disabled={busy} onClick={()=>{if(source===savedSource.current||window.confirm('Replace the current draft? Export it first if needed.'))input.current?.click()}}>Import</button>
       <input ref={input} hidden type="file" accept=".mmd,.mermaid,.txt" onChange={async e=>{
         const el=e.currentTarget;const f=el.files?.[0];el.value=''
         if(!f)return
         if(f.size>100_000){setIssue('File exceeds 100 KB.');return}
-        try{openDocument(await f.text(),f.name)}catch(err){setIssue(String(err))}
+        try{const base=revision.current;const text=await f.text();if(revision.current!==base){setIssue('Draft changed while reading the file. Import again.');return}openDocument(text,f.name)}catch(err){setIssue(String(err))}
       }}/>
       <button onClick={undo} disabled={!history.past.length||busy}>Undo</button>
       <button onClick={redo} disabled={!history.future.length||busy}>Redo</button>

@@ -35,7 +35,7 @@ describe('strict flowchart adapter',()=>{
     'flowchart TD\n A[First]\n A[Different]','flowchart TD\n A ----> B',
     'flowchart TD\n A --> B\n style A fill:#abcdef,stroke-width:2px',
     'flowchart TD\n A[Hello]\n style A fill:#abcdef\n style A fill:#123456',
-    'flowchart TD\n A --> end','flowchart TD\n A --> B %% inline'
+    'flowchart TD\n A --> end','flowchart TD\n A --> B %% inline','flowchart TD\n constructor[Node]'
   ])('refuses unsupported syntax: %s',source=>expect(readEditableFlow(source).ok).toBe(false))
   it('rejects dangling edges and unsupported metadata rather than dropping them',()=>{
     const ir=parsed('flowchart TD\n A --> B')

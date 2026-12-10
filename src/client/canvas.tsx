@@ -53,6 +53,8 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   const [instance,setInstance]=useState<ReactFlowInstance<VisualNode,Edge>|null>(null)
   const [shape,setShape]=useState<IRNode['shape']>('rect')
   useEffect(() => {
+    if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
+    else for(const id of Object.keys(memory.current.positions))if(!ir.nodes.some(n=>n.id===id))delete memory.current.positions[id]
     setNodes(layout(ir,memory.current))
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory])
@@ -69,10 +71,10 @@ export function Canvas({ ir, onChange, busy, memory }: { ir: MermaidIR; onChange
   }
   const add = (duplicate=false) => mutate(d => {
     const id = nextNodeId(d)
-    d.nodes.push(duplicate&&node?{...node,id,label:node.label}:{ id, label:SHAPE_NAMES[shape], shape })
+    d.nodes.push(duplicate&&node?{...node,id,label:node.label}:{ id, label:SHAPE_NAMES[shape].replace(/[()]/g,''), shape })
   })
   const connect = (c: Connection) => {
-    if (!c.source || !c.target) return
+    if (!c.source || !c.target || c.source===c.target) return
     mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
   }
   const remove = () => {

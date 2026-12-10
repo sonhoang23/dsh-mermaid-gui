@@ -20,3 +20,5 @@ Implemented = code committed; partial = incomplete; accepted = applicable tests 
 Baseline CI: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48450191082 (success). User confirms prior version runs locally; exact environment/DSH host scope unspecified. Local dependency installation unavailable in assistant environment. New CI results must be checked independently. No stable release. No lockfile.
 
 Next: verify CI on current commit; fix failures; add source-preserving comment/subgraph support with group canvas and stronger renderer integration tests; then MG-401–404 adapters. P06 file integration remains separate.
+
+Follow-up: guarded stale async mutations/import, reset dirty tracking against opened document, pruned deleted-node position memory, reserved unsafe object-key IDs, fixed shape palette labels with punctuation.
