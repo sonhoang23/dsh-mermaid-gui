@@ -5,8 +5,9 @@ import {DiagramFamilies} from './diagram-families'
 import {FAMILIES,familyByKind} from '../core/diagram-families'
 import {StyleStudio} from './style-studio'
 import {workflowDesignTemplate} from '../core/design-templates'
-import {diagramBody,readDesign,withDesign,reconcileDesign,hasDesign} from '../core/diagram-design'
+import {diagramBody,readDesign,withDesign,designAfterGraphWrite,hasDesign} from '../core/diagram-design'
 import type {DiagramDesign} from '../core/diagram-design'
+import type {PortEdit} from '../core/connection-ports'
 import type {Positions} from '../core/ir-types'
 import {renderFlowchartPreview} from '../core/flowchart-preview'
 import {sanitizeStaticSvg} from './svg-safety'
@@ -249,13 +250,13 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     try{const blob=await svgToPng(exportSvg);if(revision.current!==base||layoutVersion.current!==layoutBase){setExportStatus('Draft changed during export. Export again.');return}download(baseName+'.png',blob,'image/png');setExportStatus('PNG created.')}
     catch(err){setExportStatus(String(err instanceof Error?err.message:err))}finally{setExportBusy(false)}
   }
-  const mutate=async (ir:DiagramIR,placement?:NodePlacement):Promise<boolean>=>{
+  const mutate=async (ir:DiagramIR,placement?:NodePlacement,ports?:PortEdit):Promise<boolean>=>{
     const base=sourceRef.current,baseRevision=revision.current
     if(!canEdit||mutationPending.current||filePending.current)return false
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
       let next=withStyle(writeDiagram(flow.kind,ir),splitStyle(base).style)
-      if(flow.kind==='flowchart'&&'direction' in ir)next=withDesign(next,reconcileDesign(readDesign(base),flow.ir,ir))
+      if(flow.kind==='flowchart'&&'direction' in ir){const parsed=readDiagram(next);if(!parsed.ok||parsed.kind!=='flowchart')throw Error('Invalid generated flowchart.');next=withDesign(next,designAfterGraphWrite(readDesign(base),flow.ir,ir,parsed.ir,ports))}
       const positioned=placement&&'direction' in ir&&ir.nodes.some(n=>n.id===placement.id)?placeNode(memory.current,ir.direction,placement):undefined
       if(persistLayout&&flow.kind==='flowchart'&&positioned)next=writeEmbeddedLayout(next,positioned)
       ensureTextSize(next);await validate(next)

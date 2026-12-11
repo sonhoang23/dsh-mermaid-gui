@@ -23,3 +23,6 @@ Example:
     Validation: unit tests added; CI pending; live DSH not run.
     Limitations: multi-select and group editing deferred.
     Roadmap: FP-02 implemented; FP-03 next; update PROGRESS.
+
+## Mermaid First / Library First / Custom Last (required)
+Use native Mermaid syntax for semantic structure and supported portable style/config where the security contract permits. Reuse pinned library capabilities (React Flow Handle/reconnect/resize, Dagre, official Mermaid rendering) before writing custom interaction or rendering code. Only store genuinely editor-only features as versioned validated comments; never make Studio metadata a prerequisite for a valid standalone Mermaid diagram. When existing Studio-only styling overlaps native Mermaid capabilities, track a compatibility migration rather than silently changing saved files or allowing arbitrary directives. Preserve unsupported input, legacy IDs and metadata; verify actual library version and APIs. CP, AD and ST tasks follow this policy.

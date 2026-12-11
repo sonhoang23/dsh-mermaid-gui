@@ -3,8 +3,10 @@ import type { MutableRefObject, CSSProperties, PointerEvent as ReactPointerEvent
 import type {Command} from './command-palette'
 import { PanelResize } from './panel-resize'
 import {useStudioPreference} from './studio-settings-store'
-import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
+import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, ConnectionMode, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
+import {PORT_IDS,SHAPE_POLYGONS,portPoint,portSide,visiblePorts,isPort,portEdit} from '../core/connection-ports'
+import type {PortId,PortEdit} from '../core/connection-ports'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import {canvasAppearance,splitStyle} from '../core/diagram-style'
 import {DesignPanel} from './design-panel'
@@ -27,36 +29,23 @@ import { groupFrames, translateMembers } from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
-type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign;resize?:(width:number,height:number,x:number,y:number)=>void }, 'mermaidNode'>
-const polygon:Partial<Record<IRNode['shape'],string>>={
-  rhombus:'80,1 159,30 80,59 1,30',
-  hexagon:'20,1 140,1 159,30 140,59 20,59 1,30',
-  asymmetric:'1,1 138,1 159,30 138,59 1,59',
-  parallelogram:'18,1 159,1 142,59 1,59',
-  parallelogram_alt:'1,1 142,1 159,59 18,59',
-  trapezoid:'20,1 140,1 159,59 1,59',
-  trapezoid_alt:'1,1 159,1 140,59 20,59',
-}
+type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign;usedPorts?:PortId[];portEnabled?:boolean;resize?:(width:number,height:number,x:number,y:number)=>void }, 'mermaidNode'>
+const polygon=SHAPE_POLYGONS
 function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   const update=useUpdateNodeInternals()
-  useEffect(()=>{update(id)},[id,data.direction,data.shape,data.design?.width,data.design?.height,update])
-  const horizontal = data.direction === 'LR' || data.direction === 'RL'
-  const reverse = data.direction === 'RL' || data.direction === 'BT'
-  const target = horizontal ? (reverse ? Position.Right : Position.Left) : (reverse ? Position.Bottom : Position.Top)
-  const source = horizontal ? (reverse ? Position.Left : Position.Right) : (reverse ? Position.Top : Position.Bottom)
+  const ports=visiblePorts(data.design?.ports??4,data.direction,data.usedPorts)
+  const portsKey=ports.join(',')
+  useEffect(()=>{update(id)},[id,data.direction,data.shape,data.design?.width,data.design?.height,data.design?.radius,portsKey,update])
   const points=polygon[data.shape]
   const vector=Boolean(points)||data.shape==='cylinder'||data.shape==='circle'||data.shape==='subroutine'
   return <div title={data.group?data.group+' / '+data.label:data.label} className={'mg-node mg-shape-' + data.shape + (vector?' mg-vector':'')+(selected ? ' mg-selected' : '')}
     style={{width:data.design?.width,height:data.design?.height,color:data.design?.ink,borderRadius:vector?undefined:data.design?.radius,borderWidth:vector?undefined:data.design?.strokeWidth,...(vector?{}:{backgroundColor:data.design?.fill??data.color,borderColor:data.design?.stroke??data.borderColor})}}>
-    <Handle type="target" position={target} />
     {data.resize&&<NodeResizer isVisible={selected} minWidth={60} minHeight={30} maxWidth={1200} maxHeight={800} onResizeEnd={(_,p)=>data.resize?.(p.width,p.height,p.x,p.y)}/>}
-    {([["top",Position.Top],["right",Position.Right],["bottom",Position.Bottom],["left",Position.Left]] as const).map(([id,pos])=><Handle key={"t-"+id} id={"t-"+id} type="target" position={pos} isConnectable={false} style={{opacity:0,pointerEvents:"none"}}/>)}
     {vector && <svg className="mg-shape-svg" viewBox="0 0 160 60" aria-hidden="true" preserveAspectRatio="none" style={{fill:data.design?.fill??data.color,stroke:data.design?.stroke??data.borderColor,strokeWidth:data.design?.strokeWidth}}>
       {points?<polygon points={points}/>:data.shape==='circle'?<circle cx="80" cy="30" r="28"/>:data.shape==='cylinder'?<><path d="M1 10 Q80 -7 159 10 V50 Q80 67 1 50 Z"/><path d="M1 10 Q80 27 159 10" fill="none"/></>:<><rect x="1" y="1" width="158" height="58" rx="4"/><path d="M14 1V59M146 1V59" fill="none"/></>}
     </svg>}
     <div className="mg-node-label" style={{fontSize:data.design?.fontSize,textAlign:data.design?.align,width:data.design?.align?'100%':undefined,maxWidth:data.design?.width?data.design.width*.8:undefined}}>{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
-    <Handle type="source" position={source} />
-    {([["top",Position.Top],["right",Position.Right],["bottom",Position.Bottom],["left",Position.Left]] as const).map(([id,pos])=><Handle key={"s-"+id} id={"s-"+id} type="source" position={pos} isConnectable={false} style={{opacity:0,pointerEvents:"none"}}/>)}
+    {ports.map(port=>{const side=portSide(port),point=portPoint(data.shape,port,data.design?.width??160,data.design?.height??60,data.design?.radius),position={top:Position.Top,right:Position.Right,bottom:Position.Bottom,left:Position.Left}[side];return <Handle key={port} id={port} type="source" position={position} className="mg-connection-port" data-port={port} aria-label={data.label+' '+port+' connection port'} isConnectable={data.portEnabled!==false} style={{left:point.x,top:point.y,right:'auto',bottom:'auto'}}/>})}
   </div>
 }
 const nodeTypes = { mermaidNode: MermaidNode }
@@ -87,7 +76,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory,design:DiagramDesign=emptyDes
     data: { design:design.nodes[n.id],label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false,onDesignChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean;onDesignChange:(design:DiagramDesign,positions?:import('../core/ir-types').Positions)=>boolean }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false,onDesignChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement,ports?:PortEdit) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean;onDesignChange:(design:DiagramDesign,positions?:import('../core/ir-types').Positions)=>boolean }) {
   const designKey=JSON.stringify(readDesign(source))
   const design=useMemo(()=>readDesign(source),[designKey])
   const [designOpen,setDesignOpen]=useState(false)
@@ -128,7 +117,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const [newGroupLabel,setNewGroupLabel]=useState('')
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
-  const displayNodes=useMemo(()=>nodes.map(n=>({...n,data:{...n.data,resize:!busy&&!groupMode&&selected?.kind==='node'&&selected.id===n.id?(width:number,height:number,x:number,y:number)=>{const next=structuredClone(design);next.nodes[n.id]={...next.nodes[n.id],width:Math.round(width),height:Math.round(height)};if(!onDesignChange(next,{[n.id]:{x,y}}))setNodes(layout(ir,memory.current,design))}:undefined},selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected,busy,design,onDesignChange,ir,memory])
+  const usedPorts=useMemo(()=>{const byId=new Map<string,PortId[]>();for(const e of ir.edges){const sides=connectorSides(ir.direction,design.edges[e.id]);for(const [id,port] of [[e.source,sides.source],[e.target,sides.target]] as const){const list=byId.get(id)??[];if(!list.includes(port))list.push(port);byId.set(id,list)}}return byId},[ir,design])
+  const displayNodes=useMemo(()=>nodes.map(n=>({...n,data:{...n.data,usedPorts:usedPorts.get(n.id),portEnabled:!busy,resize:!busy&&!groupMode&&selected?.kind==='node'&&selected.id===n.id?(width:number,height:number,x:number,y:number)=>{const next=structuredClone(design);next.nodes[n.id]={...next.nodes[n.id],width:Math.round(width),height:Math.round(height)};if(!onDesignChange(next,{[n.id]:{x,y}}))setNodes(layout(ir,memory.current,design))}:undefined},selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected,busy,design,onDesignChange,ir,memory,usedPorts])
   useEffect(()=>{setGroupIds(prev=>prev.filter(id=>ir.nodes.some(n=>n.id===id)))},[ir])
   const [menu,setMenu]=useState<{kind:'node'|'edge';id:string;x:number;y:number}|null>(null)
   const matches=useMemo(()=>findNodes(ir.nodes,query),[ir.nodes,query])
@@ -178,7 +168,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory,design])
   const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id],sides=connectorSides(ir.direction,d),custom=Boolean(d)||selected?.kind==='edge'&&selected.id===e.id;return ({ id:e.id, source:e.source, target:e.target,
-    label:e.label, sourceHandle:d?.sourceSide&&d.sourceSide!=='auto'?'s-'+sides.source:undefined,targetHandle:d?.targetSide&&d.targetSide!=='auto'?'t-'+sides.target:undefined,type:custom?'studioDesign':appearance?.edgeType,data:custom?{design:d??{route:appearance?.edgeType==='straight'?'straight':appearance?.edgeType==='smoothstep'?'orthogonal':'curve'},horizontal:sides.source==='left'||sides.source==='right',obstacles:d?.route==='avoid'?nodes.filter(n=>n.id!==e.source&&n.id!==e.target).map(n=>({...n.position,...nodeSize(design,n.id)})):[],onRoute:busy?undefined:(points:Waypoint[])=>{const next=structuredClone(design);next.edges[e.id]={...next.edges[e.id],waypoints:points};onDesignChange(next)}}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
+    label:e.label, sourceHandle:sides.source,targetHandle:sides.target,reconnectable:!busy&&selected?.kind==='edge'&&selected.id===e.id,type:custom?'studioDesign':appearance?.edgeType,data:custom?{design:d??{route:appearance?.edgeType==='straight'?'straight':appearance?.edgeType==='smoothstep'?'orthogonal':'curve'},horizontal:portSide(sides.source)==='left'||portSide(sides.source)==='right',obstacles:d?.route==='avoid'?nodes.filter(n=>n.id!==e.source&&n.id!==e.target).map(n=>({...n.position,...nodeSize(design,n.id)})):[],onRoute:busy?undefined:(points:Waypoint[])=>{const next=structuredClone(design);next.edges[e.id]={...next.edges[e.id],waypoints:points};onDesignChange(next)}}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
     labelStyle:appearance||d?{fill:d?.labelColor??appearance?.primaryTextColor??'#334155',fontFamily:appearance?.font,fontSize:appearance?.size}:undefined,
     labelBgStyle:appearance?{fill:appearance.background}:undefined,
     style:{stroke:d?.color??appearance?.lineColor,strokeDasharray:d?.dash==='dashed'?'8 5':d?.dash==='dotted'?'2 4':d?.dash==='solid'?undefined:e.style==='dotted'?'5 4':undefined,strokeWidth:d?.width??(e.style==='thick'?3:1.5)},
@@ -217,9 +207,18 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     try{if(await onChange(changeEndpoints(ir,edge.id,from,to))){setQuick(undefined);setSelected(null)}}catch(err){setIssue(String(err instanceof Error?err.message:err))}
   }
   const autoLayout=()=>{if(busy)return;commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current,design));requestAnimationFrame(()=>void instance?.fitView({padding:.2}))}
-  const connect = (c: Connection) => {
-    if (!c.source || !c.target || c.source===c.target) return
-    mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
+  const connect = async(c: Connection) => {
+    if(busy||!c.source||!c.target||c.source===c.target||!isPort(c.sourceHandle)||!isPort(c.targetHandle))return
+    const next=structuredClone(ir)
+    next.edges.push({id:'new-edge',source:c.source,target:c.target,style:'solid',head:'arrow',length:2})
+    try{await onChange(next,undefined,portEdit(next.edges.length-1,c.sourceHandle,c.targetHandle,next))}catch(e){setIssue(String(e))}
+  }
+  const reconnect=async(old:Edge,c:Connection)=>{
+    if(busy||!c.source||!c.target||c.source===c.target||!isPort(c.sourceHandle)||!isPort(c.targetHandle))return
+    const next=structuredClone(ir),index=next.edges.findIndex(e=>e.id===old.id)
+    if(index<0)return
+    const edge=next.edges[index];edge.source=c.source;edge.target=c.target
+    try{if(await onChange(next,undefined,portEdit(index,c.sourceHandle,c.targetHandle,next)))setSelected(null)}catch(e){setIssue(String(e))}
   }
   const remove = async (target=selected) => {
     if(!target||busy)return
@@ -480,7 +479,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDrag={(_,n)=>{if(smartAlign){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));setGuides(aligned)}}}
           onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));if(smartAlign&&(!dragged||dragged.length<=1)){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));positions[n.id]={x:aligned.x,y:aligned.y};setNodes(prev=>prev.map(v=>v.id===n.id?{...v,position:positions[n.id]}:v))}setGuides({});commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
-          onConnect={connect} nodesDraggable={!busy&&!connecting&&(!compact||!panOnly)} nodesConnectable={!busy&&!connecting&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
+          connectionMode={ConnectionMode.Loose} connectOnClick onConnect={connect} onReconnect={reconnect} edgesReconnectable={!busy} isValidConnection={c=>!busy&&c.source!==c.target} nodesDraggable={!busy&&!connecting&&(!compact||!panOnly)} nodesConnectable={!busy&&!connecting&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
           onNodeClick={(event,n)=>{if(consumeHold())return;setMenu(null);if(selected?.id!==n.id){setQuick(undefined);setNamedAdd(undefined)};if(connecting){void connectPick(n.id);return}if(event.shiftKey&&!groupMode){setGroupIds(prev=>[...new Set([...prev,...(node?[node.id]:[]),n.id])]);setSelected(null);setGroupMode(true);setSelectionOpen(!compact);return}if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
           onNodeDoubleClick={(_,n)=>{if(held.current||connecting||groupMode)return;setSelected({kind:'node',id:n.id});setQuick('label')}}
           onEdgeClick={(_,e)=>{if(consumeHold())return;setNamedAdd(undefined);setMenu(null);setQuick(undefined);setConnecting(undefined);setGroupMode(false);setGroupIds([]);setSelected({kind:'edge',id:e.id});canvasRef.current?.focus()}}

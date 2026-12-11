@@ -505,3 +505,18 @@
 .dsh-mermaid-studio .mg-design-box-handle.mg-design-resize{top:auto;left:auto;bottom:0;right:0;cursor:nwse-resize}
 .dsh-mermaid-studio .mg-smart-guide{position:absolute;pointer-events:none;border-color:#647ee8;border-style:dashed;border-width:0;z-index:1}.dsh-mermaid-studio .mg-smart-guide-x{height:200000px;top:-100000px;border-left-width:1px}.dsh-mermaid-studio .mg-smart-guide-y{width:200000px;left:-100000px;border-top-width:1px}
 @media(pointer:coarse){.dsh-mermaid-studio .mg-route-handle{width:28px;height:28px}.dsh-mermaid-studio .mg-design-box-handle{width:32px;height:32px}}
+
+/* One native loose-mode handle per physical port. The outside edge of its
+   hit area is the anchor; the dot is centered on that same boundary. */
+.dsh-mermaid-studio .mg-canvas .react-flow__handle.mg-connection-port{width:14px;height:14px;min-width:14px;min-height:14px;border:0;background:transparent;z-index:5}
+.dsh-mermaid-studio .mg-connection-port::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#252637;border:1.5px solid white;box-sizing:content-box;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-top{transform:translate(-50%,0)}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-bottom{transform:translate(-50%,-100%)}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-left{transform:translate(0,-50%)}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-right{transform:translate(-100%,-50%)}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-top::after{top:0}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-bottom::after{top:100%}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-left::after{left:0}
+.dsh-mermaid-studio .mg-connection-port.react-flow__handle-right::after{left:100%}
+.dsh-mermaid-studio .mg-connection-port:hover::after,.dsh-mermaid-studio .mg-connection-port.connectingto::after{background:#647ee8;box-shadow:0 0 0 3px #647ee844}
+@media(pointer:coarse){.dsh-mermaid-studio .mg-canvas .react-flow__handle.mg-connection-port{width:22px;height:22px;min-width:22px;min-height:22px}}

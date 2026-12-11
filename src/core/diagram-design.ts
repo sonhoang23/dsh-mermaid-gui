@@ -1,11 +1,13 @@
 import {ensureTextSize} from './workspace'
 import {splitStyle,withStyle} from './diagram-style'
 import type {MermaidIR} from './ir-types'
+import {PORT_IDS,defaultPorts} from './connection-ports'
+import type {PortId,PortCount,PortEdit} from './connection-ports'
 
-export type NodeDesign={width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
+export type NodeDesign={ports?:PortCount;width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
 export type GroupDesign={width?:number;height?:number;fill?:string;stroke?:string;ink?:string;radius?:number;strokeWidth?:number}
 export type Waypoint={x:number;y:number}
-export type EdgeDesign={waypoints?:Waypoint[];color?:string;width?:number;route?:'straight'|'orthogonal'|'curve'|'avoid';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
+export type EdgeDesign={waypoints?:Waypoint[];color?:string;width?:number;route?:'straight'|'orthogonal'|'curve'|'avoid';offset?:number;labelColor?:string;sourceSide?:'auto'|PortId;targetSide?:'auto'|PortId;dash?:'solid'|'dashed'|'dotted'}
 export type Annotation={id:string;text:string;x:number;y:number;width:number;height:number;kind:'title'|'note'|'text'|'divider';fill:string;stroke:string;ink:string;fontSize:number}
 export type DiagramDesign={nodes:Record<string,NodeDesign>;groups:Record<string,GroupDesign>;edges:Record<string,EdgeDesign>;annotations:Annotation[]}
 export const emptyDesign=():DiagramDesign=>({nodes:{},groups:{},edges:{},annotations:[]})
@@ -18,9 +20,9 @@ const choice=(...values:string[])=>(v:unknown)=>typeof v==='string'&&values.incl
 const number=(lo:number,hi:number)=>(v:unknown)=>range(v,lo,hi)
 const text=(v:unknown)=>typeof v==='string'&&v.length<=2000&&!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v)
 type Rule=(v:unknown)=>boolean
-const nodeRules={width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
+const nodeRules={ports:(v:unknown)=>v===2||v===4||v===8,width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
 const groupRules={width:number(100,4000),height:number(80,4000),fill:hex,stroke:hex,ink:hex,radius:number(0,60),strokeWidth:number(.5,8)}
-const edgeRules={waypoints:(v:unknown)=>Array.isArray(v)&&v.length<=12&&v.every(p=>object(p)&&Object.keys(p).length===2&&range(p.x,-1000000,1000000)&&range(p.y,-1000000,1000000)),color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve','avoid'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
+const edgeRules={waypoints:(v:unknown)=>Array.isArray(v)&&v.length<=12&&v.every(p=>object(p)&&Object.keys(p).length===2&&range(p.x,-1000000,1000000)&&range(p.y,-1000000,1000000)),color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve','avoid'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto',...PORT_IDS),targetSide:choice('auto',...PORT_IDS),dash:choice('solid','dashed','dotted')}
 const noteRules={id:(v:unknown)=>typeof v==='string'&&id(v),text,x:number(-1000000,1000000),y:number(-1000000,1000000),width:number(20,4000),height:number(10,4000),kind:choice('title','note','text','divider'),fill:hex,stroke:hex,ink:hex,fontSize:number(8,48)}
 function checkedRecord(v:unknown,rules:Record<string,Rule>,required=false){
   if(!object(v)||Object.keys(v).some(k=>!Object.hasOwn(rules,k)||!rules[k](v[k]))||required&&Object.keys(v).length!==Object.keys(rules).length)throw Error('Invalid design properties.')
@@ -116,10 +118,25 @@ export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal
 }
 
 export type ConnectorSide='top'|'right'|'bottom'|'left'
-export function connectorSides(direction:MermaidIR['direction'],edge?:EdgeDesign):{source:ConnectorSide;target:ConnectorSide}{
-  const defaults:Record<MermaidIR['direction'],[ConnectorSide,ConnectorSide]>={TD:['bottom','top'],TB:['bottom','top'],BT:['top','bottom'],LR:['right','left'],RL:['left','right']}
-  const [a,b]=defaults[direction]
+export function connectorSides(direction:MermaidIR['direction'],edge?:EdgeDesign):{source:PortId;target:PortId}{
+  const [a,b]=defaultPorts(direction)
   return {source:edge?.sourceSide&&edge.sourceSide!=='auto'?edge.sourceSide:a,target:edge?.targetSide&&edge.targetSide!=='auto'?edge.targetSide:b}
+}
+/** Map design through the exact validated writer order, never guess by an
+ * endpoint string when parallel edges exist. Explicit reconnect carries style. */
+export function designAfterGraphWrite(design:DiagramDesign,before:MermaidIR,draft:MermaidIR,parsed:MermaidIR,edit?:PortEdit):DiagramDesign{
+  const result=reconcileDesign(design,before,draft)
+  if(draft.edges.length!==parsed.edges.length||draft.edges.some((e,i)=>e.source!==parsed.edges[i].source||e.target!==parsed.edges[i].target||e.label!==parsed.edges[i].label||e.head!==parsed.edges[i].head||e.style!==parsed.edges[i].style||e.length!==parsed.edges[i].length))throw Error('Connection order changed during source validation.')
+  const edges:Record<string,EdgeDesign>={}
+  for(let i=0;i<draft.edges.length;i++){
+    const e=draft.edges[i],old=before.edges.find(x=>x.id===e.id)
+    const unique=draft.edges.filter(x=>x.id===e.id).length===1
+    const existing=unique&&old&&(old.source===e.source&&old.target===e.target||edit?.index===i)?design.edges[old.id]:undefined
+    const value=existing??result.edges[e.id]
+    if(edit?.index===i)edges[parsed.edges[i].id]={...value,sourceSide:edit.source,targetSide:edit.target}
+    else if(value)edges[parsed.edges[i].id]=value
+  }
+  return {...result,edges}
 }
 export function connectorAnchor(rect:{x:number;y:number;width:number;height:number},side:ConnectorSide){
   return {x:rect.x+(side==='left'?0:side==='right'?rect.width:rect.width/2),y:rect.y+(side==='top'?0:side==='bottom'?rect.height:rect.height/2)}

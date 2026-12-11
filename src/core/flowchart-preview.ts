@@ -1,4 +1,5 @@
-import {emptyDesign,nodeSize,nodeSizes,connectorPath,connectorSides,connectorAnchor} from './diagram-design'
+import {emptyDesign,nodeSize,nodeSizes,connectorPath,connectorSides} from './diagram-design'
+import {worldPort,portSide,SHAPE_POLYGONS} from './connection-ports'
 import type {DiagramDesign} from './diagram-design'
 import {computeLayout} from './dagre'
 import {reconcilePositions} from './layout-memory'
@@ -11,7 +12,7 @@ import type {DiagramStyle} from './diagram-style'
 const esc=(v:string)=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')
 const color=(v:string|undefined,fallback:string)=>v&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback
 const num=(v:number)=>Math.round(v*1000)/1000
-const polygon:Partial<Record<IRNode['shape'],string>>={rhombus:'80,1 159,30 80,59 1,30',hexagon:'20,1 140,1 159,30 140,59 20,59 1,30',asymmetric:'1,1 138,1 159,30 138,59 1,59',parallelogram:'18,1 159,1 142,59 1,59',parallelogram_alt:'1,1 142,1 159,59 18,59',trapezoid:'20,1 140,1 159,59 1,59',trapezoid_alt:'1,1 159,1 140,59 20,59'}
+const polygon=SHAPE_POLYGONS
 function shape(node:IRNode,look:string):string{
   if(polygon[node.shape])return '<polygon points="'+polygon[node.shape]+'"/>'
   if(node.shape==='circle')return '<circle cx="80" cy="30" r="28"/>'
@@ -51,7 +52,7 @@ export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:D
   const pos=reconcilePositions(memory,ir.direction,computeLayout(ir.nodes,ir.edges,ir.subgraphs,ir.direction,undefined,nodeSizes(design)))
   const frames=groupFrames(ir,ir.nodes.map(n=>({id:n.id,position:pos[n.id]})),design)
   const obstacles=ir.nodes.map(n=>({id:n.id,...pos[n.id],...nodeSize(design,n.id)}))
-  const routeFor=(e:MermaidIR['edges'][number])=>{const ed=design.edges[e.id],as=nodeSize(design,e.source),bs=nodeSize(design,e.target),sides=connectorSides(ir.direction,ed),a=connectorAnchor({...pos[e.source],...as},sides.source),b=connectorAnchor({...pos[e.target],...bs},sides.target);return connectorPath(a.x,a.y,b.x,b.y,sides.source==='left'||sides.source==='right',ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset,ed?.waypoints,ed?.route==='avoid'?obstacles.filter(o=>o.id!==e.source&&o.id!==e.target):[])}
+  const routeFor=(e:MermaidIR['edges'][number])=>{const ed=design.edges[e.id],as=nodeSize(design,e.source),bs=nodeSize(design,e.target),sides=connectorSides(ir.direction,ed),a=worldPort({...pos[e.source],...as},ir.nodes.find(n=>n.id===e.source)!.shape,sides.source,design.nodes[e.source]?.radius),b=worldPort({...pos[e.target],...bs},ir.nodes.find(n=>n.id===e.target)!.shape,sides.target,design.nodes[e.target]?.radius);return connectorPath(a.x,a.y,b.x,b.y,portSide(sides.source)==='left'||portSide(sides.source)==='right',ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset,ed?.waypoints,ed?.route==='avoid'?obstacles.filter(o=>o.id!==e.source&&o.id!==e.target):[])}
   const routes=new Map(ir.edges.map(e=>[e.id,routeFor(e)]))
   const rects=[...ir.nodes.map(n=>({...pos[n.id],...nodeSize(design,n.id)})),...frames,...design.annotations,...Array.from(routes.values()).flatMap(r=>r.points.map(p=>({...p,width:0,height:0})))]
   const minX=Math.min(...rects.map(r=>r.x))-36,minY=Math.min(...rects.map(r=>r.y))-36
