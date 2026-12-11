@@ -672,6 +672,44 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  // AD-01–09: exercise the complete bounded design panel and export on desktop and touch.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile',acceptDownloads:true}),p=await ctx.newPage()
+    p.on('pageerror',e=>errors.push('advanced design '+name+': '+e.message))
+    try{
+      await p.goto(url)
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      if(await compact(p))await p.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await p.getByRole('button',{name:'Advanced Design',exact:true}).click()
+      const panel=p.getByRole('region',{name:'Advanced Design'})
+      await panel.getByRole('combobox',{name:'Design object'}).selectOption('A')
+      await panel.getByRole('spinbutton',{name:'Width',exact:true}).fill('240')
+      await panel.getByRole('spinbutton',{name:'Height',exact:true}).fill('100')
+      await panel.getByRole('spinbutton',{name:'Position X'}).fill('123')
+      await panel.getByRole('spinbutton',{name:'Position Y'}).fill('456')
+      await panel.getByRole('button',{name:'Edge',exact:true}).click()
+      await panel.getByRole('combobox',{name:'Routing'}).selectOption('orthogonal')
+      await panel.getByRole('combobox',{name:'Source port'}).selectOption('right')
+      await panel.getByRole('button',{name:'Annotations',exact:true}).click()
+      await panel.getByRole('button',{name:'Add title'}).click()
+      await panel.getByRole('textbox',{name:'Annotation text'}).fill('My workflow')
+      await panel.getByRole('button',{name:'Apply design'}).click()
+      await p.waitForFunction(()=>document.querySelector('.react-flow__node[data-id="A"] .mg-node')?.getBoundingClientRect().width>0&&document.querySelector('.react-flow__node[data-id="A"] .mg-node')?.style.width==='240px')
+      await visible(p.locator('[data-annotation-id="Note1"]'))
+      await p.getByRole('button',{name:'Preview',exact:true}).click()
+      const img=p.getByRole('img',{name:'Mermaid diagram preview'})
+      await imageReady(img)
+      await download(p,'SVG ↓',async data=>{const s=data.toString();assert.match(s,/My workflow/);assert.match(s,/translate\(123 456\)/);assert.match(s,/data-node-id="A"/)})
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      await checkSource(p,/%% dsh-mermaid-design-v1 /)
+      await p.getByRole('button',{name:'Undo',exact:true}).click()
+      assert.doesNotMatch(await p.getByRole('textbox',{name:'Mermaid source'}).inputValue(),/dsh-mermaid-design-v1/)
+      await p.getByRole('button',{name:'Redo',exact:true}).click()
+      await checkSource(p,/%% dsh-mermaid-design-v1 /)
+      await p.screenshot({path:join(output,'advanced-design-'+name+'.png')})
+      console.log('PASS ADVANCED DESIGN '+name+': node size/position, edge route/port, annotation, SVG and history')
+    }finally{await ctx.close()}
+  }
   // Style Studio tests precede the longer interaction suites so regressions
   // have their own evidence. Theme rendering is isolated from the next diagram.
   for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){

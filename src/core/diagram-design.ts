@@ -4,7 +4,7 @@ import type {MermaidIR} from './ir-types'
 
 export type NodeDesign={width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
 export type GroupDesign={width?:number;height?:number;fill?:string;stroke?:string;ink?:string;radius?:number;strokeWidth?:number}
-export type EdgeDesign={color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;dash?:'solid'|'dashed'|'dotted'}
+export type EdgeDesign={color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
 export type Annotation={id:string;text:string;x:number;y:number;width:number;height:number;kind:'title'|'note'|'text'|'divider';fill:string;stroke:string;ink:string;fontSize:number}
 export type DiagramDesign={nodes:Record<string,NodeDesign>;groups:Record<string,GroupDesign>;edges:Record<string,EdgeDesign>;annotations:Annotation[]}
 export const emptyDesign=():DiagramDesign=>({nodes:{},groups:{},edges:{},annotations:[]})
@@ -19,7 +19,7 @@ const text=(v:unknown)=>typeof v==='string'&&v.length<=2000&&!/[\u0000-\u0008\u0
 type Rule=(v:unknown)=>boolean
 const nodeRules={width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
 const groupRules={width:number(100,4000),height:number(80,4000),fill:hex,stroke:hex,ink:hex,radius:number(0,60),strokeWidth:number(.5,8)}
-const edgeRules={color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,dash:choice('solid','dashed','dotted')}
+const edgeRules={color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
 const noteRules={id:(v:unknown)=>typeof v==='string'&&id(v),text,x:number(-1000000,1000000),y:number(-1000000,1000000),width:number(20,4000),height:number(10,4000),kind:choice('title','note','text','divider'),fill:hex,stroke:hex,ink:hex,fontSize:number(8,48)}
 function checkedRecord(v:unknown,rules:Record<string,Rule>,required=false){
   if(!object(v)||Object.keys(v).some(k=>!Object.hasOwn(rules,k)||!rules[k](v[k]))||required&&Object.keys(v).length!==Object.keys(rules).length)throw Error('Invalid design properties.')
@@ -76,4 +76,14 @@ export function gridPositions(ids:readonly string[],design:DiagramDesign,columns
 export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0){
   const mx=(ax+bx)/2+(horizontal?offset:0),my=(ay+by)/2+(horizontal?0:offset)
   return {x:mx,y:my,d:route==='straight'?`M${ax} ${ay} L${bx} ${by}`:route==='orthogonal'?(horizontal?`M${ax} ${ay} H${mx} V${by} H${bx}`:`M${ax} ${ay} V${my} H${bx} V${by}`):`M${ax} ${ay} C${horizontal?mx:ax} ${horizontal?ay:my} ${horizontal?mx:bx} ${horizontal?by:my} ${bx} ${by}`}
+}
+
+export type ConnectorSide='top'|'right'|'bottom'|'left'
+export function connectorSides(direction:MermaidIR['direction'],edge?:EdgeDesign):{source:ConnectorSide;target:ConnectorSide}{
+  const defaults:Record<MermaidIR['direction'],[ConnectorSide,ConnectorSide]>={TD:['bottom','top'],TB:['bottom','top'],BT:['top','bottom'],LR:['right','left'],RL:['left','right']}
+  const [a,b]=defaults[direction]
+  return {source:edge?.sourceSide&&edge.sourceSide!=='auto'?edge.sourceSide:a,target:edge?.targetSide&&edge.targetSide!=='auto'?edge.targetSide:b}
+}
+export function connectorAnchor(rect:{x:number;y:number;width:number;height:number},side:ConnectorSide){
+  return {x:rect.x+(side==='left'?0:side==='right'?rect.width:rect.width/2),y:rect.y+(side==='top'?0:side==='bottom'?rect.height:rect.height/2)}
 }

@@ -77,3 +77,6 @@ Open catalog from standalone and workspace; verify 28 entries, group and text se
 
 ### Session 028 preferences
 Set Vietnamese/dark theme, reload, open another Studio tab/file, confirm values; switch language in another browser tab, verify synchronization. Change panel width/orientation, snap/map and favorites, reload; check reset, denied/corrupt storage fallback and unchanged diagram files. Mobile actual host and desktop webview acceptance separate.
+
+### Advanced Design (AD-09)
+Use the Workflow design template inspired by the supplied visible reference, not a copy of its obscured text. In an actual disposable DSH workspace on desktop and mobile: edit node size and coordinates, group color/minimum dimensions, edge ports/orthogonal offset and pattern, title/note, grid; apply, save, reopen, verify relative positions and readable labels in Studio Preview and SVG/PNG. Verify undo/redo and standard Mermaid auto layout separately (editor-only metadata ignored). Record exact SHA and results. Direct resize handles require actual pointer acceptance; no ELK, obstacle avoidance or arbitrary waypoints claim. Actual host acceptance pending.

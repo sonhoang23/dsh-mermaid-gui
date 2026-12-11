@@ -497,3 +497,5 @@
 .dsh-mermaid-studio .mg-design-annotation{position:absolute;box-sizing:border-box;border:1px solid;border-radius:3px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;overflow:hidden;padding:6px;pointer-events:none}
 .dsh-mermaid-studio .mg-annotation-title{font-weight:700}.dsh-mermaid-studio .mg-annotation-divider{height:0!important;padding:0;border-width:1px 0 0;background:transparent!important}
 .dsh-mermaid-studio .mg-design-edge-label{position:absolute;font-size:12px;pointer-events:none;background:var(--mg-diagram-background,#fff);padding:2px}
+
+.dsh-mermaid-studio .mg-node .react-flow__resize-control{z-index:3}.dsh-mermaid-studio .mg-design-panel nav button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,transparent)}

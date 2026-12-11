@@ -1,4 +1,4 @@
-import {emptyDesign,nodeSize,nodeSizes,connectorPath} from './diagram-design'
+import {emptyDesign,nodeSize,nodeSizes,connectorPath,connectorSides,connectorAnchor} from './diagram-design'
 import type {DiagramDesign} from './diagram-design'
 import {computeLayout} from './dagre'
 import {reconcilePositions} from './layout-memory'
@@ -35,10 +35,11 @@ function labelLines(label:string,limit:number):string[]{
   if(line)out.push(line)
   return out
 }
-function labelText(label:string,x:number,y:number,size:number,ink:string,maxWidth=146):string{
+function labelText(label:string,x:number,y:number,size:number,ink:string,maxWidth=146,align:'left'|'center'|'right'='center'):string{
   const lines=labelLines(label,Math.max(4,Math.floor(maxWidth/(size*.65))))
+  x+=align==='left'?-maxWidth/2:align==='right'?maxWidth/2:0
   const step=size*1.15
-  return '<text x="'+num(x)+'" y="'+num(y-(lines.length-1)*step/2+size*.34)+'" fill="'+ink+'" stroke="none" font-size="'+size+'" text-anchor="middle">'+lines.map((line,i)=>'<tspan x="'+num(x)+'" dy="'+(i?num(step):0)+'">'+esc(line)+'</tspan>').join('')+'</text>'
+  return '<text x="'+num(x)+'" y="'+num(y-(lines.length-1)*step/2+size*.34)+'" fill="'+ink+'" stroke="none" font-size="'+size+'" text-anchor="'+(align==='left'?'start':align==='right'?'end':'middle')+'">'+lines.map((line,i)=>'<tspan x="'+num(x)+'" dy="'+(i?num(step):0)+'">'+esc(line)+'</tspan>').join('')+'</text>'
 }
 /** Static SVG for the editable subset, using exactly the canvas world positions.
  * No DOM snapshot, HTML labels, imported CSS or untrusted markup. */
@@ -54,15 +55,15 @@ export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:D
   const width=Math.max(...rects.map(r=>r.x+r.width))-minX+36,height=Math.max(...rects.map(r=>r.y+r.height))-minY+36
   if(![minX,minY,width,height].every(Number.isFinite)||width<=0||height<=0||width>2_100_000||height>2_100_000)throw Error('Flowchart layout is outside the preview bounds.')
   const groups=frames.map(g=>{const d=design.groups[g.id];return '<g><rect x="'+num(g.x)+'" y="'+num(g.y)+'" width="'+num(g.width)+'" height="'+num(g.height)+'" rx="'+(d?.radius??8)+'" fill="'+(d?.fill??secondary)+'" fill-opacity="'+(d?.fill?1:.2)+'" stroke="'+(d?.stroke??border)+'" stroke-width="'+(d?.strokeWidth??1.5)+'" stroke-dasharray="6 4"/>'+labelText(g.label,g.x+g.width/2,g.y+14,12,d?.ink??ink,g.width-12)+'</g>'}).join('')
-  const horizontal=ir.direction==='LR'||ir.direction==='RL',reverse=ir.direction==='RL'||ir.direction==='BT'
+  const edgeColors=Array.from(new Set(ir.edges.map(e=>design.edges[e.id]?.color??line)))
   const edges=ir.edges.map(e=>{
     const a=pos[e.source],b=pos[e.target];if(!a||!b)return ''
     const as=nodeSize(design,e.source),bs=nodeSize(design,e.target),ed=design.edges[e.id]
-    const ax=a.x+(horizontal?(reverse?0:as.width):as.width/2),ay=a.y+(horizontal?as.height/2:reverse?0:as.height)
-    const bx=b.x+(horizontal?(reverse?bs.width:0):bs.width/2),by=b.y+(horizontal?bs.height/2:reverse?bs.height:0)
+    const sides=connectorSides(ir.direction,ed),start=connectorAnchor({...a,...as},sides.source),end=connectorAnchor({...b,...bs},sides.target)
+    const {x:ax,y:ay}=start,{x:bx,y:by}=end,horizontal=sides.source==='left'||sides.source==='right'
     const route=connectorPath(ax,ay,bx,by,horizontal,ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset)
     const mx=route.x,my=route.y
-    const marker=e.head==='arrow'?' marker-end="url(#studio-arrow)"':e.head==='circle'?' marker-end="url(#studio-circle)"':e.head==='cross'?' marker-end="url(#studio-cross)"':''
+    const marker=e.head==='arrow'?' marker-end="url(#studio-arrow-'+edgeColors.indexOf(ed?.color??line)+')"':e.head==='circle'?' marker-end="url(#studio-circle)"':e.head==='cross'?' marker-end="url(#studio-cross)"':''
     return '<g><path d="'+route.d+'" fill="none" stroke="'+(ed?.color??line)+'" stroke-width="'+(ed?.width??(e.style==='thick'?3:1.5))+'"'+(ed?.dash==='dashed'?' stroke-dasharray="8 5"':ed?.dash==='dotted'?' stroke-dasharray="2 4"':ed?.dash==='solid'?'':e.style==='dotted'?' stroke-dasharray="5 4"':'')+marker+'/>'+(e.label?labelText(e.label,mx,my-8,Math.min(size,14),ed?.labelColor??ink,180):'')+'</g>'
   }).join('')
   const nodes=ir.nodes.map(n=>{
@@ -74,8 +75,9 @@ export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:D
     while(fitted>5&&labelLines(n.label,Math.max(4,Math.floor(maxWidth/(fitted*.65)))).length*fitted*1.15> (ns.height*(n.shape==='rhombus'?.5:.8)))fitted--
     const rectShape=n.shape==='rect'||n.shape==='round'||n.shape==='stadium'
     const geometry=rectShape&&nd?.radius!==undefined?'<rect x="1" y="1" width="'+(ns.width-2)+'" height="'+(ns.height-2)+'" rx="'+nd.radius+'"/>':'<g transform="scale('+(ns.width/160)+' '+(ns.height/60)+')">'+shape(n,look)+'</g>'
-    return '<g data-node-id="'+esc(n.id)+'" transform="translate('+num(p.x)+' '+num(p.y)+')"><title>'+esc(n.label)+'</title><g fill="'+nodeFill+'" stroke="'+nodeBorder+'" stroke-width="'+(nd?.strokeWidth??(look==='handDrawn'?2:1.5))+'">'+geometry+'</g>'+labelText(n.label,ns.width/2,ns.height/2,fitted,nd?.ink??ink,maxWidth)+'</g>'
+    return '<g data-node-id="'+esc(n.id)+'" transform="translate('+num(p.x)+' '+num(p.y)+')"><title>'+esc(n.label)+'</title><g fill="'+nodeFill+'" stroke="'+nodeBorder+'" stroke-width="'+(nd?.strokeWidth??(look==='handDrawn'?2:1.5))+'">'+geometry+'</g>'+labelText(n.label,ns.width/2,ns.height/2,fitted,nd?.ink??ink,maxWidth,nd?.align)+'</g>'
   }).join('')
+  const arrowDefs=edgeColors.map((c,i)=>'<marker id="studio-arrow-'+i+'" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="'+c+'"/></marker>').join('')
   const annotations=design.annotations.map(a=>'<g data-annotation-id="'+esc(a.id)+'">'+(a.kind==='divider'?'<path d="M'+a.x+' '+(a.y+a.height/2)+' H'+(a.x+a.width)+'" stroke="'+a.stroke+'" stroke-width="2"/>':(a.kind==='text'?'':'<rect x="'+a.x+'" y="'+a.y+'" width="'+a.width+'" height="'+a.height+'" rx="3" fill="'+a.fill+'" stroke="'+a.stroke+'"/>')+labelText(a.text,a.x+a.width/2,a.y+a.height/2,a.fontSize,a.ink,a.width-12))+'</g>').join('')
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[minX,minY,width,height].map(num).join(' ')+'" width="'+num(width)+'" height="'+num(height)+'" font-family="'+esc(font)+'"><defs><marker id="studio-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="'+line+'"/></marker><marker id="studio-circle" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="'+background+'" stroke="'+line+'"/></marker><marker id="studio-cross" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 7 M7 1 L1 7" fill="none" stroke="'+line+'"/></marker></defs><rect x="'+num(minX)+'" y="'+num(minY)+'" width="'+num(width)+'" height="'+num(height)+'" fill="'+background+'"/>'+groups+edges+nodes+annotations+'</svg>'
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[minX,minY,width,height].map(num).join(' ')+'" width="'+num(width)+'" height="'+num(height)+'" font-family="'+esc(font)+'"><defs>'+arrowDefs+'<marker id="studio-circle" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="'+background+'" stroke="'+line+'"/></marker><marker id="studio-cross" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 7 M7 1 L1 7" fill="none" stroke="'+line+'"/></marker></defs><rect x="'+num(minX)+'" y="'+num(minY)+'" width="'+num(width)+'" height="'+num(height)+'" fill="'+background+'"/>'+groups+edges+nodes+annotations+'</svg>'
 }

@@ -4,7 +4,8 @@ import styles from './studio.css'
 import {DiagramFamilies} from './diagram-families'
 import {FAMILIES,familyByKind} from '../core/diagram-families'
 import {StyleStudio} from './style-studio'
-import {diagramBody,readDesign,withDesign,reconcileDesign} from '../core/diagram-design'
+import {workflowDesignTemplate} from '../core/design-templates'
+import {diagramBody,readDesign,withDesign,reconcileDesign,hasDesign} from '../core/diagram-design'
 import type {DiagramDesign} from '../core/diagram-design'
 import type {Positions} from '../core/ir-types'
 import {renderFlowchartPreview} from '../core/flowchart-preview'
@@ -149,7 +150,9 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const layoutIdentity=useRef(embeddedLayoutIdentity(initial))
   const currentLayoutIdentity=embeddedLayoutIdentity(source)
   if(layoutIdentity.current!==currentLayoutIdentity){layoutIdentity.current=currentLayoutIdentity;memory.current=restoreEmbeddedLayout(source)}
-  const persistLayout=Boolean(workspace&&!workspace.markdown)
+  let advancedLayout=false
+  try{advancedLayout=hasDesign(readDesign(source))||!!currentLayoutIdentity}catch{/* invalid metadata remains source-only */}
+  const persistLayout=Boolean(workspace&&!workspace.markdown)||advancedLayout
   const layoutHistory=useRef(emptyLayoutHistory())
   const [documentKey,setDocumentKey]=useState(0)
   const [studioScope]=useState(()=>String(++studioSequence))
@@ -431,6 +434,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label={t('Diagram templates')}>
       {compact&&<div className="mg-mobile-sheet-heading"><strong>{t('Templates')}</strong><button type="button" onClick={()=>setTemplatesOpen(false)}>Close templates</button></div>}
       <label className="mg-template-search">Search templates<input value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)} placeholder="Diagram type"/></label><label className="mg-template-search"><input type="checkbox" checked={favoriteOnly} onChange={e=>setFavoriteOnly(e.target.checked)}/>Favorites only</label>
+      {!favoriteOnly&&('workflow design ads data professional'.includes(templateQuery.trim().toLowerCase()))&&<div className="mg-template-card"><button type="button" disabled={busy} onClick={()=>{if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return;try{openDocument(workflowDesignTemplate(),'workflow-design.mmd');setMode('Visual');setTemplatesOpen(false)}catch(e){setIssue(String(e instanceof Error?e.message:e))}}}><strong>Workflow design</strong><span>Grouped channels, data, decisions and notes</span><small>Advanced Design + Studio layout</small></button></div>}
       {[...DIAGRAMS].sort((a,b)=>Number(favorites.includes(b.kind))-Number(favorites.includes(a.kind))).flatMap(d=>d.template&&(!favoriteOnly||favorites.includes(d.kind))&&(d.label+' '+d.template.label+' '+d.kind).toLowerCase().includes(templateQuery.trim().toLowerCase())?[<div className="mg-template-card" key={d.kind}><button type="button" disabled={busy} onClick={()=>{
         if(source!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return
         const template=d.template!

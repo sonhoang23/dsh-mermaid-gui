@@ -8,9 +8,9 @@ import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyfl
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import {canvasAppearance,splitStyle} from '../core/diagram-style'
 import {DesignPanel} from './design-panel'
-import {readDesign,nodeSize,nodeSizes,emptyDesign,connectorPath} from '../core/diagram-design'
+import {readDesign,nodeSize,nodeSizes,emptyDesign,connectorPath,connectorSides} from '../core/diagram-design'
 import type {DiagramDesign,NodeDesign,EdgeDesign} from '../core/diagram-design'
-import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react'
+import { BaseEdge, EdgeLabelRenderer, NodeResizer } from '@xyflow/react'
 import type {EdgeProps} from '@xyflow/react'
 import { computeLayout } from '../core/dagre'
 import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, safeId, setEdgeKind } from '../core/safe-flowchart'
@@ -27,7 +27,7 @@ import { groupFrames, translateMembers } from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
-type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign }, 'mermaidNode'>
+type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign;resize?:(width:number,height:number,x:number,y:number)=>void }, 'mermaidNode'>
 const polygon:Partial<Record<IRNode['shape'],string>>={
   rhombus:'80,1 159,30 80,59 1,30',
   hexagon:'20,1 140,1 159,30 140,59 20,59 1,30',
@@ -49,11 +49,14 @@ function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   return <div title={data.group?data.group+' / '+data.label:data.label} className={'mg-node mg-shape-' + data.shape + (vector?' mg-vector':'')+(selected ? ' mg-selected' : '')}
     style={{width:data.design?.width,height:data.design?.height,color:data.design?.ink,borderRadius:vector?undefined:data.design?.radius,borderWidth:vector?undefined:data.design?.strokeWidth,...(vector?{}:{backgroundColor:data.design?.fill??data.color,borderColor:data.design?.stroke??data.borderColor})}}>
     <Handle type="target" position={target} />
+    {data.resize&&<NodeResizer isVisible={selected} minWidth={60} minHeight={30} maxWidth={1200} maxHeight={800} onResizeEnd={(_,p)=>data.resize?.(p.width,p.height,p.x,p.y)}/>}
+    {([["top",Position.Top],["right",Position.Right],["bottom",Position.Bottom],["left",Position.Left]] as const).map(([id,pos])=><Handle key={"t-"+id} id={"t-"+id} type="target" position={pos} isConnectable={false} style={{opacity:0,pointerEvents:"none"}}/>)}
     {vector && <svg className="mg-shape-svg" viewBox="0 0 160 60" aria-hidden="true" preserveAspectRatio="none" style={{fill:data.design?.fill??data.color,stroke:data.design?.stroke??data.borderColor,strokeWidth:data.design?.strokeWidth}}>
       {points?<polygon points={points}/>:data.shape==='circle'?<circle cx="80" cy="30" r="28"/>:data.shape==='cylinder'?<><path d="M1 10 Q80 -7 159 10 V50 Q80 67 1 50 Z"/><path d="M1 10 Q80 27 159 10" fill="none"/></>:<><rect x="1" y="1" width="158" height="58" rx="4"/><path d="M14 1V59M146 1V59" fill="none"/></>}
     </svg>}
-    <div className="mg-node-label" style={{fontSize:data.design?.fontSize,textAlign:data.design?.align,maxWidth:data.design?.width?data.design.width*.8:undefined}}>{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
+    <div className="mg-node-label" style={{fontSize:data.design?.fontSize,textAlign:data.design?.align,width:data.design?.align?'100%':undefined,maxWidth:data.design?.width?data.design.width*.8:undefined}}>{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
     <Handle type="source" position={source} />
+    {([["top",Position.Top],["right",Position.Right],["bottom",Position.Bottom],["left",Position.Left]] as const).map(([id,pos])=><Handle key={"s-"+id} id={"s-"+id} type="source" position={pos} isConnectable={false} style={{opacity:0,pointerEvents:"none"}}/>)}
   </div>
 }
 const nodeTypes = { mermaidNode: MermaidNode }
@@ -109,7 +112,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const [newGroupLabel,setNewGroupLabel]=useState('')
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
-  const displayNodes=useMemo(()=>nodes.map(n=>({...n,selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected])
+  const displayNodes=useMemo(()=>nodes.map(n=>({...n,data:{...n.data,resize:!busy&&!groupMode&&selected?.kind==='node'&&selected.id===n.id?(width:number,height:number,x:number,y:number)=>{const next=structuredClone(design);next.nodes[n.id]={...next.nodes[n.id],width:Math.round(width),height:Math.round(height)};if(!onDesignChange(next,{[n.id]:{x,y}}))setNodes(layout(ir,memory.current,design))}:undefined},selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected,busy,design,onDesignChange,ir,memory])
   useEffect(()=>{setGroupIds(prev=>prev.filter(id=>ir.nodes.some(n=>n.id===id)))},[ir])
   const [menu,setMenu]=useState<{kind:'node'|'edge';id:string;x:number;y:number}|null>(null)
   const matches=useMemo(()=>findNodes(ir.nodes,query),[ir.nodes,query])
@@ -158,8 +161,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     setNodes(layout(ir,memory.current,design))
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory,design])
-  const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id];return ({ id:e.id, source:e.source, target:e.target,
-    label:e.label, type:d?'studioDesign':appearance?.edgeType,data:d?{design:d,horizontal:ir.direction==='LR'||ir.direction==='RL'}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
+  const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id],sides=connectorSides(ir.direction,d);return ({ id:e.id, source:e.source, target:e.target,
+    label:e.label, sourceHandle:d?.sourceSide&&d.sourceSide!=='auto'?'s-'+sides.source:undefined,targetHandle:d?.targetSide&&d.targetSide!=='auto'?'t-'+sides.target:undefined,type:d?'studioDesign':appearance?.edgeType,data:d?{design:d,horizontal:sides.source==='left'||sides.source==='right'}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
     labelStyle:appearance||d?{fill:d?.labelColor??appearance?.primaryTextColor??'#334155',fontFamily:appearance?.font,fontSize:appearance?.size}:undefined,
     labelBgStyle:appearance?{fill:appearance.background}:undefined,
     style:{stroke:d?.color??appearance?.lineColor,strokeDasharray:d?.dash==='dashed'?'8 5':d?.dash==='dotted'?'2 4':d?.dash==='solid'?undefined:e.style==='dotted'?'5 4':undefined,strokeWidth:d?.width??(e.style==='thick'?3:1.5)},
@@ -469,7 +472,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           <ViewportPortal>
             {design.annotations.map(a=><div key={a.id} data-annotation-id={a.id} className={'mg-design-annotation mg-annotation-'+a.kind} style={{left:a.x,top:a.y,width:a.width,height:a.height,background:a.kind==='text'?'transparent':a.fill,borderColor:a.kind==='text'?'transparent':a.stroke,color:a.ink,fontSize:a.fontSize}}>{a.text}</div>)}
             {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke,borderRadius:design.groups[frame.id]?.radius,borderWidth:design.groups[frame.id]?.strokeWidth,color:design.groups[frame.id]?.ink}}>
-              <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id}
+              <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id} style={{color:design.groups[frame.id]?.ink,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke}}
                 onClick={e=>{e.stopPropagation();selectFrame(frame.id)}}
                 onPointerDown={e=>{
                   if(busy||e.button!==0)return

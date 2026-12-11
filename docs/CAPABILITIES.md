@@ -3,7 +3,7 @@ Renderer dependency is locked to Mermaid 11.17.2. Header recognition is descript
 
 | Family | Visual subset | Protected / deferred examples |
 |---|---|---|
-| Flowchart | 13 shapes, links, explicit nested groups, safe hex styles/classes, plain comments, layout memory | Implicit membership, advanced shapes/styles, directives |
+| Flowchart | 13 shapes, links, explicit nested groups, safe hex styles/classes, plain comments, layout memory; Advanced Design: node size, group minima, per-edge route/port/style, annotations, grid | Implicit membership, unsupported shapes/styles, arbitrary directives; ELK, obstacle avoidance, drag waypoints and free group resizing not implemented |
 | Sequence | Explicit participants, messages, bounded fragments | Implicit participants, notes, activation, advanced arrows |
 | Class | Explicit classes, fields/methods, relationships | Generics, namespaces, complex members |
 | ER | Explicit entities, attributes/keys, cardinalities | Implicit entities, subgraphs, advanced syntax |
