@@ -432,3 +432,8 @@ Parent: 755c6a0269f1cbd7710cc6346ea78969aaa2a656. Checkpoint: commit containing 
 - Add Linux/Windows frozen-install check/package CI matrix, exact commit in candidate manifest, package/Cordis/server/client identity assertions and portable SHA-256/commit verification. Preserve private package version and main's legacy identity; no automatic publication.
 - Add distribution/rollback guide, P1–P6 readiness matrix, draft release notes and evidence record. Update bilingual quick-start, changelog and stale historical integration/acceptance descriptions (workspace picker and Markdown actions are implemented, live acceptance pending). Keep all technical roadmap gates.
 - Validation: Session 024 latest CI passed (48695862439); Session 025 CI pending at implementation. New matrix, artifact verifier and expanded all-family mobile checks await CI. Actual DSH, Windows filesystem host, actual mobile, migration upgrade/rollback, GitHub About writes and real demo media still require external evidence. P6 stable publication is blocked by these gates; no release/tag/publish performed.
+
+### Session 026 follow-up — RL-02 platform and artifact verifier hardening
+Parent: 1b3e02a0c9d7dc33e59fa1d52fe69fb3c8b85e16. Checkpoint: commit containing this entry.
+- Normalize Cordis patch line endings before identity comparison for Windows Git checkout. Include distribution and release readiness docs in the strict package allowlist; add isolated verifier positive and negative tests (wrong commit, byte tamper, unsafe filename, non-experimental manifest) to CI.
+- New CI pending; no live host checks or publication.
