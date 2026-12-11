@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const pkg=JSON.parse(await readFile('package.json','utf8'))
+const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
+assert.match(commit,/^[0-9a-f]{40}$/)
 assert.equal(pkg.private,true,'This workflow prepares private experimental packages only.')
 assert.equal(pkg.dsh.manifestVersion,1)
 assert.equal(pkg.dsh.bundle.patch,'./cordis.patch.yml')
@@ -25,9 +27,11 @@ assert.equal(hash(a),hash(b),'Two packs of the same build must have identical by
 const paths=first.files.map(x=>x.path).sort()
 for(const path of ['package.json','lib/index.js','lib/client.js','cordis.patch.yml','src/assets/icon.svg','README.md','README.vi.md','LICENSE','CHANGELOG.md','docs/ACCEPTANCE.md','docs/HOST_API_AUDIT.md','docs/CAPABILITIES.md','docs/DSH_INTEGRATION.md'])assert.ok(paths.includes(path),'Missing '+path)
 for(const path of paths)assert.ok(/^(?:lib\/[^/]+|src\/assets\/icon\.svg|docs\/(?:ACCEPTANCE|CAPABILITIES|DSH_INTEGRATION|HOST_API_AUDIT)\.md|package\.json|README(?:\.vi)?\.md|LICENSE|CHANGELOG\.md|cordis\.patch\.yml)$/.test(path),'Unexpected packed file '+path)
-assert.ok((await readFile('lib/client.js','utf8')).includes('window.__ModuleLoader__.load'))
+assert.equal((await import('../lib/index.js')).name,pkg.name,'Server and package identity must match')
+assert.equal((await readFile('cordis.patch.yml','utf8')).trim(),'- insert:\n    - id: '+pkg.name+'\n      name: '+pkg.name,'Cordis and package identity must match')
+assert.ok((await readFile('lib/client.js','utf8')).includes('window.__ModuleLoader__.load({ id: '+JSON.stringify(pkg.name)),'Client and package identity must match')
 const artifact=join(root,first.filename)
 await writeFile(artifact,a)
-await writeFile(join(root,'manifest.json'),JSON.stringify({version:1,name:pkg.name,packageVersion:pkg.version,experimental:true,filename:first.filename,bytes:a.length,sha256:hash(a),files:paths},null,2)+'\n')
+await writeFile(join(root,'manifest.json'),JSON.stringify({version:1,name:pkg.name,packageVersion:pkg.version,experimental:true,commit,filename:first.filename,bytes:a.length,sha256:hash(a),files:paths},null,2)+'\n')
 for(const dir of dirs)await rm(dir,{recursive:true,force:true})
 console.log('Verified experimental package:',artifact,'SHA256',hash(a))

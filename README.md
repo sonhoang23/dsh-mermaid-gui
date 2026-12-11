@@ -158,6 +158,7 @@ See [installation, update and troubleshooting](docs/DSH_INTEGRATION.md).
 | Create a diagram | Open the DSH Studio tab → New / Templates → select a diagram type. |
 | Edit a flowchart | Add a node with +, drag to position, select nodes to edit/connect; select edges to insert/style/delete. |
 | Edit Mermaid text | Switch to Source or Split, then Preview. |
+| Preview while editing structured fields | Use Diagram preview → Back to editor; unapplied form input stays intact. |
 | Open a workspace diagram | With Better Sidebar, open a Mermaid file in Files or choose More → Open from Workspace. |
 | Edit a Markdown diagram | In Files, choose Edit Mermaid blocks, select a supported fence and Save. |
 | Save node positions | Drag nodes in a bound workspace flowchart → Save; reopen the same file to restore its Studio layout. |
@@ -175,6 +176,8 @@ Workspace writes are explicit and revision-checked; no silent overwrite or autom
 | [Diagram capability matrix](docs/CAPABILITIES.md) | Supported grammar and limitations by family |
 | [Acceptance checklist](docs/ACCEPTANCE.md) | Desktop, mobile, DSH and release verification |
 | [Host API audit](docs/HOST_API_AUDIT.md) | Host boundaries and known limitations |
+| [Distribution](docs/DISTRIBUTION.md) | Candidate artifacts, integrity checks and rollback |
+| [Release readiness](docs/RELEASE_READINESS.md) | Product completion and actual acceptance gates |
 | [Changelog](CHANGELOG.md) | Project changes |
 
 ## Development and roadmap

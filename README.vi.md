@@ -100,6 +100,7 @@ Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ 
 | Tạo biểu đồ | Mở tab Mermaid Studio → New / Templates. |
 | Chỉnh sửa flowchart | Nhấn +, kéo node, chọn node để sửa/kết nối hoặc chọn dây để chèn/sửa/xóa. |
 | Sửa mã Mermaid | Source hoặc Split; xem kết quả ở Preview. |
+| Xem trước khi chỉnh sửa form | Diagram preview → Back to editor; giữ nguyên nội dung chưa Apply. |
 | Mở tệp workspace | Với Better Sidebar, mở tệp trong Files hoặc More → Open from Workspace. |
 | Sửa biểu đồ Markdown | Files → Edit Mermaid blocks → chọn khối → Save. |
 | Lưu vị trí node | Kéo node trong flowchart workspace → Save; mở lại cùng tệp để khôi phục bố cục Studio. |
@@ -114,6 +115,7 @@ Không tự động ghi đè hoặc lưu tệp. Khi xung đột, so sánh bản 
 - [Cài đặt và tích hợp DSH](docs/DSH_INTEGRATION.md)
 - [Ma trận hỗ trợ biểu đồ](docs/CAPABILITIES.md)
 - [Danh sách kiểm thử nghiệm thu](docs/ACCEPTANCE.md)
+- [Phân phối và kiểm tra gói cài](docs/DISTRIBUTION.md) · [Tiến độ hoàn thiện và phát hành](docs/RELEASE_READINESS.md)
 - [Roadmap](docs/ROADMAP.md) · [Tiến độ](docs/PROGRESS.md) · [Changelog](CHANGELOG.md)
 - [Nhận diện sản phẩm và ảnh demo](docs/PRODUCT_IDENTITY.md)
 - [Hướng dẫn phát triển](README.md#development-and-roadmap)

@@ -39,7 +39,7 @@ Status: **experimental, not a stable release**. Package version remains 0.1.1. T
 | QP-05/06 | Review artifacts, repeat regression across actual DSH desktop/mobile | Not run |
 | RL-02/03 | Verify install/update/rollback from exact package and SHA; all blocking checks resolved | Not run |
 
-DW-03 host Markdown/chat entry, DW-04 host creation/Save As, DW-05 host explorer/recent/change detection and AI-03 remain blocked on verified target API/runtime contracts. Standalone alternatives are not claimed as host acceptance. No stable release while these roadmap dependencies or live acceptance remain outstanding.
+Explicit Better Sidebar Markdown actions, scoped workspace picker/create/Save As and recent paths are implemented against pinned v0.32.1 source and mock routes; actual runtime acceptance remains pending. Chat-inline interception, file-change subscriptions and AI-03 remain blocked on verified target API/runtime contracts. Standalone alternatives and mocks are not claimed as host acceptance. No stable release while these roadmap dependencies or live acceptance remain outstanding.
 
 ## Install and rollback
 
@@ -49,7 +49,7 @@ For rollback, use a separate checkout of the previously recorded working SHA (gi
 
 ## CI candidate artifact
 
-After check/build run pnpm pack:verify. The experimental-package artifact in CI contains a private tarball and manifest.json. This is an internal install candidate, not a release. Verify SHA-256 against the manifest; do not publish or install in production before host acceptance.
+After check/build run pnpm pack:verify. CI creates platform-specific private tarballs and manifest.json files with exact source commit and SHA-256. Verify with pnpm artifact:check or the [distribution guide](DISTRIBUTION.md). This is an internal install candidate, not a release. Verify SHA-256 against the manifest; do not publish or install in production before host acceptance.
 
 ### Mobile feedback regression (Session 012)
 User reports general functionality OK on live DSH but screenshot shows too little canvas. Retest current commit in the same mobile pane: default canvas uses most vertical space, menu actions accessible, open/close palette and inspector without shrinking canvas, pinch/drag/connect, keyboard input without clipping, Split Diagram/Code switching, theme and portrait/landscape. Confirm desktop pane remains usable. Chromium geometry thresholds are not actual iOS acceptance.
@@ -68,3 +68,6 @@ In a docked desktop and on mobile, select node/edge, open Inspector, verify comp
 
 ### Session 024 Inspector width
 Verify side panel defaults to 200px, drag and keyboard resize 180–300px, double-click/reset, no canvas resize, horizontal orientation keeps edited but unapplied field values, and Apply remains explicit. Verify long names, mobile sheet, and actual DSH pane stacking. Chromium test measures side and horizontal geometry; actual host acceptance remains separate.
+
+### Product release gate
+See [release readiness](RELEASE_READINESS.md) for P1–P6 status and the final decision record. CI includes Linux/Windows build/unit/pack and all-family narrow Chromium preview checks; actual DSH and mobile remain separate. Do not mark an unrun test passed.

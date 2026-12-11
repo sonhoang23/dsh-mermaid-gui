@@ -8,7 +8,11 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -22,9 +26,11 @@ jobs:
       - run: pnpm check
       - name: Verify private experimental package
         run: pnpm pack:verify
+      - name: Verify candidate checksum and commit
+        run: pnpm artifact:check release-candidate/manifest.json ${{ github.sha }}
       - uses: actions/upload-artifact@v4
         with:
-          name: experimental-package
+          name: ${{ matrix.os == 'windows-latest' && 'experimental-package-windows' || 'experimental-package' }}
           path: release-candidate/
           if-no-files-found: error
   browser:
