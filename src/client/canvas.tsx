@@ -124,6 +124,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(()=>{setPaletteOpen(!compact);setInspectorOpen(!compact);setToolsOpen(false);setSearchOpen(false);setGroupsOpen(false);setClassesOpen(false)},[compact])
   const [paletteWidth,setPaletteWidth]=useState<number>(PANEL_LIMITS.palette.initial)
   const [inspectorWidth,setInspectorWidth]=useState<number>(PANEL_LIMITS.inspector.initial)
+  const [horizontalInspector,setHorizontalInspector]=useState(false)
   const [inspectorOpen,setInspectorOpen]=useState(!compact)
   const [minimap,setMinimap]=useState(false)
   const [snap,setSnap]=useState(false)
@@ -422,7 +423,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       </form>)}
       <small className="mg-muted">Applying a class replaces direct fill/stroke on selected nodes. Unassign in Properties. Only safe hex colors are supported.</small>
     </div>}
-    <div className="mg-visual-body" style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
+    <div className="mg-visual-body" data-inspector-horizontal={compact&&inspectorOpen&&horizontalInspector} style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
       {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)} onClose={compact?()=>setPaletteOpen(false):undefined}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
       <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onPointerDownCapture={startHold} onPointerMoveCapture={moveHold} onPointerUpCapture={cancelHold} onPointerCancelCapture={cancelHold} onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
@@ -510,6 +511,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       {inspectorOpen&&<><PanelResize panel="inspector" width={inspectorWidth} onResize={setInspectorWidth}/><aside className="mg-inspector" aria-label="Inspector">
         <div className="mg-inspector-heading">
           <div className="mg-inspector-identity"><strong>{node?'Node properties':edge?'Connection properties':'Properties'}</strong>{node?<small title={node.id+(node.subgraph?' · '+groupPath(ir,node.subgraph):'')}>ID: {node.id}</small>:edge?<small title={edge.source+' → '+edge.target}>{edge.source} → {edge.target}</small>:<small>No selection</small>}</div>
+          {compact&&<button type="button" className="mg-inspector-orientation" aria-label={horizontalInspector?'Side inspector':'Horizontal inspector'} title={horizontalInspector?'Side inspector':'Horizontal inspector'} aria-pressed={horizontalInspector} onClick={()=>setHorizontalInspector(v=>!v)}>{horizontalInspector?'▥':'▤'}</button>}
           <button type="button" className="mg-inspector-close" aria-label="Close inspector" title="Close inspector" onClick={()=>setInspectorOpen(false)}>×</button>
         </div>
         {node?.subgraph&&<small className="mg-inspector-group" title={groupPath(ir,node.subgraph)}>{groupPath(ir,node.subgraph)}</small>}
@@ -522,9 +524,9 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           if (!safeLabel(label)|| (color&&!safeColor(color)) || (borderColor&&!safeColor(borderColor))) {setIssue('Use plain-text labels and #RRGGBB colors (or leave empty).'); return}
           mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.className=className||undefined;n.color=className?undefined:color||undefined;n.borderColor=className?undefined:borderColor||undefined})
         }}>
-          <label className="mg-inspector-field">Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
-          <label className="mg-inspector-field">Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
-          <label className="mg-inspector-field">Class<select name="className" defaultValue={node.className??''}><option value="">None</option>{(ir.classes??[]).map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+          <label className="mg-inspector-field mg-inspector-label">Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
+          <label className="mg-inspector-field mg-inspector-shape">Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
+          <label className="mg-inspector-field mg-inspector-class">Class<select name="className" defaultValue={node.className??''}><option value="">None</option>{(ir.classes??[]).map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
           <div className="mg-inspector-colors">
             <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
             <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>

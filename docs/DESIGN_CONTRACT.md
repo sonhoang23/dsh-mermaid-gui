@@ -165,3 +165,6 @@ All non-flowchart adapters share a searchable add/section overlay. Navigation us
 
 ## Session 023 — MG-202 compact Inspector
 Node and edge properties use a single header with identity and close action, inline label fields, paired colors or edge line/head, compact explicit Apply/Duplicate/Delete, and one connection row. Desktop compact overlay width 264px; full workbench and narrow mobile retain usable fields and touch targets. All inputs remain in the existing validated form; no automatic Apply, Save, grammar or history changes. Geometry target <=330px default node inspector height in 780x750 desktop dock, without shrinking canvas; actual host acceptance separate.
+
+## Session 024 — Inspector width and horizontal orientation
+Compact fine-pointer desktop side Inspector uses the same existing bounded width state as wide workbench (default 200px, 180–300px); an absolute separator resizes the overlay without affecting canvas dimensions. Optional horizontal top overlay uses three columns and leaves the canvas sides uncovered; switching orientation does not remount the form. Touch sheets keep full width and pair Shape/Class when the actual panel has enough space. No automatic Apply/Save, source or host changes. Geometry targets tested separately from live DSH.

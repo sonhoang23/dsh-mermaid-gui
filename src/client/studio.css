@@ -374,3 +374,41 @@
   .dsh-mermaid-studio .mg-inspector :is(input,select){min-height:44px;font-size:16px}
   .dsh-mermaid-studio .mg-inspector-actions button,.dsh-mermaid-studio .mg-inspector .mg-touch-connect button{min-height:44px;font-size:13px}
 }
+
+/* Width is an independent layout budget. Use the actual panel width instead
+   of the fixed dock overlay width; preserve one mounted form on orientation changes. */
+.dsh-mermaid-studio .mg-inspector{box-sizing:border-box;container:mg-properties / inline-size}
+.dsh-mermaid-studio .mg-inspector-heading .mg-inspector-orientation{display:none}
+.dsh-mermaid-studio .mg-inspector :is(input,select){box-sizing:border-box}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-actions{min-width:0}
+@container mg-properties (max-width:210px){
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-field{grid-template-columns:34px minmax(0,1fr);gap:4px;font-size:11px}
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-actions button{font-size:10px;padding-inline:4px}
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-colors{gap:4px}
+  .dsh-mermaid-studio .mg-inspector :is(input,select){padding-inline:5px}
+}
+@media(pointer:fine){
+  @container (min-width:600px){
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector{width:min(var(--mg-inspector-width,200px),calc(100% - 12px))}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector-heading .mg-inspector-orientation{display:grid;place-items:center;flex:none;width:24px;min-width:24px;height:26px;min-height:26px;padding:0;font-size:16px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]{display:block;position:absolute;top:6px;right:calc(var(--mg-inspector-width,200px) + 6px);width:8px;height:min(260px,calc(100% - 12px));z-index:13;cursor:col-resize;touch-action:none;outline-offset:-2px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]::after{content:"";position:absolute;inset:0 3px;background:var(--mg-border)}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]:is(:hover,:focus-visible)::after{background:#647ee8}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector{left:6px;right:6px;top:6px;bottom:auto;width:auto;max-height:48%;padding:7px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector form.mg-inspector-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-field{grid-template-columns:38px minmax(0,1fr)}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-colors{grid-column:span 2}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-colors label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-actions{align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-touch-connect{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-touch-connect label{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true] .mg-quick-add{top:auto;bottom:60px}
+  }
+}
+@media(pointer:coarse){
+  @container mg-properties (min-width:260px){
+    .dsh-mermaid-studio .mg-inspector form.mg-inspector-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .dsh-mermaid-studio .mg-inspector .mg-inspector-label,.dsh-mermaid-studio .mg-inspector .mg-inspector-colors,.dsh-mermaid-studio .mg-inspector .mg-inspector-actions{grid-column:1/-1}
+    .dsh-mermaid-studio .mg-inspector :is(.mg-inspector-shape,.mg-inspector-class){grid-template-columns:minmax(0,1fr);gap:3px}
+  }
+}

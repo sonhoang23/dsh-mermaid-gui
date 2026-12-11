@@ -65,3 +65,6 @@ Resize actual DSH right pane through approximately 780, 960 and 1100 CSS px wide
 
 ### Session 023 Inspector
 In a docked desktop and on mobile, select node/edge, open Inspector, verify compact header and close, label/shape/class and color controls remain available, Apply updates source and Undo, Save remains explicit, Connect selection works, no overflow or canvas geometry change. Test touch keyboard and long group/ID names. CI measures default node panel width/height and source changes on mock desktop; actual DSH/iOS retest required.
+
+### Session 024 Inspector width
+Verify side panel defaults to 200px, drag and keyboard resize 180–300px, double-click/reset, no canvas resize, horizontal orientation keeps edited but unapplied field values, and Apply remains explicit. Verify long names, mobile sheet, and actual DSH pane stacking. Chromium test measures side and horizontal geometry; actual host acceptance remains separate.
