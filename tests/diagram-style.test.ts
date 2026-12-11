@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {DEFAULT_STYLE,PRESETS,splitStyle,withStyle,checkedStyle,styleConfig} from '../src/core/diagram-style'
+import {DEFAULT_STYLE,PRESETS,splitStyle,withStyle,checkedStyle,styleConfig,canvasAppearance,THEMES} from '../src/core/diagram-style'
 import {assertRenderSafe} from '../src/core/render-policy'
 import {formatCandidate} from '../src/core/diagram-candidate'
 import {convertDiagram} from '../src/core/diagram-conversion'
@@ -16,5 +16,6 @@ describe('diagram style metadata',()=>{
     expect(()=>assertRenderSafe('---\nconfig: {}\n---\n'+body)).toThrow()
   })
   it('retains style through formatting and explicit conversion',()=>{const source=withStyle('flowchart TD\n A[Start] --> B[Finish]\n',PRESETS.Ocean);expect(splitStyle(formatCandidate(source)).style).toEqual(PRESETS.Ocean);expect(splitStyle(convertDiagram(source,'mindmap').source).style).toEqual(PRESETS.Ocean)})
+  it('maps every theme to an editor palette and preserves custom colors',()=>{expect(canvasAppearance()).toBeUndefined();for(const theme of THEMES){const result=canvasAppearance({...DEFAULT_STYLE,theme});expect(result?.primaryColor).toMatch(/^#[0-9a-f]{6}$/i);expect(result?.background).toMatch(/^#[0-9a-f]{6}$/i)}expect(canvasAppearance({...PRESETS.Ocean,curve:'linear',look:'neo'})).toMatchObject({...PRESETS.Ocean.colors,edgeType:'straight',look:'neo'})})
   it('allows only bounded renderer options',()=>{expect(styleConfig(PRESETS.Ocean)).toMatchObject({theme:'base',flowchart:{htmlLabels:false},themeVariables:{primaryColor:'#e0f2fe'}});expect(styleConfig()).toEqual({})})
 })

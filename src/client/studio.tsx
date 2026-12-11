@@ -153,7 +153,10 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const saveBlock=workspace?fileBusy?'File operation in progress':busy?'Applying diagram edit':!validMtime(baselineTime)?'File revision unavailable · Reload or Save As':!dirty?layoutChanged?'Layout only · Export layout JSON':'Source unchanged · Apply edits first':undefined:undefined
   const saveLabel=workspace?t(saveBlock??'Unsaved source · Ready to save'):''
   const saveDisabled=Boolean(saveBlock)
-  const flow=useMemo(()=>readDiagram(source),[source])
+  // Style-only changes must not rebuild the graph or reset its live positions.
+  let adapterSource=source
+  try{adapterSource=splitStyle(source).body}catch{/* malformed metadata remains source-only */}
+  const flow=useMemo(()=>readDiagram(adapterSource),[adapterSource])
   const commit=(next:string) => {
     if(filePending.current)return
     if(next===sourceRef.current)return

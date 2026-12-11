@@ -182,3 +182,6 @@ Versioned key dsh-mermaid-gui:studio-preferences:v1 stores only allowlisted pres
 
 ## Style Studio (ST-01/02/03)
 Diagram style is distinct from Studio UI theme. One strict versioned first-line comment contains only allowlisted style values. Strip before adapter parsing/render; preserve on ordinary graph mutations, layout writes and source history. Unknown/duplicate/malformed metadata fails closed. No arbitrary configuration/HTML/remote resources. Initialize trusted settings inside serialized render queue and sanitize output. Style preview shows current diagram; Apply updates draft only. Standard Mermaid ignores the metadata; SVG/PNG carry appearance. Personal preset is browser-local; no source/path persistence. Actual support depends on pinned Mermaid and diagram family.
+
+## ST-04 canvas appearance
+Flowchart Visual derives scoped canvas appearance from validated style metadata without mutating graph IR, explicit node/class styles or layout. Palette values are exact for custom colors, approximate for named official themes; React Flow look and curve rendering is not pixel-identical to Mermaid. Style-only source changes retain adapter identity and positions. Official Preview and export remain authoritative; structured non-flowchart Visual uses forms.

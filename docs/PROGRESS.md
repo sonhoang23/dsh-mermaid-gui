@@ -461,3 +461,9 @@ Parent: ecb042ad7fdf2a2a0bc5d1fbf39664bf2d00704e. Checkpoint: commit containing 
 Parent: cb68b2766a8e224ca71b1b73de6127bb92b8fc6e. Checkpoint: commit containing this entry.
 - Extend personal presets to a bounded named list (12, browser-local), reuse/delete, retain style through format and explicit conversion. Add desktop/narrow-touch actual renderer smoke for custom palette, handDrawn, named preset reload, visual mutation, SVG and source metadata. Add unit conversion/format preservation.
 - Initial style CI 48712498410 still pending at review. Previous failure was interaction canvas height assertion (565 vs 603), not a style failure; remains separately unresolved. New CI pending, actual DSH and exhaustive theme matrix remain unverified.
+
+### Session 031 — ST-04 apply style directly to Flowchart Visual canvas
+Parent: b05573c332fd272dda037247ddba7169e3e0e4b6. Checkpoint: commit containing this entry.
+- User reports Apply style has no visible effect in Visual. Root cause: official Mermaid renderer reads style metadata, React Flow canvas did not. Add a scoped editor appearance mapping for all 11 themes, exact custom palette colors, font, edge/marker colors, supported curve approximations and classic/neo/handDrawn appearance. Preserve explicit node/class fill and stroke via existing inline overrides. Host toolbar and settings remain independent.
+- Memoize visual adapter by unstyled body so style-only Apply/Undo/Redo does not rebuild graph or reset positions. Add unit palette coverage and desktop/narrow Chromium canvas computed-color and undo/redo checks to existing style smoke.
+- Previous CI 48712659198 and 48712498410 passed. New CI pending; actual DSH/mobile not executed. Visual canvas is an editable approximation, not pixel-identical official renderer. Non-flowchart Visual remains structured forms; Diagram preview shows official style.

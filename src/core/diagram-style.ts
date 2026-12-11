@@ -48,3 +48,26 @@ export function styleConfig(style?:DiagramStyle){
   const fontFamily=s.font==='system'?'Arial, sans-serif':s.font==='monospace'?'monospace':s.font
   return {theme:s.theme,look:s.look,fontFamily,fontSize:s.size,themeVariables:{fontFamily,fontSize:s.size+'px',...(s.colors??{}),...(s.colors&&s.colors.background==='#151329'?{darkMode:true}:{})},flowchart:{htmlLabels:false,curve:s.curve}}
 }
+
+/** Editor palette approximates the official renderer's theme. Custom palettes
+ * use exact allowed colors; per-node/class overrides remain authoritative. */
+const canvasThemes:Record<DiagramStyle['theme'],readonly [string,string,string,string,string,string,string]>={
+  default:['#ececff','#222222','#9370db','#333333','#ffffde','#e8e8ff','#ffffff'],
+  neutral:['#f1f1f1','#222222','#777777','#555555','#e5e5e5','#fafafa','#ffffff'],
+  dark:['#393e50','#f2f3f7','#a3acc2','#c7cddd','#333b4b','#252b39','#202124'],
+  forest:['#cde9c0','#244b2d','#65965b','#386441','#e5f3dd','#f2f8ed','#ffffff'],
+  base:['#fff0c4','#594620','#bca161','#846d35','#f7e3a5','#fff8e1','#ffffff'],
+  neo:['#e8e9fa','#313552','#8589b4','#626796','#e2e7ff','#f2f3fb','#ffffff'],
+  'neo-dark':['#333a57','#eff1ff','#838dc0','#a5afd9','#27304a','#22283b','#171b29'],
+  redux:['#f0f2f4','#242c36','#626a77','#56606d','#e2e5e9','#f7f8fa','#ffffff'],
+  'redux-dark':['#343c47','#f5f7fa','#8793a2','#adb8c5','#29313b','#252b33','#1c222b'],
+  'redux-color':['#dbeafe','#25416b','#6592d2','#4776b5','#dcfce7','#fce7d5','#ffffff'],
+  'redux-dark-color':['#294d69','#eef7ff','#83b9e5','#9fc9ef','#254f43','#67483b','#192130']
+}
+export function canvasAppearance(style?:DiagramStyle){
+  if(!style)return undefined
+  const s=checkedStyle(style)
+  const [primaryColor,primaryTextColor,primaryBorderColor,lineColor,secondaryColor,tertiaryColor,background]=canvasThemes[s.theme]
+  const colors=s.colors??{primaryColor,primaryTextColor,primaryBorderColor,lineColor,secondaryColor,tertiaryColor,background}
+  return {...colors,look:s.look,font:s.font==='system'?'Arial, sans-serif':s.font,size:s.size,edgeType:s.curve==='linear'?'straight':s.curve==='step'?'smoothstep':'default'}
+}

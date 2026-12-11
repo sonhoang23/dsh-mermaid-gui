@@ -468,3 +468,19 @@
 .dsh-mermaid-studio .mg-style-live{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
 .dsh-mermaid-studio .mg-style-live img{flex:1;min-height:0;max-width:100%;object-fit:contain;background:#f1f3f5;border-radius:6px}
 @container mg-studio (max-width:620px){.dsh-mermaid-studio .mg-style-body{display:flex;flex-direction:column}.dsh-mermaid-studio .mg-style-live{order:-1;min-height:180px;max-height:38%;flex:none}.dsh-mermaid-studio .mg-style-fields{overflow:visible;flex:none}.dsh-mermaid-studio .mg-style-fields select{font-size:16px}}
+
+/* ST-04: diagram-only appearance; host menus and editor chrome are not themed. */
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .react-flow{background:var(--mg-diagram-background);color:var(--mg-diagram-ink)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-node{background:var(--mg-diagram-fill);border-color:var(--mg-diagram-border);color:var(--mg-diagram-ink);font-family:var(--mg-diagram-font)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-vector{background:transparent}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-shape-svg{fill:var(--mg-diagram-fill);stroke:var(--mg-diagram-border)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-node-label{font-size:var(--mg-diagram-size);line-height:1.12;overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-shape-rhombus .mg-node-label{font-size:min(var(--mg-diagram-size),16px)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-shape-circle .mg-node-label{font-size:min(var(--mg-diagram-size),12px)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-group-frame{border-color:var(--mg-diagram-border);background:color-mix(in srgb,var(--mg-diagram-secondary) 18%,transparent);color:var(--mg-diagram-ink)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-frame-title,.dsh-mermaid-studio .mg-canvas[data-diagram-look] .mg-node-group{background:var(--mg-diagram-secondary);color:var(--mg-diagram-ink);border-color:var(--mg-diagram-border)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look=neo] .mg-node:not(.mg-vector){box-shadow:2px 3px 0 color-mix(in srgb,var(--mg-diagram-border) 30%,transparent)}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look=neo] .mg-shape-rect{border-radius:9px}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look=handDrawn] .mg-node:not(.mg-vector){border-radius:9px 5px 8px 4px;border-width:2px}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look=handDrawn] .mg-shape-svg{stroke-width:2;stroke-linejoin:round}
+.dsh-mermaid-studio .mg-canvas[data-diagram-look] .react-flow__edge.selected .react-flow__edge-path{stroke:#647ee8!important;stroke-width:3!important}

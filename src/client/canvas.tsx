@@ -6,6 +6,7 @@ import {useStudioPreference} from './studio-settings-store'
 import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
+import {canvasAppearance,splitStyle} from '../core/diagram-style'
 import { computeLayout } from '../core/dagre'
 import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, safeId, setEdgeKind } from '../core/safe-flowchart'
 import { reconcilePositions, recordLayout, stepLayout } from '../core/layout-memory'
@@ -59,6 +60,8 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
 }
 
 export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean }) {
+  const appearance=useMemo(()=>canvasAppearance(splitStyle(source).style),[source])
+  const appearanceVars=appearance?{'--mg-diagram-fill':appearance.primaryColor,'--mg-diagram-ink':appearance.primaryTextColor,'--mg-diagram-border':appearance.primaryBorderColor,'--mg-diagram-line':appearance.lineColor,'--mg-diagram-secondary':appearance.secondaryColor,'--mg-diagram-tertiary':appearance.tertiaryColor,'--mg-diagram-background':appearance.background,'--mg-diagram-font':appearance.font,'--mg-diagram-size':appearance.size+'px'} as CSSProperties:undefined
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -142,9 +145,11 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory])
   const edges: Edge[] = useMemo(() => ir.edges.map(e => ({ id:e.id, source:e.source, target:e.target,
-    label:e.label, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed}:undefined,
-    style:{strokeDasharray:e.style==='dotted'?'5 4':undefined,strokeWidth:e.style==='thick'?3:1.5},
-    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected,compact])
+    label:e.label, type:appearance?.edgeType, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:appearance?.lineColor}:undefined,
+    labelStyle:appearance?{fill:appearance.primaryTextColor,fontFamily:appearance.font,fontSize:appearance.size}:undefined,
+    labelBgStyle:appearance?{fill:appearance.background}:undefined,
+    style:{stroke:appearance?.lineColor,strokeDasharray:e.style==='dotted'?'5 4':undefined,strokeWidth:e.style==='thick'?3:1.5},
+    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected,compact,appearance])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
@@ -425,7 +430,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     </div>}
     <div className="mg-visual-body" data-inspector-horizontal={compact&&inspectorOpen&&horizontalInspector} style={{'--mg-palette-width':paletteWidth+'px','--mg-inspector-width':inspectorWidth+'px'} as CSSProperties}>
       {paletteOpen&&<><Palette busy={busy} onAdd={shape=>void add(shape)} onClose={compact?()=>setPaletteOpen(false):undefined}/><PanelResize panel="palette" width={paletteWidth} onResize={setPaletteWidth}/></>}
-      <div className="mg-canvas" ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onPointerDownCapture={startHold} onPointerMoveCapture={moveHold} onPointerUpCapture={cancelHold} onPointerCancelCapture={cancelHold} onDragOver={e=>{
+      <div className="mg-canvas" data-diagram-look={appearance?.look} style={appearanceVars} ref={canvasRef} tabIndex={0} aria-label="Flowchart canvas" onPointerDownCapture={startHold} onPointerMoveCapture={moveHold} onPointerUpCapture={cancelHold} onPointerCancelCapture={cancelHold} onDragOver={e=>{
         if(!busy&&e.dataTransfer.types.includes(SHAPE_MIME)){e.preventDefault();e.dataTransfer.dropEffect='copy'}
       }} onDrop={e=>{
         const shape=e.dataTransfer.getData(SHAPE_MIME)
@@ -479,7 +484,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
               >{frame.label}</button>
             </div>)}
           </ViewportPortal>
-          <Background gap={18} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor="#7186ae"/>}
+          <Background gap={18} color={appearance?.primaryBorderColor} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor={n=>n.data.color??appearance?.primaryBorderColor??"#7186ae"}/>}
         </ReactFlow>
         <div className="mg-quick-add"><button type="button" aria-label="Quick add node" title="Add process (N)" disabled={busy} onClick={()=>{if(!consumeHold())void quickAction('standalone')}}>＋</button><button type="button" aria-label="Add named node" title="Choose label and shape" disabled={busy} onClick={()=>{setNamedAdd('standalone');setQuick(undefined);if(compact){setPaletteOpen(false);setInspectorOpen(false)}}}>＋…</button><button type="button" aria-label="Quick auto layout" title="Auto layout" disabled={busy} onClick={autoLayout}>Layout</button></div>
         {namedAdd&&<form className="mg-named-add" aria-label="Create named node" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void quickAction(namedAdd,String(f.get('shape')) as IRNode['shape'],String(f.get('label')??'').trim())}}>
