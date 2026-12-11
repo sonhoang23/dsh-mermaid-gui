@@ -763,6 +763,41 @@ try{
     }finally{await context.close()}
   }
 
+  // Preferences are shared across Studio instances and restored after reload.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'})
+    const p=await ctx.newPage()
+    p.on('pageerror',e=>errors.push('preferences '+name+': '+e.message))
+    try{
+      await p.goto(url)
+      await openActions(p)
+      await p.getByRole('combobox',{name:'Language',exact:true}).selectOption('vi')
+      await p.getByRole('combobox',{name:'Giao diện',exact:true}).selectOption('dark')
+      await closeActions(p)
+      await p.reload()
+      await visible(p.getByRole('button',{name:'Mã nguồn',exact:true}))
+      assert.equal(await p.locator('.dsh-mermaid-studio').getAttribute('data-mg-theme'),'dark')
+      await openActions(p)
+      assert.equal(await p.getByRole('combobox',{name:'Ngôn ngữ',exact:true}).inputValue(),'vi')
+      assert.equal(await p.getByRole('combobox',{name:'Giao diện',exact:true}).inputValue(),'dark')
+      const second=await ctx.newPage();await second.goto(url)
+      await visible(second.getByRole('button',{name:'Mã nguồn',exact:true}))
+      await openActions(second);await second.getByRole('combobox',{name:'Ngôn ngữ',exact:true}).selectOption('en')
+      await visible(p.getByRole('button',{name:'Source',exact:true}))
+      await closeActions(p)
+      await action(p,'Templates')
+      await p.getByRole('button',{name:'Favorite Mindmap',exact:true}).click()
+      await p.reload()
+      await action(p,'Templates')
+      assert.equal(await p.getByRole('button',{name:'Favorite Mindmap',exact:true}).getAttribute('aria-pressed'),'true')
+      await p.evaluate(()=>localStorage.setItem('dsh-mermaid-gui:studio-preferences:v1','{broken'))
+      await p.reload()
+      await visible(p.getByRole('button',{name:'Source',exact:true}))
+      assert.equal(await p.locator('.dsh-mermaid-studio').getAttribute('data-mg-theme'),'host')
+      await p.screenshot({path:join(output,'preferences-'+name+'.png')})
+      console.log('PASS STUDIO PREFERENCES '+name+': reload locale/theme, cross-tab update, favorites, malformed storage fallback')
+    }finally{await ctx.close()}
+  }
   // All diagram families in a narrow touch pane: open templates, decode preview,
   // return to the actual editor. Structured preview retains unapplied form input.
   const allMobile=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})

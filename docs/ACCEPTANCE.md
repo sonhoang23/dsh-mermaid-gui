@@ -74,3 +74,6 @@ See [release readiness](RELEASE_READINESS.md) for P1–P6 status and the final d
 
 ### Session 027 catalog
 Open catalog from standalone and workspace; verify 28 entries, group and text search, local example render, narrow back navigation, close/focus and unchanged source/undo. Create independent new tabs with Better Sidebar, including same-family duplicates, verify current file untouched and Save remains explicit. Actual DSH tab behavior separate from fixture coverage.
+
+### Session 028 preferences
+Set Vietnamese/dark theme, reload, open another Studio tab/file, confirm values; switch language in another browser tab, verify synchronization. Change panel width/orientation, snap/map and favorites, reload; check reset, denied/corrupt storage fallback and unchanged diagram files. Mobile actual host and desktop webview acceptance separate.

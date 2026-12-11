@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject, CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import type {Command} from './command-palette'
 import { PanelResize } from './panel-resize'
-import { PANEL_LIMITS } from '../core/panel-sizing'
+import {useStudioPreference} from './studio-settings-store'
 import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, applyNodeChanges, Handle, Position, useUpdateNodeInternals } from '@xyflow/react'
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
@@ -122,12 +122,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(()=>{setConnectTarget('')},[selected?.id])
   useEffect(()=>{if(!instance)return;const id=requestAnimationFrame(()=>void instance.fitView({padding:.2}));return ()=>cancelAnimationFrame(id)},[compact,instance,fitKey])
   useEffect(()=>{setPaletteOpen(!compact);setInspectorOpen(!compact);setToolsOpen(false);setSearchOpen(false);setGroupsOpen(false);setClassesOpen(false)},[compact])
-  const [paletteWidth,setPaletteWidth]=useState<number>(PANEL_LIMITS.palette.initial)
-  const [inspectorWidth,setInspectorWidth]=useState<number>(PANEL_LIMITS.inspector.initial)
-  const [horizontalInspector,setHorizontalInspector]=useState(false)
+  const [paletteWidth,setPaletteWidth]=useStudioPreference('paletteWidth')
+  const [inspectorWidth,setInspectorWidth]=useStudioPreference('inspectorWidth')
+  const [horizontalInspector,setHorizontalInspector]=useStudioPreference('horizontalInspector')
   const [inspectorOpen,setInspectorOpen]=useState(!compact)
-  const [minimap,setMinimap]=useState(false)
-  const [snap,setSnap]=useState(false)
+  const [minimap,setMinimap]=useStudioPreference('minimap')
+  const [snap,setSnap]=useStudioPreference('snap')
   const labelInput=useRef<HTMLInputElement>(null)
   const [focusRequest,setFocusRequest]=useState(0)
   useEffect(()=>{

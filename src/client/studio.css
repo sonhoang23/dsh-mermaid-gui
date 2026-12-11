@@ -451,3 +451,7 @@
  .dsh-mermaid-studio .mg-families-list button,.dsh-mermaid-studio .mg-families button{min-height:44px}
  .dsh-mermaid-studio .mg-families-filter input,.dsh-mermaid-studio .mg-families-filter select{font-size:16px;min-height:44px}
 }
+
+/* Catalog must sit above header/toolbar stacking contexts, including mobile More. */
+.dsh-mermaid-studio .mg-families{z-index:100}
+.dsh-mermaid-studio .mg-families-header button{flex:none}

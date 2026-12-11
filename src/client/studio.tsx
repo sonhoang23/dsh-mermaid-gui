@@ -28,6 +28,7 @@ import {MarkdownPicker,exportMarkdown} from './markdown-picker'
 import type {MarkdownBinding} from './markdown-picker'
 import {createBackup,readBackup,MAX_BACKUP_BYTES} from '../core/draft-backup'
 import {translate} from './studio-preferences'
+import {useStudioPreference,resetStudioPreferences,preferencesStorageFailed} from './studio-settings-store'
 import type {Locale,Theme} from './studio-preferences'
 import { WorkspaceConflictEditor } from './workspace-conflict-editor'
 import {prepareConflict,resolveConflict,sameSnapshot} from '../core/workspace-conflict'
@@ -89,14 +90,14 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [layoutChanged,setLayoutChanged]=useState(false)
   const [baselineTime,setBaselineTime]=useState(workspace?.initial.mtimeMs)
   const [mode,setMode]=useState<Mode>('Visual')
-  const [focusCanvas,setFocusCanvas]=useState(false)
+  const [focusCanvas,setFocusCanvas]=useStudioPreference('focusCanvas')
   const [expanded,setExpanded]=useState(false)
   const {ref:studioRef,compact,autoCompact}=useCompactPane(focusCanvas||expanded)
   const [actionsOpen,setActionsOpen]=useState(false)
   const [workspacePicker,setWorkspacePicker]=useState<'open'|'save'>()
   const [commandsOpen,setCommandsOpen]=useState(false)
   const canvasCommands=useRef<Command[]>([])
-  const [favorites,setFavorites]=useState<string[]>([])
+  const [favorites,setFavorites]=useStudioPreference('favorites')
   const [favoriteOnly,setFavoriteOnly]=useState(false)
   const [markdownFile,setMarkdownFile]=useState<File>()
   const [templateQuery,setTemplateQuery]=useState('')
@@ -106,8 +107,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const recent=recentState.key===recentKey?recentState.paths:[]
   const [splitPane,setSplitPane]=useState<'visual'|'source'>('visual')
   useEffect(()=>{setActionsOpen(false)},[compact])
-  const [locale,setLocale]=useState<Locale>('en')
-  const [theme,setTheme]=useState<Theme>('host')
+  const [locale,setLocale]=useStudioPreference('locale')
+  const [theme,setTheme]=useStudioPreference('theme')
   const t=(key:Parameters<typeof translate>[1])=>translate(locale,key)
   const [history,setHistory]=useState<History>({past:[],current:initial,future:[]})
   const source=history.current
@@ -375,7 +376,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <button className="mg-menu-expand" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
 
       <button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)} >{t('Inspect')}</button><button type="button" aria-pressed={Boolean(candidateBase)} disabled={busy||fileBusy} onClick={()=>setCandidateBase(v=>v?undefined:scope())} >{t('Review change')}</button>
-          <div className="mg-preferences"><label>{t('Language')} <select aria-label={t('Language')} value={locale} onChange={e=>setLocale(e.target.value as Locale)}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{t('Theme')} <select aria-label={t('Theme')} value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="host">{t('Host')}</option><option value="light">{t('Light')}</option><option value="dark">{t('Dark')}</option></select></label></div>
+          <div className="mg-preferences"><label>{t('Language')} <select aria-label={t('Language')} value={locale} onChange={e=>setLocale(e.target.value as Locale)}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{t('Theme')} <select aria-label={t('Theme')} value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="host">{t('Host')}</option><option value="light">{t('Light')}</option><option value="dark">{t('Dark')}</option></select></label><button type="button" onClick={()=>{if(window.confirm(locale==='vi'?'Khôi phục cấu hình giao diện mặc định?':'Reset Studio preferences?'))resetStudioPreferences()}}>{locale==='vi'?'Đặt lại cấu hình':'Reset preferences'}</button>{preferencesStorageFailed()&&<small role="status">{locale==='vi'?'Không thể lưu cấu hình trên trình duyệt này.':'Preferences could not be saved in this browser.'}</small>}</div>
 
       </div>
     </header>
