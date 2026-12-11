@@ -71,3 +71,6 @@ Verify side panel defaults to 200px, drag and keyboard resize 180–300px, doubl
 
 ### Product release gate
 See [release readiness](RELEASE_READINESS.md) for P1–P6 status and the final decision record. CI includes Linux/Windows build/unit/pack and all-family narrow Chromium preview checks; actual DSH and mobile remain separate. Do not mark an unrun test passed.
+
+### Session 027 catalog
+Open catalog from standalone and workspace; verify 28 entries, group and text search, local example render, narrow back navigation, close/focus and unchanged source/undo. Create independent new tabs with Better Sidebar, including same-family duplicates, verify current file untouched and Save remains explicit. Actual DSH tab behavior separate from fixture coverage.

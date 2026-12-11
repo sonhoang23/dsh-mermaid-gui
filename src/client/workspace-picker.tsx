@@ -3,7 +3,7 @@ import type {BetterSidebarService} from 'dsh-better-sidebar'
 import {workspaceRoot,workspaceEntries,saveWorkspaceCopy} from './workspace-fs'
 import type {Scope,WorkspaceEntry} from './workspace-fs'
 import {diagramFilename,pathKey} from '../core/workspace-navigation'
-export interface WorkspaceContext {service:BetterSidebarService;scope:Scope;open:(path:string)=>void}
+export interface WorkspaceContext {service:BetterSidebarService;scope:Scope;open:(path:string)=>void;newDiagram?:(kind:string)=>void}
 export function WorkspacePicker({context,mode,source,filename,busy,onClose,currentPath,recent=[]}:{context:WorkspaceContext;mode:'open'|'save';source:string;filename:string;busy:boolean;onClose:()=>void;currentPath?:string;recent?:string[]}){
   const {service,scope}=context
   const [folders,setFolders]=useState<string[]>([]),[entries,setEntries]=useState<WorkspaceEntry[]>([]),[truncated,setTruncated]=useState(false)

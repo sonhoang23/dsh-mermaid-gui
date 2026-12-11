@@ -195,3 +195,6 @@ For standalone testing after building, run `python -m http.server 4173 --directo
 ## License and credits
 
 MIT — see [LICENSE](LICENSE). Selected core files are adapted from [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui); provenance and original license notices are documented in [the upstream audit](docs/UPSTREAM.md).
+
+### Diagram families
+Open **Diagram families** (Types on narrow panes) beside Visual / Source / Split / Preview to browse all 28 types, filter, view a rendered example and its source. With Better Sidebar, create an independent template draft in a new tab; use Save to Workspace when ready. Without Better Sidebar, use a standalone draft or download the example. Browsing does not change your open file.

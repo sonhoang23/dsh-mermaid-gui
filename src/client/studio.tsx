@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import flowStyles from '@xyflow/react/dist/style.css'
 import styles from './studio.css'
+import {DiagramFamilies} from './diagram-families'
+import {FAMILIES,familyByKind} from '../core/diagram-families'
 import {StructuredEditorShell} from './structured-editor-shell'
 import { Canvas } from './canvas'
 import { SequenceEditor } from './sequence-editor'
@@ -73,9 +75,10 @@ function Preview({ svg }: {svg:string}) {
     <div className={'mg-preview-scroll'+(zoom>1?' mg-preview-zoomed':'')}>{url?<img src={url} alt="Mermaid diagram preview" style={zoom>1?{width:zoom*100+'%',maxWidth:'none',maxHeight:'none'}:undefined}/>:<span className="mg-muted">No valid preview yet.</span>}</div>
   </div>
 }
-export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolbarState,onToolbarControls}: {workspace?:WorkspaceBinding;workspaceContext?:WorkspaceContext;onChooseFence?:()=>void}&Toolbar={}) {
-  const initial=workspace?.initial.content??SAMPLE
-  const initialName=workspace?.diagramName??workspace?.path.split(/[\\/]/).pop()??'diagram.mmd'
+export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolbarState,onToolbarControls,initialFamily}: {workspace?:WorkspaceBinding;workspaceContext?:WorkspaceContext;onChooseFence?:()=>void;initialFamily?:string}&Toolbar={}) {
+  const seed=familyByKind(initialFamily)
+  const initial=workspace?.initial.content??seed?.template.source??SAMPLE
+  const initialName=workspace?.diagramName??workspace?.path.split(/[\\/]/).pop()??(seed?seed.template.id+'.mmd':'diagram.mmd')
   const access=workspace?.access
   const baseline=useRef(workspace?.initial)
   const [saved,setSaved]=useState(initial)
@@ -117,6 +120,9 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [jump,setJump]=useState<LineRequest>()
   const [busy,setBusy]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
+  const [familiesOpen,setFamiliesOpen]=useState(false)
+  const familiesTrigger=useRef<HTMLButtonElement>(null)
+  const closeFamilies=()=>{setFamiliesOpen(false);requestAnimationFrame(()=>familiesTrigger.current?.focus())}
   const [markdownOpen,setMarkdownOpen]=useState(false)
   const [markdownBinding,setMarkdownBinding]=useState<MarkdownBinding>()
   const backupInput=useRef<HTMLInputElement>(null)
@@ -288,6 +294,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {id:'open',label:'Open from Workspace',keywords:'file recent',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('open')},
     {id:'save',label:'Save',disabled:(!access&&!workspaceContext)||busy||fileBusy||!!access&&saveDisabled,run:()=>access?void save():openPicker('save')},
     {id:'saveas',label:'Save As',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('save')},
+    {id:'families',label:'Diagram families',keywords:'types examples catalog',run:()=>setFamiliesOpen(true)},
     {id:'new',label:'New diagram from template',disabled:!!workspace||busy,run:()=>{setTemplateQuery('');setTemplatesOpen(true)}},
     {id:'inspect',label:'Inspect diagram',run:()=>setInspectionOpen(true)},
     {id:'review',label:'Review / format / convert diagram',disabled:busy||fileBusy,run:()=>setCandidateBase(scope())},
@@ -373,9 +380,10 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       </div>
     </header>
     <nav className="mg-toolbar mg-mode-tabs" aria-label={t('Editor mode')}>{(['Visual','Source','Split','Preview'] as Mode[]).map(m=>
-      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)} >{t(m)}</button>)}</nav>
+      <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)} >{t(m)}</button>)}<button ref={familiesTrigger} type="button" className="mg-families-trigger" aria-expanded={familiesOpen} aria-label="Diagram families" onClick={()=>{setFamiliesOpen(v=>!v);setTemplatesOpen(false);setActionsOpen(false)}}>{locale==='vi'?'Loại biểu đồ':'Diagram families'} ({FAMILIES.length})</button></nav>
 
     {compact&&mode==='Split'&&<div className="mg-split-switch" aria-label="Split pane"><button aria-pressed={splitPane==='visual'} onClick={()=>setSplitPane('visual')}>Diagram</button><button aria-pressed={splitPane==='source'} onClick={()=>setSplitPane('source')}>Code</button></div>}
+    {familiesOpen&&<DiagramFamilies kind={flow.kind} locale={locale} onClose={closeFamilies} onNew={workspaceContext?.newDiagram?kind=>{try{workspaceContext.newDiagram!(kind);closeFamilies()}catch(err){setIssue(String(err instanceof Error?err.message:err))}}:undefined} onUse={!workspace&&!busy&&!fileBusy?family=>{if(sourceRef.current!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return;openDocument(family.template.source,family.template.id+'.mmd');setMode(family.visual?'Visual':'Source');closeFamilies()}:undefined} onDownload={family=>download(family.template.id+'.mmd',family.template.source,'text/plain;charset=utf-8')}/>}
     {commandsOpen&&<CommandPalette commands={commands} onClose={()=>{setCommandsOpen(false);studioRef.current?.focus()}}/>}
     {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+recentKey} context={{...workspaceContext,open:path=>{setRecentState(v=>({key:recentKey,paths:rememberRecent(v.key===recentKey?v.paths:[],path)}));workspaceContext.open(path)}}} recent={recent} mode={workspacePicker} currentPath={workspace?.path} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}
     {!workspace&&templatesOpen&&<div className="mg-template-picker" aria-label={t('Diagram templates')}>

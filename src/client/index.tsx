@@ -5,6 +5,7 @@ import { Studio } from './studio'
 import type { BetterSidebarService, FileViewerProps, TabComponentProps } from 'dsh-better-sidebar'
 import { WorkspaceStudio } from './workspace-studio'
 import { isMermaidFile } from '../core/workspace'
+import {familyByKind} from '../core/diagram-families'
 import {isMarkdownFile,isDiagramDocument} from '../core/workspace-navigation'
 import {MarkdownWorkspace} from './markdown-workspace'
 import type {WorkspaceContext} from './workspace-picker'
@@ -35,8 +36,11 @@ function NativeStudio({ useTabInfo,sessionId }: NativeProps) {
   return <div style={{height:'100%',minHeight:0}}><Studio key={(sessionId??'')+':'+tab.id} visible={tab.visible} workspaceContext={service&&sessionId?contextFor(service,{sessionId}):undefined}/></div>
 }
 const FILE_TAB=ID+':file'
+const DRAFT_TAB=ID+':draft'
+let draftSequence=0
+const draftId=()=>DRAFT_TAB+':'+Date.now().toString(36)+':'+(++draftSequence)
 const fileName=(path:string)=>path.split(/[\\/]/).pop()??path
-function contextFor(service:BetterSidebarService,scope:{sessionId:string;cwd?:string}):WorkspaceContext{return {service,scope,open:path=>{if(!isDiagramDocument(path))return;service.openTab({type:FILE_TAB,id:FILE_TAB+':'+path,title:'Mermaid: '+fileName(path),path},scope)}}}
+function contextFor(service:BetterSidebarService,scope:{sessionId:string;cwd?:string}):WorkspaceContext{return {service,scope,open:path=>{if(!isDiagramDocument(path))return;service.openTab({type:FILE_TAB,id:FILE_TAB+':'+path,title:'Mermaid: '+fileName(path),path},scope)},newDiagram:kind=>{const family=familyByKind(kind);if(!family)throw Error('Unknown diagram family.');if(!service.isTabEnabled(DRAFT_TAB))throw Error('Mermaid draft tabs are disabled in Better Sidebar settings.');service.openTab({type:DRAFT_TAB,title:'New '+family.label,meta:{family:family.kind}},scope)}}}
 const icon=()=> <span role="img" aria-label="Mermaid">◇</span>
 function registerSidebar(service:BetterSidebarService):()=>void{
   const disposers:Array<()=>void>=[]
@@ -55,6 +59,12 @@ function registerSidebar(service:BetterSidebarService):()=>void{
         isMarkdownFile(props.tab.path)?<MarkdownWorkspace key={props.scope.sessionId+':'+(props.scope.cwd??'')+':'+props.tab.path} path={props.tab.path} scope={props.scope} service={service} context={contextFor(service,props.scope)}/>:
         <WorkspaceStudio key={props.scope.sessionId+':'+(props.scope.cwd??'')+':'+props.tab.path} path={props.tab.path} scope={props.scope} service={service} context={contextFor(service,props.scope)}/>:
         <p>Select a Mermaid file in Files.</p>}))
+    disposers.push(service.registerTab({id:DRAFT_TAB,title:'Mermaid draft',description:'Independent diagram draft',icon,hidden:true,
+      createTab:()=>({tab:{id:draftId(),type:DRAFT_TAB,title:'Mermaid draft'}}),
+      component:(props:TabComponentProps)=>{
+        const meta=props.tab.meta as {family?:unknown}|undefined,family=familyByKind(meta?.family)
+        return <Studio key={props.scope.sessionId+':'+props.tab.id} initialFamily={family?.kind} workspaceContext={contextFor(service,props.scope)} visible={props.visible}/>
+      }}))
     disposers.push(service.registerTab({id:ID+':workspace',title:'Workspace Mermaid Studio',description:'Open and save diagrams in the current workspace',icon,order:72,component:(props:TabComponentProps)=><Studio key={props.scope.sessionId+':'+(props.scope.cwd??'')+':'+props.tab.id} workspaceContext={contextFor(service,props.scope)} visible={props.visible}/>}))
     disposers.push(service.registerFileAction({id:ID+':open-markdown',label:'Edit Mermaid blocks',icon,order:52,when:row=>!row.isDir&&Boolean(row.sessionId)&&isMarkdownFile(row.path),run:row=>{if(row.sessionId)open(row.path,row.sessionId)}}))
     disposers.push(service.registerTabAction({id:ID+':open-markdown-tab',label:'Mermaid blocks',title:'Edit Mermaid blocks',icon,order:52,when:tab=>!tab.isDir&&tab.tabType==='editor'&&isMarkdownFile(tab.path),run:tab=>open(tab.path,tab.sessionId)}))

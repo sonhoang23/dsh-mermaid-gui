@@ -418,3 +418,36 @@
 .dsh-mermaid-studio .mg-structured-preview{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
 .dsh-mermaid-studio .mg-structured-preview>.mg-preview{flex:1}
 .dsh-mermaid-studio .mg-structured-nav button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,var(--background-secondary,Canvas))}
+
+/* Catalog is a non-layout-shifting overlay. Only the selected example renders. */
+.dsh-mermaid-studio .mg-families-trigger{margin-left:auto;white-space:nowrap}
+.dsh-mermaid-studio[data-compact=true] .mg-mode-tabs{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+.dsh-mermaid-studio .mg-families{position:absolute;z-index:35;inset:8px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;padding:10px;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:9px;box-shadow:0 8px 28px #0005;overflow:hidden}
+.dsh-mermaid-studio .mg-families-header,.dsh-mermaid-studio .mg-families-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.dsh-mermaid-studio .mg-families-header>div{display:flex;flex-direction:column;gap:4px}
+.dsh-mermaid-studio .mg-families-header button{font-size:20px;min-width:34px}
+.dsh-mermaid-studio .mg-families-filter label{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.dsh-mermaid-studio .mg-families-filter input,.dsh-mermaid-studio .mg-families-filter select{width:100%;box-sizing:border-box}
+.dsh-mermaid-studio .mg-families-body{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,1.45fr);gap:9px;min-height:0;flex:1}
+.dsh-mermaid-studio .mg-families-list,.dsh-mermaid-studio .mg-family-detail{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.dsh-mermaid-studio .mg-families-list button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:7px;flex:none;white-space:normal}
+.dsh-mermaid-studio .mg-family-detail{border-left:1px solid var(--mg-border);padding-left:9px}
+.dsh-mermaid-studio .mg-family-detail p{margin:0}
+.dsh-mermaid-studio .mg-family-image{display:flex;justify-content:center;align-items:center;min-height:130px;flex:1 0 130px;background:#fff;border:1px solid var(--mg-border);border-radius:6px;padding:8px;color:#222}
+.dsh-mermaid-studio .mg-family-image img{max-width:100%;max-height:300px;object-fit:contain}
+.dsh-mermaid-studio .mg-family-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
+.dsh-mermaid-studio .mg-family-back{display:none}
+@container mg-studio (max-width:599px){
+ .dsh-mermaid-studio[data-compact=true] .mg-mode-tabs{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1fr)}
+ .dsh-mermaid-studio .mg-families-trigger{font-size:0!important;margin:0;padding:2px!important;min-width:0}
+ .dsh-mermaid-studio .mg-families-trigger::after{content:'Types';font-size:12px}
+ .dsh-mermaid-studio[lang=vi] .mg-families-trigger::after{content:'Loại'}
+ .dsh-mermaid-studio .mg-families{inset:4px;padding:8px}
+ .dsh-mermaid-studio .mg-families-body{display:flex;flex-direction:column}
+ .dsh-mermaid-studio .mg-family-detail{display:none;border:0;padding:0;flex:1}
+ .dsh-mermaid-studio .mg-families-body[data-detail=true] .mg-families-list{display:none}
+ .dsh-mermaid-studio .mg-families-body[data-detail=true] .mg-family-detail{display:flex}
+ .dsh-mermaid-studio .mg-family-back{display:block;align-self:start}
+ .dsh-mermaid-studio .mg-families-list button,.dsh-mermaid-studio .mg-families button{min-height:44px}
+ .dsh-mermaid-studio .mg-families-filter input,.dsh-mermaid-studio .mg-families-filter select{font-size:16px;min-height:44px}
+}

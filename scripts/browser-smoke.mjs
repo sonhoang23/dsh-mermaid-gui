@@ -770,6 +770,13 @@ try{
   allPage.on('pageerror',error=>errors.push('all-family mobile: '+error.message))
   try{
     await allPage.goto(url)
+    await allPage.getByRole('button',{name:'Diagram families',exact:true}).click()
+    const catalog=allPage.getByRole('region',{name:'Diagram families',exact:true})
+    assert.equal(await catalog.getByRole('button').filter({has:allPage.locator('strong')}).count(),28)
+    await catalog.getByRole('textbox',{name:'Search diagram families'}).fill('mindmap')
+    await catalog.getByRole('button',{name:/^Mindmap/}).click()
+    await imageReady(catalog.getByRole('img',{name:'Mindmap example'}))
+    await catalog.getByRole('button',{name:'Close diagram families'}).click()
     const families=['Flowchart','Sequence','Class','Entity relationship','State','Mindmap','Gantt','Kanban','Architecture','Block','Pie','XY chart','Radar','Sankey','Quadrant','Journey','Timeline','Git graph','Packet','Treemap','Requirement','C4','Wardley map','Venn','Ishikawa','Event modeling','Railroad','Swimlane']
     for(const label of families){
       await action(allPage,'Templates')

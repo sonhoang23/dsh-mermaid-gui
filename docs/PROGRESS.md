@@ -437,3 +437,9 @@ Parent: 755c6a0269f1cbd7710cc6346ea78969aaa2a656. Checkpoint: commit containing 
 Parent: 1b3e02a0c9d7dc33e59fa1d52fe69fb3c8b85e16. Checkpoint: commit containing this entry.
 - Normalize Cordis patch line endings before identity comparison for Windows Git checkout. Include distribution and release readiness docs in the strict package allowlist; add isolated verifier positive and negative tests (wrong commit, byte tamper, unsafe filename, non-experimental manifest) to CI.
 - New CI pending; no live host checks or publication.
+
+### Session 027 — SD-01/FP-01/UX-05/QP-01/QP-05 diagram family catalog
+Parent: 746c67fd08f3ba7a058a9be7288a72b35f815900. Checkpoint: commit containing this entry.
+- User approved always-visible Diagram families catalog. Added 28 registry-backed entries, bilingual purpose, group/search, selected-only local sanitized SVG example, example source and MMD download; desktop split list/detail and narrow list/detail navigation. No source mutation on browse. Existing Templates retained.
+- Better Sidebar v0.32.1 service source confirms openTab meta and createTab multi-instance native behavior. Register hidden draft tab seeded only by validated family kind, no workspace writes; standalone without Sidebar can use existing guarded template replacement or download example. Host-native tab behavior still requires live verification; non-native store branch may lack seed metadata (falls back to normal standalone draft).
+- Added catalog unit and mobile preview checks; new CI pending. No release or package identity changes.
