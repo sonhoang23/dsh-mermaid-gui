@@ -383,3 +383,11 @@ Parent: 87ee8763643fc267123a9f53f2d891d78ab3a2a3. Checkpoint: commit containing 
 - Previous Session 017 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48578399105. Live DSH/mobile acceptance remains separate.
 - Canonical repository renamed to dsh-mermaid-studio; update package repository URL, master plan, integration guide and CI evidence URLs. Keep legacy package name, Cordis IDs, native/Better Sidebar registration IDs and existing file formats unchanged to avoid an unverified breaking migration.
 - Validation: reviewed current metadata, host registration and docs; no source or dependency changes. New CI pending; live upgrade/rollback not executed. Next: user-facing README redesign proposal and explicit migration testing before any installed identifier rename.
+
+### Session 019 — MG-801 / RL-01 DSH-first README redesign (2026-12-11)
+Parent: 7224b8711034a8668abdc77af8473d13618fbcc7. Checkpoint: commit containing this entry.
+- Previous rebrand CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48683632495.
+- Rework English README around the native DeepSeek Harness plugin, integration, grouped capabilities, installation/update, quick tasks and documentation. Add Vietnamese companion, existing logo, CI badge, rendered Mermaid examples and link to real standalone CI screenshot artifacts; no fabricated host screenshots or stable/mobile acceptance claim.
+- Align package description and keywords; document future installed-ID migration gate. Keep all installed IDs, existing formats, runtime source, dependencies and package version unchanged.
+- GitHub About description/topics require repository settings write access not exposed by the current connector. Suggested description: Native Mermaid Studio plugin for DeepSeek Harness (DSH) — visual diagram editing, live preview, workspace integration and Markdown support. Suggested topics: dsh dsh-plugin deepseek-harness mermaid mermaid-editor diagram-editor flowchart mindmap visual-editor markdown.
+- Validation: static local-link target and diagram-family count checks; new CI pending. Actual DSH screenshots/GIF, GitHub About settings and live migration/rollback remain outstanding; RL-01/02 release gates remain partial.

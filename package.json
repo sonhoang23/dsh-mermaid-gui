@@ -3,7 +3,8 @@
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "Native visual Mermaid Studio for DeepSeek Harness",
+  "description": "Native Mermaid Studio plugin for DeepSeek Harness (DSH) — visual diagram editing, live preview, workspace integration and Markdown support.",
+  "keywords": ["dsh","dsh-plugin","deepseek-harness","mermaid","mermaid-editor","diagram-editor","flowchart","mindmap","visual-editor","markdown"],
   "license": "MIT",
   "engines": {
     "node": ">=24.9.0",

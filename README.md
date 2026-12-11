@@ -1,48 +1,194 @@
-# DSH Mermaid Studio
+<p align="center">
+  <img src="src/assets/icon.svg" width="80" height="80" alt="DSH Mermaid Studio logo">
+</p>
+<h1 align="center">DSH Mermaid Studio</h1>
+<p align="center"><strong>The native Mermaid diagram studio plugin for DeepSeek Harness (DSH)</strong></p>
+<p align="center">Create, edit, visualize and manage diagrams — without leaving your DSH workspace.</p>
+<p align="center">
+  <a href="https://github.com/sonhoang23/dsh-mermaid-studio/actions/workflows/ci.yml"><img src="https://github.com/sonhoang23/dsh-mermaid-studio/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/DSH-plugin-4259aa" alt="DSH plugin">
+  <img src="https://img.shields.io/badge/diagram_families-28-4259aa" alt="28 diagram families">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+<p align="center"><strong>English</strong> · <a href="README.vi.md">Tiếng Việt</a></p>
 
-Visual Mermaid editing inside DeepSeek Harness (DSH).
+[Overview](#overview) · [DSH integration](#dsh-integration) · [Features](#key-features) · [Diagrams](#supported-diagrams) · [Install](#installation) · [Quick start](#quick-start) · [Documentation](#documentation)
 
-**Experimental MVP.** Baseline CI passed and the user reports local execution. Current revision requires independent checks; full DSH/mobile acceptance is still pending. Not a stable release.
+> **Experimental plugin:** available from source; no stable release or Plugin Market listing is claimed. CI covers automated checks and Chromium desktop/narrow touch emulation. Full real DSH and mobile acceptance is pending.
 
-Current implementation: explicit Flowchart↔Mindmap tree conversion with loss report and review; explicit Review change workflow with local preview, exact changed-span comparison and revision-bound confirmation; read-only Inspect panel with adapter status, local preview status, structured metrics and diagnostics; native tab registration, source editor, local Mermaid preview, Visual / Source / Split / Preview, undo/redo, local MMD import/export, sanitized SVG/PNG and Markdown download, source/Markdown clipboard copy, line-numbered source editor and explicit diagnostic navigation. Flowchart GUI has a graphical 13-shape palette (click or drag), collapsible and resizable desktop Elements/Inspector panels, double-click label focus, minimap and snap controls, and supports adding/duplicating/deleting nodes, node labels and hex fill/border, solid/dotted/thick links with optional labels and arrowheads, direction, fit/auto-layout and session-only drag positions. Strict grammar and semantic round-trip checks protect unsupported source; a strict subset of explicit nested subgraphs supports group management, while ambiguous group syntax and advanced styles remain source-only. Plain standalone comments are preserved (body comments move to the tail after a visual mutation); safe explicit hex fill/stroke classes support assignment and editing. Nested group frames, header dragging, nudge controls and reparenting are implemented; runtime acceptance pending. Source and layout have separate undo/redo; explicit versioned layout JSON import/export persists coordinates without automatic workspace writes. Unsupported source remains unchanged and source-editable. A shared diagram registry identifies editable and source-only Mermaid families; standalone templates for flowchart, sequence, class, ER, state and mindmap are available. Sequence, Class and ER now have bounded structured editors: participants/messages/fragments; class fields/methods/relationships; ER attributes/keys/cardinalities. State diagrams support explicit states, aliases, transitions and nested composites. Mindmap has a structured tree editor for shapes, child branches, reorder and indent/outdent. Gantt and Kanban provide structured task, section, column and card editing for explicit bounded syntax. Architecture supports explicit groups, services, junctions and directional links; Block supports explicit grid columns, labeled blocks, spans, spaces and links. Pie, XY, Radar, Sankey and Quadrant provide bounded structured data forms. Journey and Timeline support ordered sections, scores/actors and periods/events respectively. Git graph, Packet and Treemap have bounded ordered statement forms. Requirement and flat C4 Context/Container/Component diagrams support explicit declarations and links. Wardley, Venn, Ishikawa, Event modeling, EBNF Railroad and Swimlane have experimental strict forms; advanced syntax stays Source/Preview only. See the [capability matrix](docs/CAPABILITIES.md). Optional Better Sidebar file-backed editing for .mmd and .mermaid uses scoped read/write routes, exact snapshot comparison and expected modification time. Workspace runtime acceptance is pending. Native Studio remains independent.
+## Overview
 
-## Development
-Node >=24.9, pnpm, DSH >=0.2.2-0 <0.3.0. From a local clone:
+DSH Mermaid Studio brings visual diagram authoring into **DeepSeek Harness**. Build a flowchart, organize a mindmap, describe a software architecture or edit diagrams already stored in your workspace. Mermaid text stays authoritative, portable and editable.
 
-    pnpm install
-    pnpm check
+The standalone browser demo is a development/testing option, not the primary product.
 
-CI also runs standalone Chromium smoke checks at desktop and narrow touch-emulated viewport sizes, with screenshots attached to the browser job. Real DSH/mobile acceptance remains separate.
+## DSH integration
 
-For standalone browser testing after build:
+| Where | What you can do |
+| --- | --- |
+| Native right sidebar | Open Mermaid Studio, create diagrams, switch editor modes and import/export. No Better Sidebar required. |
+| Workspace Files (optional Better Sidebar) | Open `.mmd` / `.mermaid` files, edit and save them back with revision checks. |
+| Markdown files (optional Better Sidebar) | Choose a supported Mermaid code fence, edit its diagram and save the selected block. |
+| Workspace Mermaid Studio tab | Browse workspace folders, open diagrams, create a new file or use Save As. |
 
-    python -m http.server 4173 --directory demo
+```mermaid
+flowchart LR
+  DSH["DeepSeek Harness (DSH)"] --> S["Mermaid Studio plugin"]
+  S --> V["Visual / Source / Preview"]
+  S --> B["Optional Better Sidebar"]
+  B --> M["Mermaid files"]
+  B --> MD["Markdown diagrams"]
+```
 
-Open http://localhost:4173. For experimental DSH integration, after a successful check:
+*Illustration of the integration, not a screenshot.* For automated standalone desktop and narrow-pane screenshots, open the latest successful [CI run](https://github.com/sonhoang23/dsh-mermaid-studio/actions/workflows/ci.yml) and download its `browser-smoke` artifact while available.
 
-    dsh plugin --profile web add .
-    dsh plugin --profile web install
+## Key features
 
-Restart DSH web, hard-refresh and choose Mermaid Studio in the right-sidebar tab menu. With Better Sidebar 0.32.1 installed (DSH 0.2.2-rc.2+), open a .mmd or .mermaid file from Files or use Open in Mermaid Studio; Save / Ctrl+S writes the original file and Reload retrieves the latest revision. See [DSH integration](docs/DSH_INTEGRATION.md) for installation and conflict tests. Host workflow is not yet verified.
+| Feature | What it offers |
+| --- | --- |
+| Visual flowchart canvas | Drag nodes, connect and style edges, manage nested groups, use 13 shapes, minimap and auto-layout. |
+| Structured diagram editors | Bounded editing forms for 28 diagram families; templates and quick editing. |
+| Visual / Source / Split / Preview | Edit graphically or in Mermaid text and render locally. |
+| Safe editing | Validate visual changes, preserve unsupported syntax in Source mode, undo/redo and inspect diagnostics. |
+| Review and conversion | Compare source changes before applying; convert compatible Flowchart ↔ Mindmap trees with a loss report. |
+| Workspace tools | Explicit Save, revision conflict review, Save As, Markdown fences, and in-file flowchart positions. |
+| Import and export | Mermaid and Markdown, sanitized SVG, PNG, clipboard, layout JSON and draft recovery. |
+| Adaptive interface | Compact touch layouts, desktop panels, searchable commands, English/Vietnamese shell and theme controls. |
 
-## Private experimental package
+## Supported diagrams
 
-Run `pnpm check` then `pnpm pack:verify`. CI uploads a verified tarball and SHA-256 manifest, not a stable release. See [acceptance checklist](docs/ACCEPTANCE.md), [host API audit](docs/HOST_API_AUDIT.md) and [changelog](CHANGELOG.md).
+28 diagram families have bounded structured editors, grouped here by use case.
 
-## Project documents
-- [Release roadmap](docs/ROADMAP.md)
-- [Master plan](docs/MASTER_PLAN.md)
-- [Progress tracker](docs/PROGRESS.md)
-- [Design contract](docs/DESIGN_CONTRACT.md)
-- [Upstream audit](docs/UPSTREAM.md)
+| Use case | Diagram families |
+| --- | --- |
+| Processes and ideas | Flowchart, Mindmap, State, Swimlane, Ishikawa |
+| Software and systems | Sequence, Class, ER, Architecture, Block, C4, Requirement, Event modeling |
+| Planning and stories | Gantt, Kanban, Journey, Timeline, Wardley |
+| Data and visualization | Pie, XY, Radar, Sankey, Quadrant, Treemap, Venn |
+| Technical notation | Git graph, Packet, Railroad |
 
-Reference: [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui). Selected core files are reused under MIT; see LICENSE and docs/UPSTREAM.md.
+Six families (Wardley, Venn, Ishikawa, Event modeling, Railroad and Swimlane) are experimental strict subsets. Advanced syntax is not necessarily visually editable; Source/Preview remains available subject to local rendering safety checks. See the [full capability matrix](docs/CAPABILITIES.md).
 
-### Workspace navigation (experimental)
-With Better Sidebar 0.32.1, use More → Open from Workspace / Save to Workspace (Save As for a bound file), or the Workspace Mermaid Studio tab. Markdown files offer Edit Mermaid blocks in Files; choose one supported fence and Save. New files use exclusive create then guarded write, never overwrite existing files by Save As. See integration guide for limits and recovery.
+<details>
+<summary>See example diagrams (rendered by GitHub)</summary>
 
-### Quick editing (Interaction & Productivity)
-Use + for a default node, +… for a named node, select a node for Edit / Next / Connect / More / Delete. Select a connection for Insert / Style / Delete; More includes Reverse and Reconnect. If a thin edge is hard to tap, choose a node → More actions → Connections. On desktop N adds, C starts connection, F fits, Enter edits and Ctrl/Cmd+Enter adds next; Shift variant adds previous. Tab remains focus navigation. Ctrl/Cmd+K opens searchable commands. More contains grouped export, workspace actions and templates. Named mindmap ideas, repeated form entry and Jump to add are available in structured editors. See acceptance notes for real device verification.
+**Flowchart — process**
 
-### Save node positions in workspace flowcharts
-Drag nodes in an opened .mmd/.mermaid flowchart, then Save or Ctrl/Cmd+S. Positions are persisted in an inert versioned Mermaid comment in the same file, and restored when opened again in Studio. Mermaid's official Preview and external renderers still choose their own layout. No sidecar or automatic workspace writes; Markdown and standalone layouts retain manual JSON export/import.
+```mermaid
+flowchart LR
+  A[Draft] --> B{Review}
+  B -->|Approved| C[Publish]
+  B -->|Revise| A
+```
+
+**Sequence — interaction**
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant Studio
+  User->>Studio: Edit diagram
+  Studio-->>User: Preview
+```
+
+**Mindmap — ideas**
+
+```mermaid
+mindmap
+  root((Project))
+    Plan
+      Tasks
+    Build
+      Test
+    Deliver
+```
+
+These examples illustrate diagram output rather than the plugin UI.
+
+</details>
+
+## Installation
+
+### Requirements
+
+- DeepSeek Harness (DSH) `>=0.2.2-0 <0.3.0`, web profile
+- Node.js 24.9 or newer, pnpm
+- Optional Better Sidebar 0.32.1 for workspace integration, with DSH 0.2.2-rc.2+ within 0.2.2
+
+### Install in DSH
+
+From a new local clone:
+
+```sh
+git clone https://github.com/sonhoang23/dsh-mermaid-studio.git
+cd dsh-mermaid-studio
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+Only after the checks pass:
+
+```sh
+dsh plugin --profile web add .
+dsh plugin --profile web install
+```
+
+Restart DSH web, hard-refresh the browser and select **Mermaid Studio** in the right-sidebar new-tab menu.
+
+### Update an existing installation
+
+If your clone still uses the former repository name:
+
+```sh
+git remote set-url origin https://github.com/sonhoang23/dsh-mermaid-studio.git
+git status -sb
+git pull --ff-only origin main
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+Then follow the install/restart steps above. Preserve local changes. The installed package and DSH registration IDs still use `dsh-mermaid-gui` for compatibility; do not install a second renamed plugin alongside it.
+
+See [installation, update and troubleshooting](docs/DSH_INTEGRATION.md).
+
+## Quick start
+
+| I want to… | Steps |
+| --- | --- |
+| Create a diagram | Open the DSH Studio tab → New / Templates → select a diagram type. |
+| Edit a flowchart | Add a node with +, drag to position, select nodes to edit/connect; select edges to insert/style/delete. |
+| Edit Mermaid text | Switch to Source or Split, then Preview. |
+| Open a workspace diagram | With Better Sidebar, open a Mermaid file in Files or choose More → Open from Workspace. |
+| Edit a Markdown diagram | In Files, choose Edit Mermaid blocks, select a supported fence and Save. |
+| Save node positions | Drag nodes in a bound workspace flowchart → Save; reopen the same file to restore its Studio layout. |
+| Export | Open More and choose the required format or clipboard action. |
+
+**Shortcuts:** N (new node), C (connect), F (fit), Enter (edit selected node), Ctrl/Cmd+Enter (add next), Ctrl/Cmd+K (commands), Ctrl/Cmd+S (save bound workspace file).
+
+Workspace writes are explicit and revision-checked; no silent overwrite or automatic save. On conflict, compare the disk revision or export your draft before reloading. Official Mermaid previews and external renderers calculate their own layout; standalone and Markdown diagrams use manual layout JSON import/export.
+
+## Documentation
+
+| Guide | Purpose |
+| --- | --- |
+| [DSH integration](docs/DSH_INTEGRATION.md) | Installation, workspace workflows, diagnostics, upgrade and rollback considerations |
+| [Diagram capability matrix](docs/CAPABILITIES.md) | Supported grammar and limitations by family |
+| [Acceptance checklist](docs/ACCEPTANCE.md) | Desktop, mobile, DSH and release verification |
+| [Host API audit](docs/HOST_API_AUDIT.md) | Host boundaries and known limitations |
+| [Changelog](CHANGELOG.md) | Project changes |
+
+## Development and roadmap
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+pnpm pack:verify
+```
+
+For standalone testing after building, run `python -m http.server 4173 --directory demo` and open http://localhost:4173. CI also verifies the experimental package tarball and SHA-256 manifest.
+
+[Roadmap](docs/ROADMAP.md) · [Master plan](docs/MASTER_PLAN.md) · [Progress](docs/PROGRESS.md) · [Design contract](docs/DESIGN_CONTRACT.md) · [Contributing instructions](AGENTS.md)
+
+## License and credits
+
+MIT — see [LICENSE](LICENSE). Selected core files are adapted from [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui); provenance and original license notices are documented in [the upstream audit](docs/UPSTREAM.md).

@@ -8,6 +8,16 @@ The canonical repository is [dsh-mermaid-studio](https://github.com/sonhoang23/d
 
 The installed package, Cordis plugin and tab registration IDs intentionally retain `dsh-mermaid-gui` for now. Do not install a second renamed package alongside the old one. The diagnostics below use the actual installed name. A future identifier migration needs live DSH and Better Sidebar upgrade/rollback checks.
 
+### Future installed-identifier migration (not executed)
+
+Before changing the legacy installed identity:
+
+1. Use a disposable DSH profile with the current package; record plugin config, native and Better Sidebar tab restoration, and existing workspace files.
+2. Audit the package name, Cordis patch, server name, client module/registration IDs, docs, host references, and persisted host tab state. Preserve existing layout/draft file format markers.
+3. Test clean installation and upgrade as separate cases. Disable/remove the old registration using the actual host-supported command before enabling a replacement; never register both sets simultaneously. Verify tab restore or document how to reopen tabs.
+4. Validate native and optional workspace paths (open/edit/save/conflict/Markdown), desktop/mobile, and restart. Check rollback to the known working package/profile backup.
+5. Only after recorded live acceptance, change the installed identifier in one coherent migration commit and update installation diagnostics. Do not publish a stable release before acceptance.
+
 ## Install on Windows (PowerShell)
 From your existing local clone; preserve local changes, do not reset.
 
