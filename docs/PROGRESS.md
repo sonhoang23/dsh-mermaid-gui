@@ -21,7 +21,7 @@ Implemented = code committed; partial = incomplete; accepted = applicable tests 
 | MG-603–604 | Pending | Markdown editing and agent tools |
 | P07–P08 | Pending | See master plan |
 
-Baseline CI: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48450191082 (success). User confirms prior version runs locally; exact environment/DSH host scope unspecified. Local dependency installation unavailable in assistant environment. Session 002 final CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48453023683. Session 003 final CI passed at 2cb3ef3 (run 48461120910). No stable release. pnpm-lock.yaml and pnpm-workspace.yaml now exist.
+Baseline CI: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48450191082 (success). User confirms prior version runs locally; exact environment/DSH host scope unspecified. Local dependency installation unavailable in assistant environment. Session 002 final CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48453023683. Session 003 final CI passed at 2cb3ef3 (run 48461120910). No stable release. pnpm-lock.yaml and pnpm-workspace.yaml now exist.
 
 Next: execute FP-01/02, then FP-03, per docs/ROADMAP.md. DW-01 live workspace conflict acceptance remains separate.
 
@@ -30,7 +30,7 @@ Follow-up: guarded stale async mutations/import, reset dirty tracking against op
 Session 003 follow-up: added mocked host-route contract tests (session/path payload, expected revision, error/binary/size rejection), prevented redo during pending file transactions, and ensured the host toolbar reflects reload busy state. These are not live host tests.
 
 ## Release task tracker — Session 004
-Baseline: 2cb3ef33d601948ab7403502ae9a7c4c4d9e4a6c; [CI](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48461120910) passed. User confirms DSH integration; full workspace/mobile checks not claimed.
+Baseline: 2cb3ef33d601948ab7403502ae9a7c4c4d9e4a6c; [CI](https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48461120910) passed. User confirms DSH integration; full workspace/mobile checks not claimed.
 | Task | Status | Evidence / next |
 |---|---|---|
 | Roadmap / commit convention | Implemented | ROADMAP.md and AGENTS.md added/updated |
@@ -51,21 +51,21 @@ Parent: 781a7bc (roadmap and commit convention). Main checkpoint is the commit c
 
 ### Session 005 — FP-03 commands and search
 Parent: 8bd218abae0b01912053cdbf7d767d2b458866e8. Checkpoint: commit containing this entry (see git log).
-- Previous slice CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462124566.
+- Previous slice CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48462124566.
 - FP-03 implemented (acceptance pending): scoped node/edge context actions, search by ID/label with zoom-to-node, explicit shortcuts, Escape and outside-pointer dismissal. Search and selection do not rewrite source. Existing minimap/snap retained.
 - Added pure command/search regression tests. Local check unavailable: environment has Node 22.16, no pnpm and cannot resolve github.com; new commit CI pending. No browser/live DSH/mobile tests performed.
 - FP-01 remains partial (resizing/host acceptance); FP-02 implemented; next FP-04 multi-select and atomic graph actions, then FP-05. DW-01 still needs real workspace acceptance.
 
 ### Session 005 — FP-04 atomic graph actions
 Parent: b27b7f6d798ef851a75ca48cf0ef3d939b0d1581. Checkpoint: commit containing this entry (see git log).
-- FP-03 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462706529. Browser and DSH focus/shortcuts remain unverified.
+- FP-03 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48462706529. Browser and DSH focus/shortcuts remain unverified.
 - FP-04 implemented initial group workflow: explicit multi-select mode, canvas click and keyboard/touch selection list, select all/clear, local copy/paste/duplicate with remapped IDs and internal edges, atomic delete including incident edges. Source actions use one validated commit/history entry; alignment and distribution update session-only positions, not source or source undo history.
 - Added unit cases for fragment copy/remapping, deletion, limits and coordinates, plus shortcut tests. New CI pending; local and live DSH/mobile not run. Clipboard scoped to mounted canvas, not OS clipboard; marquee selection and layout undo remain deferred (FP-07), runtime multi-drag acceptance pending.
 - Next: verify CI, continue FP-05 strict nested subgraph grammar and visual editing; FP-01 resizing, FP-02/03/04 runtime acceptance and DW-01 host conflicts remain outstanding.
 
 ### Session 005 — FP-05 strict subgraph slice
 Parent: cb48b32ee5c7a5907e04862534cf8559bb01269b. Checkpoint: commit containing this entry (see git log).
-- FP-04 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48462986436. Multi-drag and live interaction still pending.
+- FP-04 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48462986436. Multi-drag and live interaction still pending.
 - FP-05 partial: strict explicit quoted-ID group grammar, nested membership/direction, root-level node links, node styles, semantic round-trip. Reject ambiguous implicit membership, inline group edges, group endpoints, group styles, duplicate IDs, empty or cyclic groups; unsupported input stays source-only.
 - Added group manager: create from selected nodes, choose parent for nesting, move members, select direct members, rename and dissolve with explicit reparenting. Dagre clusters members and node badges show group path; group frames/direct group drag/reparent group controls still deferred. Group removal never deletes nodes or edges.
 - Added grouped corpus and graph action tests. CI pending. Local, browser, live DSH and mobile not run. No claim of complete FP-05 acceptance.
@@ -73,21 +73,21 @@ Parent: cb48b32ee5c7a5907e04862534cf8559bb01269b. Checkpoint: commit containing 
 
 ### Session 006 — FP-05 group frames and direct manipulation
 Parent: 3cde9a1f57240f27376c28f40c447f32d373a8dd. Checkpoint: commit containing this entry.
-- Prior FP-05 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48463403838 (78 tests, typecheck/build).
+- Prior FP-05 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48463403838 (78 tests, typecheck/build).
 - FP-05 implementation extended: nested world-coordinate frames, selectable/drag-enabled headers, descendant translation, keyboard/touch nudge controls, fit group, cycle-safe reparenting and direction editing. Positions remain session-only; source edits use existing validated gate.
 - New pure geometry and reparenting tests authored; CI pending. Browser/DSH/mobile pointer, layering and focus acceptance not executed.
 - Scope remains the explicit grouped grammar documented above; unsupported Mermaid syntax remains source-only. Next FP-06 comment/class/style safety; runtime acceptance still required at FP-09.
 
 ### Session 006 — FP-06 safe comments and explicit classes
 Parent: c148948b53b5070ea1c82c556e26cfddd8b662b4. Checkpoint: commit containing this entry.
-- FP-05 group-frame CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464427258. Live pointer/host acceptance outstanding.
+- FP-05 group-frame CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48464427258. Live pointer/host acceptance outstanding.
 - FP-06 implemented bounded comment/class support: standalone plain comment text and order retained; leading comments stay before header and body comments canonicalize to graph tail after GUI mutations. Class definitions use six-digit hex fill/stroke only; explicit root-level memberships, one class per node, no mixed direct style. Class manager creates/updates/applies/removes unused classes; inspector assigns/unassigns, canvas previews class colors.
 - Unsupported inline comments, directives, arbitrary CSS, class shorthand/multiple assignments, mixed styles remain source-only. Existing renderer policy unchanged. Added regression corpus for comments, class round-trip and graph mutations. New CI pending; local/browser/live DSH/mobile not run.
 - Next FP-07 versioned layout metadata and history. FP-01 resizing and runtime acceptance remain outstanding; no stable release.
 
 ### Session 006 — FP-07 explicit layout metadata and history
 Parent: 38aa3469e809666bf018bf1551d3afb875ce243a. Checkpoint: commit containing this entry.
-- FP-06 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464651269.
+- FP-06 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48464651269.
 - FP-07 implemented initial layout persistence: explicit version-1 JSON import/export, bounded coordinates/count/size, exact-source mismatch detection using a portable noncryptographic source key, direction/node-ID validation, no source text or path stored and no automatic workspace/localStorage writes.
 - Independent 50-step layout undo/redo for node/group dragging, alignment, distribution, nudge, reset and import. Layout history survives mode switches but resets on source revision/open/reload, avoiding stale graph snapshots. Source history unchanged; palette placement accompanies a source mutation.
 - Added codec/history regression tests. CI pending. Browser file picker/download, pointer history, DSH/mobile not executed.
@@ -95,28 +95,28 @@ Parent: 38aa3469e809666bf018bf1551d3afb875ce243a. Checkpoint: commit containing 
 
 ### Session 006 — FP-08 source editor and local exports
 Parent: ddf9b49fb704783d097494c970cfe34dc3d9a942. Checkpoint: commit containing this entry.
-- FP-07 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48464881449.
+- FP-07 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48464881449.
 - FP-08 implemented: native source editor with synchronized line gutter, line/character count and explicit line navigation, renderer diagnostic jump where a line is reported, separate validation/GUI errors, safe Markdown fencing, clipboard MMD/Markdown and bounded local PNG rasterization from sanitized SVG. Invalid source drafts remain editable and downloadable. PNG rejects stale draft changes and uses no external service.
 - Added pure tests for line ranges, diagnostics, Markdown fence safety and raster dimensions. New CI pending. Clipboard permissions, line scrolling, SVG-to-PNG browser rasterization and live DSH/mobile remain untested; do not mark export runtime accepted.
 - Next FP-01 resizing follow-up, FP-09 frozen install/browser/host gate. No stable release or version bump yet.
 
 ### Session 006 — FP-01 bounded panel resizing
 Parent: f38206d2d197aaf3549b01ec09134208d54f2819. Checkpoint: commit containing this entry.
-- FP-08 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465131069 (106 tests across 11 files, typecheck/build).
+- FP-08 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48465131069 (106 tests across 11 files, typecheck/build).
 - FP-01 implementation completed with desktop Elements/Inspector separators, pointer capture, keyboard resize (arrows/Home/End), double-click/Enter reset, bounded widths and retained canvas space. Compact/split views preserve stacked panels. No source changes, persistence or host APIs involved.
 - Added sizing regression tests. New CI pending. Actual desktop/touch/keyboard resize acceptance remains unexecuted.
 - Next: FP-09 frozen install and browser/live-host release gate. No stable release.
 
 ### Session 006 — FP-09 reproducible CI gate
 Parent: e6dbc587b2db0a0bb4503e187ca1d5fe7f87a48a. Checkpoint: commit containing this entry.
-- FP-01 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465351880 (109 tests across 12 files, typecheck/build).
+- FP-01 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48465351880 (109 tests across 12 files, typecheck/build).
 - CI now requires pnpm install --frozen-lockfile against the committed lockfile. New CI pending. No dependency version change in this commit.
 - Implementation scope FP-01 through FP-08 is available on main (bounded grammar, not full Mermaid feature parity). Browser and DSH desktop/mobile acceptance remain blocked in this environment; FP-09 release gate stays partial. Do not publish or bump stable version without evidence.
 - Next: verify frozen CI, add browser smoke/regression coverage under QP-05, then execute real native/Better Sidebar conflict and mobile acceptance under DW-01/FP-09. Continue later adapter milestones by dependency.
 
 ### Session 007 — QP-05 standalone Chromium smoke
 Parent: 322256b67f346520128ebf9055dffe53e50083ce. Checkpoint: commit containing this entry.
-- FP-09 frozen CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48465465581 (frozen install, typecheck/test/build).
+- FP-09 frozen CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48465465581 (frozen install, typecheck/test/build).
 - Added independent Chromium browser job using isolated pinned Playwright tooling (no production dependency/lockfile changes), desktop and narrow touch-emulated viewports, screenshots and browser assertions for insertion, undo/redo, invalid draft export, unsupported fallback, search, SVG/PNG/Markdown and panel resize. New browser CI pending; screenshots are evidence, not visual-diff baselines.
 - Real native DSH/Better Sidebar/mobile hardware acceptance remains unverified; DW-01 and FP-09 partial. Next verify browser run, correct failures, extend host contract regression.
 
@@ -132,20 +132,20 @@ Parent: 5ffd5c8f0ab11dab3a27c8d64d09aed54938f92a. Checkpoint: commit containing 
 
 ### Session 007 — SD-01 adapter registry and template picker
 Parent: 2e2928d949a86f21b77feea08a357bbc1d970391. Checkpoint: commit containing this entry.
-- QP-05 standalone browser CI passed after runner pin: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48466863411. Mock-host browser CI pending at start of this slice.
+- QP-05 standalone browser CI passed after runner pin: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48466863411. Mock-host browser CI pending at start of this slice.
 - Added descriptive registry for 15 Mermaid families and unknown fallback, adapter dispatch for strict flowchart only, shared source/preview shell and explicit template picker (flowchart, sequence, class, ER, state, mindmap). Templates open as new standalone drafts only after dirty confirmation; other kinds visibly source-only until their adapters exist. Added registry unit and template browser smoke cases.
 - New CI pending. DW-01 live DSH evidence remains blocked, so no Markdown/Save As host behavior added. SD-01 implementation available; next SD-02 sequence adapter, while keeping host acceptance separate.
 
 ### Session 007 — SD-02 structured sequence adapter
 Parent: 7e499ce2963785146b6caad394ee5c1a88be451b. Checkpoint: commit containing this entry.
-- DW-01 mocked browser workspace CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48466961017; SD-01 registry/template CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48467182410.
+- DW-01 mocked browser workspace CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48466961017; SD-01 registry/template CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48467182410.
 - SD-02 initial implementation: strict explicit participant/actor declarations and aliases, ordered messages (four arrow kinds), nested alt/else, opt, loop and par/and fragments with round-trip checks and limits. Structured editor supports participant/message/fragment creation, editing, order and removal; referenced participants protected. Shared renderer validation and source-history transaction remain required.
 - Unsupported implicit participants, notes, activation, autonumber, directives, comments, advanced arrows and other fragments stay source/preview only. No draggable timeline; form editor plus official Mermaid preview. Added sequence fixtures and browser mutation/undo smoke. New CI pending. Real DSH/mobile and visual-diff acceptance still outstanding.
 - Next verify CI, then SD-03 class adapter; DW-02–07 remain host-gated.
 
 ### Session 008 — SD-03/SD-04 class and ER adapters
 Parent: 6dffbc817db102310629361b4776d34dc80dd2a8. Checkpoint: commit containing this entry.
-- SD-02 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48467532617 (129 tests, frozen install, typecheck/build, Chromium). User explicitly requests overall live acceptance after implementation rather than stopping at each milestone. Continue independent implementation; no stable release until acceptance.
+- SD-02 full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48467532617 (129 tests, frozen install, typecheck/build, Chromium). User explicitly requests overall live acceptance after implementation rather than stopping at each milestone. Continue independent implementation; no stable release until acceptance.
 - Added shared structured Class/ER editor and strict independent grammar: explicit declarations; typed fields/methods with visibility, simple parameters and return types; ER attributes, PK/FK/UK and comments; relationship types, endpoint cardinalities and labels. Add/edit/remove, atomic rename updates references, referenced declarations protected. Canonical writer round-trip and Mermaid validation before source commit. New unit and browser cases; CI pending.
 - Unsupported implicit declarations, namespace, generics, annotations, class directives, complex types and advanced ER syntax remain source-only. No canvas dragging for these editors. Next SD-05 state; host-specific write features still need verified API semantics.
 
@@ -157,7 +157,7 @@ Parent: a745f71b296bc2153a8b1e12199afe43cf656306. Checkpoint: commit containing 
 
 ### Session 008 — SD-05 typecheck correction
 Parent: 8b62f25a987fb9596e986c94acbc7c58c75e8791. Checkpoint: commit containing this entry.
-- SD-03/04 CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468140527.
+- SD-03/04 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48468140527.
 - SD-05 run 48468315709 check failed: TypeScript inferred state writer line array as a header-only literal union. Explicitly type it string[]. Browser job not yet confirmed. New CI pending; continue independent ED-01 after the correction.
 
 ### Session 008 — ED-01 mindmap editor
@@ -168,18 +168,18 @@ Parent: 2eb79b0628a9879fc4d535f06063f5fe43661fb6. Checkpoint: commit containing 
 
 ### Session 008 — ED-02 planning editors
 Parent: 842a994d0669ec6e4a88337c857eefdded7a9a4f. Checkpoint: commit containing this entry.
-- SD-05 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468403114. ED-01 code checks passed at start of this slice; browser CI pending.
+- SD-05 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48468403114. ED-01 code checks passed at start of this slice; browser CI pending.
 - Added strict Gantt and Kanban models/templates and structured editors. Gantt: explicit ISO date format, sections, ordered tasks, unique IDs, dates/durations/status and earlier-task dependencies; guarded deletion and atomic dependency rename. Kanban: explicit columns/cards, ordered moves across columns and edit/remove controls. Both preserve source via bounded semantic round-trip and local validation.
 - Added unit corpus and Chromium mutation smoke; new CI pending. Complex date directives, implicit tasks, multi-task dependencies, Kanban card metadata, arbitrary directives and advanced nesting remain source-only, not silently discarded. No timeline or card drag yet. Next ED-03 architecture/block and ED-04 charts.
 
 ### Session 008 — ED-02 type narrowing and Kanban identity correction
 Parent: fe488d54147f94477f8c307fbc2381ddd043ec40. Checkpoint: commit containing this entry.
-- ED-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468583144. ED-02 run 48468909511 failed typecheck due to combined kind discriminator; split the Gantt/Kanban result cases to ensure correct UI narrowing. Use a separate Kanban ID policy so a column named Done is not rejected as a Gantt status token. New CI pending.
+- ED-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48468583144. ED-02 run 48468909511 failed typecheck due to combined kind discriminator; split the Gantt/Kanban result cases to ensure correct UI narrowing. Use a separate Kanban ID policy so a column named Done is not rejected as a Gantt status token. New CI pending.
 - Next verify ED-02 and continue ED-03/04; live DSH acceptance deferred by user.
 
 ### Session 009 — ED-02 browser regression selector
 Parent: f0c1a3965110557baea8502baa00c5122ee88974. Checkpoint: commit containing this entry.
-- Previous run [48468991934](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48468991934): frozen install, check (typecheck/unit/build) succeeded; Chromium failed at Kanban Completed because the text locator matched the column heading and two select options. Scope to the actual column heading; retain source/undo assertions. No production behavior changed.
+- Previous run [48468991934](https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48468991934): frozen install, check (typecheck/unit/build) succeeded; Chromium failed at Kanban Completed because the text locator matched the column heading and two select options. Scope to the actual column heading; retain source/undo assertions. No production behavior changed.
 - New CI pending. Live DSH/mobile acceptance remains deferred. Next ED-03 architecture/block; verify corrected browser run.
 
 ### Session 009 — ED-03 architecture and block editors
@@ -190,7 +190,7 @@ Parent: 14925f716b44adaa604ccdfad2d6ced2648db043. Checkpoint: commit containing 
 
 ### Session 009 — ED-03 browser script correction
 Parent: e35687568a502a0ec084de7c581b5d8e1c55f015. Checkpoint: commit containing this entry.
-- ED-03 run [48504146631](https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504146631) check passed (183/183 tests, typecheck/build). Browser failed before execution due to an invalid JS token introduced by replacement-string interpolation in the newly inserted test. Reconstruct the script from the preceding passing version with literal insertion, preserve ED-03 assertions.
+- ED-03 run [48504146631](https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48504146631) check passed (183/183 tests, typecheck/build). Browser failed before execution due to an invalid JS token introduced by replacement-string interpolation in the newly inserted test. Reconstruct the script from the preceding passing version with literal insertion, preserve ED-03 assertions.
 - New browser CI pending; live DSH/mobile not run. Next verify ED-03 regression and continue ED-04.
 
 ### Session 009 — ED-04 chart adapters
@@ -201,31 +201,31 @@ Parent: 66b09979919009078fafa4ebf83cf7bab759e9bd. Checkpoint: commit containing 
 
 ### Session 009 — ED-04 smoke assertion isolation
 Parent: 49712a87be39225cd89c0f23bf30c6f41a578623. Checkpoint: commit containing this entry.
-- ED-03 corrected full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504386121. ED-04 check job passed 193/193 unit tests across 20 files, frozen install, typecheck/build (run 48504733232); browser still pending at review.
+- ED-03 corrected full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48504386121. ED-04 check job passed 193/193 unit tests across 20 files, frozen install, typecheck/build (run 48504733232); browser still pending at review.
 - Sankey mutation fixture now adds a unique source label Archive, not Output which is already present in the template; undo assertion therefore actually checks removal of the new edge. Add early node --check on the browser script before build and browser tooling installation.
 - New CI pending. Next inspect browser runs; ED-04 remaining-family audit and ED-05/SD-06 gates pending. Live DSH/mobile not run.
 
 ### Session 009 — ED-04 further diagram families / ED-05 capability matrix
 Parent: 1e3f3aa32b317a9e653df6e6e72b154a0b7bb58f. Checkpoint: commit containing this entry.
-- ED-04 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48504927790 (193/193 tests, typecheck/build and Chromium). Original run failed only the known Sankey undo assertion; correction verified.
+- ED-04 correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48504927790 (193/193 tests, typecheck/build and Chromium). Original run failed only the known Sankey undo assertion; correction verified.
 - Added bounded Journey and Timeline adapters with ordered section/entry editing, validated scores/actors and period/event continuations, templates, six unit cases and Chromium mutation/undo cases. Added descriptive source-only registry entries for eleven remaining families, capability matrix and a registry fallback unit case.
 - New CI pending. ED-04 remains partial: remaining-family visual editors not implemented and pinned-renderer compatibility must be verified per family. ED-05/SD-06 release gates partial: matrix and fixtures present, live host/mobile not run. Next verify new CI; continue further family adapters or independent DW-02 pure fence primitives and AI-01 inspection by dependency; host writes remain gated.
 
 ### Session 009 — DW-02 pure Markdown fence index and surgical replacement
 Parent: 3de0f6625a7076dfda7ef0d663b395fb02a59d56. Checkpoint: commit containing this entry.
-- Journey/Timeline and capability registry full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48505421427. ED-04 further-family adapters and ED-05/SD-06 gates remain partial.
+- Journey/Timeline and capability registry full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48505421427. ED-04 further-family adapters and ED-05/SD-06 gates remain partial.
 - DW-02 pure core: closed exact Mermaid fence index (backtick/tilde, indentation, CRLF, multiple fences), opaque other-fence skipping, bounded frontmatter handling, exact snapshot+mtime check and surgical body-only replacement. Reject delimiter collisions, invalid IDs, oversized input, raw HTML ambiguity and stale revisions; tests cover these behaviors. No host integration or write paths changed.
 - New CI pending. DW-02 partial: complex Markdown container/HTML parser semantics and live host acceptance not implemented. DW-03–07 remain host-gated; no invented APIs. Next verify CI, continue independent AI-01 read-only tools and/or remaining ED-04 adapters.
 
 ### Session 009 — AI-01 read-only inspection foundation
 Parent: 6035e4eea8c6ad02d1e27f44cc0bcc1dc9088573. Checkpoint: commit containing this entry.
-- DW-02 pure fence full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48505779193. No host integration claim.
+- DW-02 pure fence full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48505779193. No host integration claim.
 - Added versioned inspect/analyze/validate core functions with per-kind counts for all editable families, separated security/adapter/renderer states, bounded diagnostics, local validator injection and flowchart observations. Shared renderer security policy now enforces UTF-8 byte limit. Read-only Inspect panel and browser assertion; six unit tests. No file or agent side effects.
 - New CI pending. AI-01 partial: tool contract/core and UI available; DSH agent registration/API and live tests not verified. Next AI-02 explicit candidate validation/diff/confirm and continue remaining diagram editors; DW-03–07 remain host-gated.
 
 ### Session 010 — AI-02 controlled candidate review
 Parent: 2c96f89040cfba34163e1f3525c7ffffd2d9b1f9. Checkpoint: commit containing this entry.
-- AI-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48506197575 (216 tests across 23 files, typecheck/build, Chromium).
+- AI-01 full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48506197575 (216 tests across 23 files, typecheck/build, Chromium).
 - Added explicit draft-scoped source proposal, strict adapter formatting, exact changed-span diff, local sanitized preview and confirmation against current document/revision/source. Cancel or edit invalidates pending response; Apply is one undoable draft change; workspace save remains separate. Seven unit cases and desktop/narrow browser review/cancel/apply/undo checks.
 - New CI pending. AI-02 partial until agent/tool integration and live host evidence; no host APIs invented. Next verify CI, continue ED-04 additional adapters and AI-04 safe conversion.
 
@@ -243,7 +243,7 @@ Parent: 36665d041310816da8d730115ecdb29b5e1ddb6b. Checkpoint: commit containing 
 
 ### Session 010 — ED-04 Treemap subtree safety
 Parent: 568643958511dafdcdf756aa1d81e8a9a0cb0c2c. Checkpoint: commit containing this entry.
-- Git graph/Packet/Treemap full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48510858435 (232 tests). Requirement/C4 CI at review: Run 48511246490: completed, failure.
+- Git graph/Packet/Treemap full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48510858435 (232 tests). Requirement/C4 CI at review: Run 48511246490: completed, failure.
 - Treemap now moves entire sibling subtrees, removes descendants only after confirmation, prevents implicit depth edits, and creates a new section with its first leaf. Three pure subtree tests. New CI pending; no live DSH/mobile evidence.
 - Next verify CI, AI-04 conversion and remaining diagram families.
 
@@ -260,7 +260,7 @@ Parent: 04c7effc49f61065869601eaf6c2741b5e7474e0. Checkpoint: commit containing 
 
 ### Session 010 — AI-04 conversion report JSX correction
 Parent: 83a82f625b0047ebec6d564beb519a05ba32ea3b. Checkpoint: commit containing this entry.
-- Corrected ED-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511506474. AI-04 run 48511766610 failed typecheck/build due to missing closing JSX expression brace in the loss report. Fixed the syntax; new CI pending. No runtime acceptance claimed yet.
+- Corrected ED-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48511506474. AI-04 run 48511766610 failed typecheck/build due to missing closing JSX expression brace in the loss report. Fixed the syntax; new CI pending. No runtime acceptance claimed yet.
 - Next verify unit/browser tests, then continue host-independent quality/workflow tasks.
 
 ### Session 010 — DW-06 workspace conflict review
@@ -271,7 +271,7 @@ Parent: a2c7bd45b8f60550dcb17d095e550a981eb6edeb. Checkpoint: commit containing 
 
 ### Session 010 — QP-04/QP-05 static SVG and browser hardening
 Parent: 6bf57bb2d5c81fbdd26aad061f69df05f3f21a2e. Checkpoint: commit containing this entry.
-- DW-06 conflict review full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512270417. AI-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48511978603 (247 tests).
+- DW-06 conflict review full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48512270417. AI-04 full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48511978603 (247 tests).
 - Hardened source and static SVG resource policy, inert fragment sanitization, local-only href/CSS references and renderer limits. Added four pure policy tests and browser resource-request check; require actual SVG image decoding rather than visibility alone. No host writes or new dependencies.
 - New CI pending; QP-04/QP-05 partial. Need production host and security acceptance, further accessibility/localization/performance, and remaining diagram-family renderer audit. Next verify CI and update current handoff.
 
@@ -281,7 +281,7 @@ Parent: 24bb7d5274e55faa21075b0556a252e796964cac. Checkpoint: commit containing 
 
 ### Session 011 — QP-01/QP-02 responsive shell and preferences
 Parent: 5a33d2765cbf4645f6f8cfea45a8249c15232f55. Checkpoint: commit containing this entry.
-- Previous sanitizer correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48512753725 (257 tests, typecheck/build and Chromium).
+- Previous sanitizer correction full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48512753725 (257 tests, typecheck/build and Chromium).
 - Added English/Vietnamese shell translation, host/light/dark theme controls, scoped focus-visible rules, touch targets and narrow form improvements. Added locale unit case, desktop/narrow language/theme assertions and screenshots. Preferences are instance-local; editor form/diagnostic localization and real mobile/theme acceptance remain outstanding.
 - New CI pending. Next QP-03 build profiling, renderer scheduling, remaining family capability audit and release checklist. No stable release.
 
@@ -316,7 +316,7 @@ Parent: 3080fa40f9ac1e12249e726d3c1fe8b8185d6cbb. Checkpoint: commit containing 
 
 ### Session 012 — QP-01/FP-01 mobile canvas-first redesign
 Parent: 717a698a64fdd54524dc5d475eb1bc1c99ee5ffe. Checkpoint: commit containing this entry.
-- Session 011 final full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48515486465 (273 tests). User reports real functional spot tests generally OK and supplied mobile screenshot: toolbar wraps, canvas too small. This is feedback, not blanket live acceptance.
+- Session 011 final full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48515486465 (273 tests). User reports real functional spot tests generally OK and supplied mobile screenshot: toolbar wraps, canvas too small. This is feedback, not blanket live acceptance.
 - Added actual pane dimension detection, compact primary header and action menu, four mode buttons, compact Split switch, canvas tools/search menus, on-demand overlay palette/inspector/managers, touch handles and reduced footer; kept desktop command access. Added real viewport geometry and touch assertions to Chromium smoke. New CI pending.
 - Next verify CI and refine responsive preview/scroll/panel interactions and actual DSH mobile feedback. No host API or release changes.
 
@@ -362,18 +362,24 @@ Parent: b5e04d4be2a068473258538401a43ba1a7387ccd. Checkpoint: commit containing 
 
 ### Session 015 — DW-01/DW-06 Windows atomic save contention
 Parent: 3c549042a47758211169154cba9b91a95ac17db8. Checkpoint: commit containing this entry.
-- Previous full CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48536544770. User reported EPERM renaming a Better Sidebar temporary sibling to an existing .mmd on Windows.
+- Previous full CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48536544770. User reported EPERM renaming a Better Sidebar temporary sibling to an existing .mmd on Windows.
 - Verified pinned Better Sidebar v0.32.1 src/fs-operations.ts: writeWorkspaceText uses direct rename, removes temp on failure and reports 400 fs-error; Studio already serializes file actions per mounted instance. Added narrow typed recognition of explicit EPERM/EBUSY temporary-sibling rename errors, up to three delayed retries with exact content/mtime revalidation and unchanged expectedMtimeMs; all other errors remain non-retryable. Exhaustion leaves draft and baseline unchanged with recovery guidance. No host changes or direct filesystem fallback.
 - Added core and mocked route regressions for successful retry, changed snapshots, bounded failure, ambiguous transport failure and error classification. New CI pending; local check and actual Windows/DSH reproduction not run. Host compare-and-rename is still not a true atomic CAS; persistent locks/permissions require host/OS remediation. Next: verify CI and retest the reported file in DSH.
 
 ### Session 016 — DW-01/UX-05 save availability and visual edit regression
 Parent: 948ada92ea711e22371a25455c2d2f7dcf6f8c16. Checkpoint: commit containing this entry.
-- Previous Windows rename mitigation CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48571232530. User reports Save is disabled after editing; exact edit action and host state unknown. Source audit: only committed Mermaid text changes enable file Save; inspector requires Apply, layout coordinates are intentionally separate, missing mtime disables writes, and async mutations temporarily block Save. Host's outer save control and Studio use the same guarded save callback.
+- Previous Windows rename mitigation CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48571232530. User reports Save is disabled after editing; exact edit action and host state unknown. Source audit: only committed Mermaid text changes enable file Save; inspector requires Apply, layout coordinates are intentionally separate, missing mtime disables writes, and async mutations temporarily block Save. Host's outer save control and Studio use the same guarded save callback.
 - Unified bound dirty tracking with authoritative disk baseline; expose localized save availability in file header and tooltip, distinguish layout-only operations and pending validation/IO, and give actionable feedback for outer toolbar/shortcut no-op saves. Keep expected revision and source-only write policy intact. Added mocked workspace browser regression for actual visual quick add, label Apply, enabled Save, disk content, and clean state after save. No automatic layout sidecar or host modification.
 - New CI pending; actual reported workflow not reproduced on Windows. Next verify CI and determine whether the user is changing layout, uncommitted form fields, or Mermaid text; live host acceptance remains required.
 
 ### Session 017 — FP-07/DW-01 workspace flowchart layout Save
 Parent: 468be5af955bfd522ad5c1b1657dd485b9b5d130. Checkpoint: commit containing this entry.
-- Previous save availability CI passed: https://github.com/sonhoang23/dsh-mermaid-gui/actions/runs/48576000039. User screenshot confirms layout-only dragging is the disabled Save path. User expects drag → Save → reopen to restore positions.
+- Previous save availability CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48576000039. User screenshot confirms layout-only dragging is the disabled Save path. User expects drag → Save → reopen to restore positions.
 - Implemented single-file versioned inert Mermaid comment for explicit workspace .mmd/.mermaid flowchart Save. Canvas layout changes update the in-memory file draft; existing guarded Save persists source and layout together. Restore on initial load/reload and source metadata changes. Portable JSON remains available. No sidecar, host changes, automatic writes or bypass of conflict checks. Unknown/malformed/duplicate reserved comments are not silently replaced; unsupported/Markdown/standalone canvas layout remains session-only with explicit JSON export. Official Mermaid preview still computes its own positions. File-local node IDs and direction bind metadata; removed IDs ignored. Source history can restore its prior metadata snapshot; canvas layout history remains separate.
 - Added codec tests and mocked desktop drag → enable Save → write → reload → restored coordinates regression. New CI pending; actual Windows/iOS DSH not executed. Next verify CI and live user retest.
+
+### Session 018 — MG-801 repository rebrand compatibility audit (2026-12-11)
+Parent: 87ee8763643fc267123a9f53f2d891d78ab3a2a3. Checkpoint: commit containing this entry.
+- Previous Session 017 CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48578399105. Live DSH/mobile acceptance remains separate.
+- Canonical repository renamed to dsh-mermaid-studio; update package repository URL, master plan, integration guide and CI evidence URLs. Keep legacy package name, Cordis IDs, native/Better Sidebar registration IDs and existing file formats unchanged to avoid an unverified breaking migration.
+- Validation: reviewed current metadata, host registration and docs; no source or dependency changes. New CI pending; live upgrade/rollback not executed. Next: user-facing README redesign proposal and explicit migration testing before any installed identifier rename.

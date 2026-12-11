@@ -1,6 +1,6 @@
 # Master plan
 
-Goal: native DSH visual Mermaid editor, with standard Mermaid source and optional Better Sidebar integration. Package and repository: dsh-mermaid-gui; display name: DSH Mermaid Studio.
+Goal: native DSH visual Mermaid editor, with standard Mermaid source and optional Better Sidebar integration. Repository: dsh-mermaid-studio; display name: DSH Mermaid Studio. The installed package and host registration identifiers remain dsh-mermaid-gui for compatibility until an explicit migration is validated.
 
 | Phase | Tasks | Acceptance |
 | --- | --- | --- |

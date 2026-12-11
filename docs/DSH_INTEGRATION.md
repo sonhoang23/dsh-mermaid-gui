@@ -1,5 +1,13 @@
 # DSH integration — experimental v0.1.1
 
+## Repository rename and compatibility
+
+The canonical repository is [dsh-mermaid-studio](https://github.com/sonhoang23/dsh-mermaid-studio). Existing clones can update their remote without recloning:
+
+    git remote set-url origin https://github.com/sonhoang23/dsh-mermaid-studio.git
+
+The installed package, Cordis plugin and tab registration IDs intentionally retain `dsh-mermaid-gui` for now. Do not install a second renamed package alongside the old one. The diagnostics below use the actual installed name. A future identifier migration needs live DSH and Better Sidebar upgrade/rollback checks.
+
 ## Install on Windows (PowerShell)
 From your existing local clone; preserve local changes, do not reset.
 

@@ -73,7 +73,7 @@
   "icon": "./src/assets/icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sonhoang23/dsh-mermaid-gui.git"
+    "url": "git+https://github.com/sonhoang23/dsh-mermaid-studio.git"
   },
   "peerDependenciesMeta": {
     "dsh-better-sidebar": {
