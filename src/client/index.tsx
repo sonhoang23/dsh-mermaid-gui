@@ -63,7 +63,8 @@ function registerSidebar(service:BetterSidebarService):()=>void{
       createTab:()=>({tab:{id:draftId(),type:DRAFT_TAB,title:'Mermaid draft'}}),
       component:(props:TabComponentProps)=>{
         const meta=props.tab.meta as {family?:unknown}|undefined,family=familyByKind(meta?.family)
-        return <Studio key={props.scope.sessionId+':'+props.tab.id} initialFamily={family?.kind} workspaceContext={contextFor(service,props.scope)} visible={props.visible}/>
+        if(!family)return <p role="alert">Template seed unavailable. Close this tab and choose the example again, or download the MMD from Diagram families.</p>
+        return <Studio key={props.scope.sessionId+':'+props.tab.id} initialFamily={family.kind} workspaceContext={contextFor(service,props.scope)} visible={props.visible}/>
       }}))
     disposers.push(service.registerTab({id:ID+':workspace',title:'Workspace Mermaid Studio',description:'Open and save diagrams in the current workspace',icon,order:72,component:(props:TabComponentProps)=><Studio key={props.scope.sessionId+':'+(props.scope.cwd??'')+':'+props.tab.id} workspaceContext={contextFor(service,props.scope)} visible={props.visible}/>}))
     disposers.push(service.registerFileAction({id:ID+':open-markdown',label:'Edit Mermaid blocks',icon,order:52,when:row=>!row.isDir&&Boolean(row.sessionId)&&isMarkdownFile(row.path),run:row=>{if(row.sessionId)open(row.path,row.sessionId)}}))

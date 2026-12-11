@@ -174,3 +174,5 @@ Shared non-flowchart Visual editor can open the existing official sanitized prev
 
 ## Session 027 diagram families
 Catalog is available in all Studio modes, including file-bound and Markdown. It uses registry templates, static bilingual purpose and five editorial groups; renders only selected example with cancellation and SVG blob cleanup. No diagram edit, history or save on browse. New tab uses Better Sidebar verified hidden multi-instance type and family-only seed; no file path or source in seed. Standalone without optional service may use current draft only with existing discard guard, or download template. Narrow UI has list/detail navigation, no added toolbar row. Real host acceptance pending.
+
+Missing or invalid host template seed is explicitly reported rather than falling back to a different diagram family. Mock workspace checks preserve the mounted original dirty draft while an independent template draft is edited; this is not live host tab acceptance.
