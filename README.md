@@ -187,7 +187,7 @@ pnpm pack:verify
 
 For standalone testing after building, run `python -m http.server 4173 --directory demo` and open http://localhost:4173. CI also verifies the experimental package tarball and SHA-256 manifest.
 
-[Roadmap](docs/ROADMAP.md) · [Master plan](docs/MASTER_PLAN.md) · [Progress](docs/PROGRESS.md) · [Design contract](docs/DESIGN_CONTRACT.md) · [Contributing instructions](AGENTS.md)
+[Product identity and demo media](docs/PRODUCT_IDENTITY.md) · [Roadmap](docs/ROADMAP.md) · [Master plan](docs/MASTER_PLAN.md) · [Progress](docs/PROGRESS.md) · [Design contract](docs/DESIGN_CONTRACT.md) · [Contributing instructions](AGENTS.md)
 
 ## License and credits
 

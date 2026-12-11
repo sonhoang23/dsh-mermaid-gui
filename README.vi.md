@@ -115,6 +115,7 @@ Không tự động ghi đè hoặc lưu tệp. Khi xung đột, so sánh bản 
 - [Ma trận hỗ trợ biểu đồ](docs/CAPABILITIES.md)
 - [Danh sách kiểm thử nghiệm thu](docs/ACCEPTANCE.md)
 - [Roadmap](docs/ROADMAP.md) · [Tiến độ](docs/PROGRESS.md) · [Changelog](CHANGELOG.md)
+- [Nhận diện sản phẩm và ảnh demo](docs/PRODUCT_IDENTITY.md)
 - [Hướng dẫn phát triển](README.md#development-and-roadmap)
 
 Giấy phép [MIT](LICENSE). Tham khảo và tái sử dụng một số thành phần từ [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui); xem [nguồn gốc mã](docs/UPSTREAM.md).

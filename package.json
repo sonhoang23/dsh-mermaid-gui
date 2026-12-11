@@ -21,6 +21,7 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
+    "README.vi.md",
     "LICENSE",
     "src/assets/icon.svg",
     "CHANGELOG.md",

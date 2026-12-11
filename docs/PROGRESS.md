@@ -391,3 +391,9 @@ Parent: 7224b8711034a8668abdc77af8473d13618fbcc7. Checkpoint: commit containing 
 - Align package description and keywords; document future installed-ID migration gate. Keep all installed IDs, existing formats, runtime source, dependencies and package version unchanged.
 - GitHub About description/topics require repository settings write access not exposed by the current connector. Suggested description: Native Mermaid Studio plugin for DeepSeek Harness (DSH) — visual diagram editing, live preview, workspace integration and Markdown support. Suggested topics: dsh dsh-plugin deepseek-harness mermaid mermaid-editor diagram-editor flowchart mindmap visual-editor markdown.
 - Validation: static local-link target and diagram-family count checks; new CI pending. Actual DSH screenshots/GIF, GitHub About settings and live migration/rollback remain outstanding; RL-01/02 release gates remain partial.
+
+### Session 020 — MG-801/RL-01/RL-02 product identity and bilingual package correction
+Parent: ad99cb09c2438d0a02d9436d96c98a5cbb562aed. Checkpoint: commit containing this entry.
+- Session 019 CI run https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48691201978: pnpm check and browser smoke passed; pack verification failed on unexpected README.vi.md (npm includes README variants). Explicitly include both READMEs in package files and strict required/allowed verification. No runtime changes.
+- Add product identity/media checklist with GitHub About text/topics and real DSH capture instructions; link bilingual READMEs. Repository About editing and real DSH media remain blocked in current environment.
+- New CI pending. Next prepare a separate installed-name migration candidate; do not replace main identity before live clean install, upgrade and rollback acceptance.
