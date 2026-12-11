@@ -335,3 +335,42 @@
   .dsh-mermaid-studio .mg-structured-content .mg-sequence-fields :is(input,select,textarea){max-width:100%;font-size:16px}
   .dsh-mermaid-studio .mg-structured-content .mg-sequence-item-head>.mg-actions{max-width:100%}
 }
+
+/* MG-202 / FP-01 — compact property editor. Keep all fields in the same
+   validated form; only presentation changes. No extra Apply or hidden writes. */
+.dsh-mermaid-studio .mg-inspector{gap:7px;padding:8px}
+.dsh-mermaid-studio .mg-inspector-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;min-width:0;padding-bottom:5px;border-bottom:1px solid var(--mg-border)}
+.dsh-mermaid-studio .mg-inspector-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;min-width:0;flex:1;font-size:12px}
+.dsh-mermaid-studio .mg-inspector-identity strong{font-weight:600}
+.dsh-mermaid-studio .mg-inspector-identity small,.dsh-mermaid-studio .mg-inspector-group{font-size:11px;opacity:.75;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;max-width:100%}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-close{display:grid;place-items:center;flex:none;min-width:28px;width:28px;min-height:28px;padding:0;font-size:20px;line-height:1}
+.dsh-mermaid-studio .mg-inspector form.mg-inspector-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;width:100%;min-width:0}
+.dsh-mermaid-studio .mg-inspector label.mg-inspector-field{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:5px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-colors label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector :is(input,select){padding:4px 7px;min-width:0}
+.dsh-mermaid-studio .mg-inspector-actions{display:flex;flex-wrap:wrap;gap:4px}
+.dsh-mermaid-studio .mg-inspector-actions button{flex:1 1 auto;min-width:0;padding:4px 6px;font-size:11px}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-apply:not(:disabled){background:color-mix(in srgb,#647ee8 20%,var(--background-secondary,Canvas));border-color:#647ee8}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-delete:not(:disabled){color:var(--text-error,inherit)}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:end;padding-top:6px}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect button{padding:4px 7px}
+@media(pointer:fine){
+  @container(min-width:600px){
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector{width:min(264px,calc(100% - 12px));padding:7px;gap:6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector button.mg-inspector-close{min-height:26px;height:26px;width:26px;min-width:26px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector :is(input,select){min-height:28px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector-actions button,.dsh-mermaid-studio[data-compact=true] .mg-touch-connect button{min-height:28px}
+    /* Recover a few more pixels in short desktop panes (previous 1400x570
+       geometry missed the 77% acceptance threshold). */
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-header{min-height:34px;padding:3px 6px}
+    .dsh-mermaid-studio[data-compact=true] :is(.mg-mode-tabs,.mg-canvas-toolbar){padding:2px 6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-footer{padding:3px 6px}
+  }
+}
+@media(pointer:coarse){
+  .dsh-mermaid-studio .mg-inspector button.mg-inspector-close{min-height:44px;min-width:44px;width:44px}
+  .dsh-mermaid-studio .mg-inspector :is(input,select){min-height:44px;font-size:16px}
+  .dsh-mermaid-studio .mg-inspector-actions button,.dsh-mermaid-studio .mg-inspector .mg-touch-connect button{min-height:44px;font-size:13px}
+}

@@ -62,3 +62,6 @@ Retest on actual desktop and iOS: quick add, selection toolbar, edit label, conn
 
 ### Session 021 desktop docked pane
 Resize actual DSH right pane through approximately 780, 960 and 1100 CSS px wide, including short panes. Check default canvas occupies full width and most height; Elements/Inspector are side overlays that do not resize canvas. More, Tools, Search, Save and quick actions remain accessible. Expand/Restore is directly available on desktop; wide workbench Focus canvas toggle keeps document and selection. Verify actual DSH fullscreen stacking, pointer and keyboard behavior, and mobile regression. Chromium fixture checks geometry but does not establish host stacking acceptance.
+
+### Session 023 Inspector
+In a docked desktop and on mobile, select node/edge, open Inspector, verify compact header and close, label/shape/class and color controls remain available, Apply updates source and Undo, Save remains explicit, Connect selection works, no overflow or canvas geometry change. Test touch keyboard and long group/ID names. CI measures default node panel width/height and source changes on mock desktop; actual DSH/iOS retest required.

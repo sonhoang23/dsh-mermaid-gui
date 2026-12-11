@@ -162,3 +162,6 @@ Real DSH screenshot shows a desktop right pane using the full workbench at width
 
 ## Structured editor navigation (Session 022)
 All non-flowchart adapters share a searchable add/section overlay. Navigation uses actual mounted controls and headings, opens a details disclosure only on explicit jump, never executes a mutation or rewrites source, and preserves in-progress form values. Contextual add buttons are focused rather than clicked. Escape/Close restores trigger focus. On narrow panes, editable input fonts are at least 16px to reduce mobile browser zoom risk; actual device acceptance remains separate.
+
+## Session 023 — MG-202 compact Inspector
+Node and edge properties use a single header with identity and close action, inline label fields, paired colors or edge line/head, compact explicit Apply/Duplicate/Delete, and one connection row. Desktop compact overlay width 264px; full workbench and narrow mobile retain usable fields and touch targets. All inputs remain in the existing validated form; no automatic Apply, Save, grammar or history changes. Geometry target <=330px default node inspector height in 780x750 desktop dock, without shrinking canvas; actual host acceptance separate.

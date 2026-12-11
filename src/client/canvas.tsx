@@ -508,9 +508,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
         </div>}
       </div>
       {inspectorOpen&&<><PanelResize panel="inspector" width={inspectorWidth} onResize={setInspectorWidth}/><aside className="mg-inspector" aria-label="Inspector">
-        {compact&&<button type="button" onClick={()=>setInspectorOpen(false)}>Close inspector</button>}
-        <div className="mg-panel-heading"><strong>Properties</strong><small>{node?'Node':edge?'Connection':'No selection'}</small></div>
-        {node ? <form key={JSON.stringify(node)} onSubmit={e => {
+        <div className="mg-inspector-heading">
+          <div className="mg-inspector-identity"><strong>{node?'Node properties':edge?'Connection properties':'Properties'}</strong>{node?<small title={node.id+(node.subgraph?' · '+groupPath(ir,node.subgraph):'')}>ID: {node.id}</small>:edge?<small title={edge.source+' → '+edge.target}>{edge.source} → {edge.target}</small>:<small>No selection</small>}</div>
+          <button type="button" className="mg-inspector-close" aria-label="Close inspector" title="Close inspector" onClick={()=>setInspectorOpen(false)}>×</button>
+        </div>
+        {node?.subgraph&&<small className="mg-inspector-group" title={groupPath(ir,node.subgraph)}>{groupPath(ir,node.subgraph)}</small>}
+        {node ? <form className="mg-inspector-form" key={JSON.stringify(node)} onSubmit={e => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
           const label = String(f.get('label')).trim()
@@ -519,22 +522,23 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           if (!safeLabel(label)|| (color&&!safeColor(color)) || (borderColor&&!safeColor(borderColor))) {setIssue('Use plain-text labels and #RRGGBB colors (or leave empty).'); return}
           mutate(d => {const n=d.nodes.find(n=>n.id===node.id)!;n.label=label;n.shape=shape;n.className=className||undefined;n.color=className?undefined:color||undefined;n.borderColor=className?undefined:borderColor||undefined})
         }}>
-          <small>ID: {node.id}{node.subgraph?' · '+groupPath(ir,node.subgraph):''}</small>
-          <label>Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
-          <label>Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
-          <label>Class<select name="className" defaultValue={node.className??''}><option value="">None</option>{(ir.classes??[]).map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
-          <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
-          <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>
-          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
-        </form> : edge ? <form key={JSON.stringify(edge)} onSubmit={e=>{
+          <label className="mg-inspector-field">Label<input ref={labelInput} name="label" defaultValue={node.label} required maxLength={160}/></label>
+          <label className="mg-inspector-field">Shape<select name="shape" defaultValue={node.shape}>{EDITABLE_SHAPES.map(s=><option key={s} value={s}>{SHAPE_NAMES[s]}</option>)}</select></label>
+          <label className="mg-inspector-field">Class<select name="className" defaultValue={node.className??''}><option value="">None</option>{(ir.classes??[]).map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+          <div className="mg-inspector-colors">
+            <label>Fill<input name="fill" placeholder="#RRGGBB" defaultValue={node.color??''}/></label>
+            <label>Border<input name="stroke" placeholder="#RRGGBB" defaultValue={node.borderColor??''}/></label>
+          </div>
+          <div className="mg-actions mg-inspector-actions"><button className="mg-inspector-apply" disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void add(node.shape,undefined,node)}>Duplicate</button><button className="mg-inspector-delete" disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
+        </form> : edge ? <form className="mg-inspector-form" key={JSON.stringify(edge)} onSubmit={e=>{
           e.preventDefault();const f=new FormData(e.currentTarget);const label=String(f.get('label')).trim()
           if(label&&!safeLabel(label)){setIssue('Use a plain-text edge label.');return}
           mutate(d=>{const item=d.edges.find(x=>x.id===edge.id)!;item.label=label||undefined;setEdgeKind(item,String(f.get('style')) as EdgeStyle,String(f.get('head')) as 'arrow'|'none')})
-        }}><small>{edge.source} → {edge.target}</small>
-          <label>Label<input name="label" defaultValue={edge.label??''} maxLength={160}/></label>
-          <label>Line<select name="style" defaultValue={edge.style}><option value="solid">Solid</option><option value="dotted">Dotted</option><option value="thick">Thick</option></select></label>
-          <label>Head<select name="head" defaultValue={edge.head}><option value="arrow">Arrow</option><option value="none">None</option></select></label>
-          <div className="mg-actions"><button disabled={busy} type="submit">Apply</button><button disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
+        }}>
+          <label className="mg-inspector-field">Label<input name="label" defaultValue={edge.label??''} maxLength={160}/></label>
+          <div className="mg-inspector-colors"><label>Line<select name="style" defaultValue={edge.style}><option value="solid">Solid</option><option value="dotted">Dotted</option><option value="thick">Thick</option></select></label>
+          <label>Head<select name="head" defaultValue={edge.head}><option value="arrow">Arrow</option><option value="none">None</option></select></label></div>
+          <div className="mg-actions mg-inspector-actions"><button className="mg-inspector-apply" disabled={busy} type="submit">Apply</button><button className="mg-inspector-delete" disabled={busy} type="button" onClick={()=>void remove()}>Delete</button></div>
         </form> : <small>Select a node or connection. Drag a handle to connect nodes.</small>}
         {compact&&node&&<div className="mg-touch-connect"><label>Connect to<select aria-label="Connect to node" value={connectTarget} onChange={e=>setConnectTarget(e.target.value)}><option value="">Choose node</option>{ir.nodes.filter(n=>n.id!==node.id&&!ir.edges.some(e=>e.source===node.id&&e.target===n.id)).map(n=><option key={n.id} value={n.id}>{n.id} · {n.label}</option>)}</select></label><button type="button" disabled={busy||!connectTarget} onClick={async()=>{if(!ir.nodes.some(n=>n.id===connectTarget)||connectTarget===node.id)return;if(await mutate(d=>{d.edges.push({id:'new-edge',source:node.id,target:connectTarget,style:'solid',head:'arrow',length:2})}))setConnectTarget('')}}>Connect</button></div>}
         {issue && <small role="alert">{issue}</small>}
