@@ -420,3 +420,9 @@ Parent: 1562c08721a09a071c90d3340fe436b590febaab. Checkpoint: commit containing 
 - Prior CI 48695060464 check passed 304 tests; browser verified all desktop geometry and compact Inspector 264x293, but failed waiting for a visible Pie Add button inside closed details. Wait for actual Add summary for Pie; retain enabled checks for Sequence/Mindmap. New CI pending. Added checks for side width, resize, horizontal bounds, input preservation and canvas invariance. Real DSH/iOS not executed.
 
 - Session 024 follow-up: named the outer Studio query container and explicitly scoped existing pane queries to it, so the nested Inspector's own width container cannot shadow desktop/touch pane conditions. CI pending; no new source behavior.
+
+### Session 025 — UX-06/UX-08/QP-01/QP-05 inline preview and all-family mobile coverage
+Parent: 47de9e9bb346b629ffb35cdd780c0dbf43db3d38. Checkpoint: commit containing this entry.
+- Session 024 follow-up CI 48695862439: check/package and browser jobs completed successfully. Preserve desktop dock, side/horizontal Inspector and existing layout changes.
+- Add Diagram preview / Back to editor to the shared structured editor shell for 27 non-flowchart families. Render the existing sanitized local SVG preview and keep edit forms mounted; no implicit Apply or Save. Preview shows the last committed Mermaid source, not unapplied form drafts.
+- Extend Chromium narrow-touch coverage to all 28 templates, decoded preview, zoom/fit, return to editor, and Sequence unapplied draft preservation/source invariance. Existing desktop mutation and mock workspace regressions retained. New CI pending; real DSH/mobile and migration acceptance remain outstanding. Next package distribution and release evidence gate.

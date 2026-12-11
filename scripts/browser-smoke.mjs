@@ -763,6 +763,47 @@ try{
     }finally{await context.close()}
   }
 
+  // All diagram families in a narrow touch pane: open templates, decode preview,
+  // return to the actual editor. Structured preview retains unapplied form input.
+  const allMobile=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  const allPage=await allMobile.newPage()
+  allPage.on('pageerror',error=>errors.push('all-family mobile: '+error.message))
+  try{
+    await allPage.goto(url)
+    const families=['Flowchart','Sequence','Class','Entity relationship','State','Mindmap','Gantt','Kanban','Architecture','Block','Pie','XY chart','Radar','Sankey','Quadrant','Journey','Timeline','Git graph','Packet','Treemap','Requirement','C4','Wardley map','Venn','Ishikawa','Event modeling','Railroad','Swimlane']
+    for(const label of families){
+      await action(allPage,'Templates')
+      await allPage.getByRole('button',{name:new RegExp('^'+label+' ')}).click()
+      if(label==='Flowchart'){
+        await allPage.getByRole('button',{name:'Preview',exact:true}).click()
+        await imageReady(allPage.getByRole('img',{name:'Mermaid diagram preview'}))
+        await allPage.getByRole('button',{name:'Visual',exact:true}).click()
+        await visible(allPage.locator('.mg-canvas'))
+        continue
+      }
+      const editor=allPage.locator('.mg-sequence-editor')
+      await visible(editor)
+      if(label==='Sequence'){
+        await enabled(editor.getByRole('button',{name:'Add message',exact:true}).last())
+        await editor.getByRole('textbox',{name:'Message',exact:true}).last().fill('Unapplied preview draft')
+      }
+      await allPage.getByRole('button',{name:'Diagram preview',exact:true}).click()
+      const previewPanel=allPage.getByRole('region',{name:'Structured diagram preview'})
+      await imageReady(previewPanel.getByRole('img',{name:'Mermaid diagram preview'}))
+      await previewPanel.getByRole('button',{name:'Preview zoom in'}).click()
+      await previewPanel.getByRole('button',{name:'Fit preview'}).click()
+      await allPage.getByRole('button',{name:'Back to editor',exact:true}).click()
+      await visible(editor)
+      if(label==='Sequence'){
+        assert.equal(await editor.getByRole('textbox',{name:'Message',exact:true}).last().inputValue(),'Unapplied preview draft')
+        await allPage.getByRole('button',{name:'Source',exact:true}).click()
+        assert.doesNotMatch(await allPage.getByRole('textbox',{name:'Mermaid source'}).inputValue(),/Unapplied preview draft/)
+        await allPage.getByRole('button',{name:'Visual',exact:true}).click()
+      }
+    }
+    console.log('PASS all 28 mobile diagram families: template, decoded preview, zoom, return to editor, unapplied draft preservation')
+  }finally{await allMobile.close()}
+
   const navContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const navPage=await navContext.newPage()
   navPage.on('pageerror',error=>errors.push('workspace navigation: '+error.message))

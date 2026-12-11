@@ -168,3 +168,6 @@ Node and edge properties use a single header with identity and close action, inl
 
 ## Session 024 — Inspector width and horizontal orientation
 Compact fine-pointer desktop side Inspector uses the same existing bounded width state as wide workbench (default 200px, 180–300px); an absolute separator resizes the overlay without affecting canvas dimensions. Optional horizontal top overlay uses three columns and leaves the canvas sides uncovered; switching orientation does not remount the form. Touch sheets keep full width and pair Shape/Class when the actual panel has enough space. No automatic Apply/Save, source or host changes. Geometry targets tested separately from live DSH.
+
+## Session 025 structured preview
+Shared non-flowchart Visual editor can open the existing official sanitized preview in-place and return without remounting forms. Preview shows committed Mermaid, never pending form inputs; no automatic mutation or save. Hidden form controls are not focusable during preview. All-family narrow-touch template/preview checks supplement desktop mutations, not real host acceptance.

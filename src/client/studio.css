@@ -412,3 +412,9 @@
     .dsh-mermaid-studio .mg-inspector :is(.mg-inspector-shape,.mg-inspector-class){grid-template-columns:minmax(0,1fr);gap:3px}
   }
 }
+
+/* Inline structured preview keeps uncontrolled edit forms mounted. */
+.dsh-mermaid-studio .mg-structured-content[hidden]{display:none}
+.dsh-mermaid-studio .mg-structured-preview{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
+.dsh-mermaid-studio .mg-structured-preview>.mg-preview{flex:1}
+.dsh-mermaid-studio .mg-structured-nav button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,var(--background-secondary,Canvas))}
