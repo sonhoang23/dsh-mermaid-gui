@@ -499,3 +499,9 @@
 .dsh-mermaid-studio .mg-design-edge-label{position:absolute;font-size:12px;pointer-events:none;background:var(--mg-diagram-background,#fff);padding:2px}
 
 .dsh-mermaid-studio .mg-node .react-flow__resize-control{z-index:3}.dsh-mermaid-studio .mg-design-panel nav button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,transparent)}
+
+.dsh-mermaid-studio .mg-route-handle{position:absolute;width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:2px solid #647ee8;background:#fff;border-radius:50%;pointer-events:auto;touch-action:none;cursor:move}
+.dsh-mermaid-studio .mg-design-box-handle{position:absolute;left:0;top:0;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;font-size:12px;pointer-events:auto;touch-action:none;cursor:move;z-index:2}
+.dsh-mermaid-studio .mg-design-box-handle.mg-design-resize{top:auto;left:auto;bottom:0;right:0;cursor:nwse-resize}
+.dsh-mermaid-studio .mg-smart-guide{position:absolute;pointer-events:none;border-color:#647ee8;border-style:dashed;border-width:0;z-index:1}.dsh-mermaid-studio .mg-smart-guide-x{height:200000px;top:-100000px;border-left-width:1px}.dsh-mermaid-studio .mg-smart-guide-y{width:200000px;left:-100000px;border-top-width:1px}
+@media(pointer:coarse){.dsh-mermaid-studio .mg-route-handle{width:28px;height:28px}.dsh-mermaid-studio .mg-design-box-handle{width:32px;height:32px}}

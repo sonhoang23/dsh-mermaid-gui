@@ -50,7 +50,7 @@ export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:D
   const font=appearance?.font??'Arial, sans-serif',size=appearance?.size??13,look=appearance?.look??'classic'
   const pos=reconcilePositions(memory,ir.direction,computeLayout(ir.nodes,ir.edges,ir.subgraphs,ir.direction,undefined,nodeSizes(design)))
   const frames=groupFrames(ir,ir.nodes.map(n=>({id:n.id,position:pos[n.id]})),design)
-  const rects=[...ir.nodes.map(n=>({...pos[n.id],...nodeSize(design,n.id)})),...frames,...design.annotations]
+  const rects=[...ir.nodes.map(n=>({...pos[n.id],...nodeSize(design,n.id)})),...frames,...design.annotations,...Object.values(design.edges).flatMap(e=>(e.waypoints??[]).map(p=>({...p,width:0,height:0})))]
   const minX=Math.min(...rects.map(r=>r.x))-36,minY=Math.min(...rects.map(r=>r.y))-36
   const width=Math.max(...rects.map(r=>r.x+r.width))-minX+36,height=Math.max(...rects.map(r=>r.y+r.height))-minY+36
   if(![minX,minY,width,height].every(Number.isFinite)||width<=0||height<=0||width>2_100_000||height>2_100_000)throw Error('Flowchart layout is outside the preview bounds.')
@@ -61,7 +61,7 @@ export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:D
     const as=nodeSize(design,e.source),bs=nodeSize(design,e.target),ed=design.edges[e.id]
     const sides=connectorSides(ir.direction,ed),start=connectorAnchor({...a,...as},sides.source),end=connectorAnchor({...b,...bs},sides.target)
     const {x:ax,y:ay}=start,{x:bx,y:by}=end,horizontal=sides.source==='left'||sides.source==='right'
-    const route=connectorPath(ax,ay,bx,by,horizontal,ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset)
+    const route=connectorPath(ax,ay,bx,by,horizontal,ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset,ed?.waypoints)
     const mx=route.x,my=route.y
     const marker=e.head==='arrow'?' marker-end="url(#studio-arrow-'+edgeColors.indexOf(ed?.color??line)+')"':e.head==='circle'?' marker-end="url(#studio-circle)"':e.head==='cross'?' marker-end="url(#studio-cross)"':''
     return '<g><path d="'+route.d+'" fill="none" stroke="'+(ed?.color??line)+'" stroke-width="'+(ed?.width??(e.style==='thick'?3:1.5))+'"'+(ed?.dash==='dashed'?' stroke-dasharray="8 5"':ed?.dash==='dotted'?' stroke-dasharray="2 4"':ed?.dash==='solid'?'':e.style==='dotted'?' stroke-dasharray="5 4"':'')+marker+'/>'+(e.label?labelText(e.label,mx,my-8,Math.min(size,14),ed?.labelColor??ink,180):'')+'</g>'

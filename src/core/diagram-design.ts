@@ -4,7 +4,8 @@ import type {MermaidIR} from './ir-types'
 
 export type NodeDesign={width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
 export type GroupDesign={width?:number;height?:number;fill?:string;stroke?:string;ink?:string;radius?:number;strokeWidth?:number}
-export type EdgeDesign={color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
+export type Waypoint={x:number;y:number}
+export type EdgeDesign={waypoints?:Waypoint[];color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
 export type Annotation={id:string;text:string;x:number;y:number;width:number;height:number;kind:'title'|'note'|'text'|'divider';fill:string;stroke:string;ink:string;fontSize:number}
 export type DiagramDesign={nodes:Record<string,NodeDesign>;groups:Record<string,GroupDesign>;edges:Record<string,EdgeDesign>;annotations:Annotation[]}
 export const emptyDesign=():DiagramDesign=>({nodes:{},groups:{},edges:{},annotations:[]})
@@ -19,7 +20,7 @@ const text=(v:unknown)=>typeof v==='string'&&v.length<=2000&&!/[\u0000-\u0008\u0
 type Rule=(v:unknown)=>boolean
 const nodeRules={width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
 const groupRules={width:number(100,4000),height:number(80,4000),fill:hex,stroke:hex,ink:hex,radius:number(0,60),strokeWidth:number(.5,8)}
-const edgeRules={color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
+const edgeRules={waypoints:(v:unknown)=>Array.isArray(v)&&v.length<=12&&v.every(p=>object(p)&&Object.keys(p).length===2&&range(p.x,-1000000,1000000)&&range(p.y,-1000000,1000000)),color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
 const noteRules={id:(v:unknown)=>typeof v==='string'&&id(v),text,x:number(-1000000,1000000),y:number(-1000000,1000000),width:number(20,4000),height:number(10,4000),kind:choice('title','note','text','divider'),fill:hex,stroke:hex,ink:hex,fontSize:number(8,48)}
 function checkedRecord(v:unknown,rules:Record<string,Rule>,required=false){
   if(!object(v)||Object.keys(v).some(k=>!Object.hasOwn(rules,k)||!rules[k](v[k]))||required&&Object.keys(v).length!==Object.keys(rules).length)throw Error('Invalid design properties.')
@@ -73,7 +74,14 @@ export function gridPositions(ids:readonly string[],design:DiagramDesign,columns
   const w=Math.max(160,...ids.map(id=>nodeSize(design,id).width)),h=Math.max(60,...ids.map(id=>nodeSize(design,id).height))
   return Object.fromEntries(ids.map((id,i)=>[id,{x:x+(i%columns)*(w+gap),y:y+Math.floor(i/columns)*(h+gap)}]))
 }
-export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0){
+export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0,waypoints:readonly Waypoint[]=[]){
+  if(waypoints.length){
+    const points=[{x:ax,y:ay},...waypoints,{x:bx,y:by}]
+    let d='M'+ax+' '+ay
+    for(let i=1;i<points.length;i++){const p=points[i];d+=horizontal?' H'+p.x+' V'+p.y:' V'+p.y+' H'+p.x}
+    const middle=waypoints[Math.floor(waypoints.length/2)]
+    return {x:middle.x,y:middle.y,d}
+  }
   const mx=(ax+bx)/2+(horizontal?offset:0),my=(ay+by)/2+(horizontal?0:offset)
   return {x:mx,y:my,d:route==='straight'?`M${ax} ${ay} L${bx} ${by}`:route==='orthogonal'?(horizontal?`M${ax} ${ay} H${mx} V${by} H${bx}`:`M${ax} ${ay} V${my} H${bx} V${by}`):`M${ax} ${ay} C${horizontal?mx:ax} ${horizontal?ay:my} ${horizontal?mx:bx} ${horizontal?by:my} ${bx} ${by}`}
 }
@@ -86,4 +94,15 @@ export function connectorSides(direction:MermaidIR['direction'],edge?:EdgeDesign
 }
 export function connectorAnchor(rect:{x:number;y:number;width:number;height:number},side:ConnectorSide){
   return {x:rect.x+(side==='left'?0:side==='right'?rect.width:rect.width/2),y:rect.y+(side==='top'?0:side==='bottom'?rect.height:rect.height/2)}
+}
+
+/** Snap one moved rectangle to nearby edges/centres. Opt-in and deterministic. */
+export function alignedPosition(moved:{id:string;x:number;y:number;width:number;height:number},others:readonly {id:string;x:number;y:number;width:number;height:number}[],threshold=8){
+  let dx=threshold+1,dy=threshold+1,gx:number|undefined,gy:number|undefined
+  for(const other of others){
+    if(other.id===moved.id)continue
+    for(const x of [moved.x,moved.x+moved.width/2,moved.x+moved.width])for(const target of [other.x,other.x+other.width/2,other.x+other.width])if(Math.abs(target-x)<Math.abs(dx)){dx=target-x;gx=target}
+    for(const y of [moved.y,moved.y+moved.height/2,moved.y+moved.height])for(const target of [other.y,other.y+other.height/2,other.y+other.height])if(Math.abs(target-y)<Math.abs(dy)){dy=target-y;gy=target}
+  }
+  return {x:moved.x+(Math.abs(dx)<=threshold?dx:0),y:moved.y+(Math.abs(dy)<=threshold?dy:0),guideX:Math.abs(dx)<=threshold?gx:undefined,guideY:Math.abs(dy)<=threshold?gy:undefined}
 }

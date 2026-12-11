@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {checkedDesign,emptyDesign,readDesign,withDesign,diagramBody,reconcileDesign,gridPositions,connectorSides,connectorAnchor,connectorPath} from '../src/core/diagram-design'
+import {checkedDesign,emptyDesign,readDesign,withDesign,diagramBody,reconcileDesign,gridPositions,connectorSides,connectorAnchor,connectorPath,alignedPosition} from '../src/core/diagram-design'
 import {readDiagram} from '../src/core/diagram-registry'
 import {assertRenderSafe} from '../src/core/render-policy'
 import {workflowDesignTemplate} from '../src/core/design-templates'
@@ -30,6 +30,8 @@ describe('advanced design',()=>{
     expect(connectorSides('TD',{sourceSide:'right'})).toEqual({source:'right',target:'top'})
     expect(connectorAnchor({x:10,y:20,width:240,height:100},'right')).toEqual({x:250,y:70})
     expect(connectorPath(0,0,100,100,true,'orthogonal',20).d).toBe('M0 0 H70 V100 H100')
+    expect(connectorPath(0,0,100,100,true,'orthogonal',0,[{x:30,y:40}]).d).toBe('M0 0 H30 V40 H100 V100')
+    expect(alignedPosition({id:'A',x:2,y:3,width:160,height:60},[{id:'B',x:0,y:0,width:160,height:60}])).toMatchObject({x:0,y:0,guideX:0,guideY:0})
   })
   it('renders reference template with grouped colors, positions, annotations and edge styles',()=>{
     const source=workflowDesignTemplate(),parsed=readDiagram(source),d=readDesign(source)
