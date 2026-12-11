@@ -1,0 +1,79 @@
+import {ensureTextSize} from './workspace'
+import {splitStyle,withStyle} from './diagram-style'
+import type {MermaidIR} from './ir-types'
+
+export type NodeDesign={width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
+export type GroupDesign={width?:number;height?:number;fill?:string;stroke?:string;ink?:string;radius?:number;strokeWidth?:number}
+export type EdgeDesign={color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;dash?:'solid'|'dashed'|'dotted'}
+export type Annotation={id:string;text:string;x:number;y:number;width:number;height:number;kind:'title'|'note'|'text'|'divider';fill:string;stroke:string;ink:string;fontSize:number}
+export type DiagramDesign={nodes:Record<string,NodeDesign>;groups:Record<string,GroupDesign>;edges:Record<string,EdgeDesign>;annotations:Annotation[]}
+export const emptyDesign=():DiagramDesign=>({nodes:{},groups:{},edges:{},annotations:[]})
+const prefix='%% dsh-mermaid-design-v1 '
+const object=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v)
+const id=(v:string)=>/^[A-Za-z][A-Za-z0-9_]{0,249}$/.test(v)&&!Object.hasOwn(Object.prototype,v)
+const hex=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
+const range=(v:unknown,lo:number,hi:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
+const choice=(...values:string[])=>(v:unknown)=>typeof v==='string'&&values.includes(v)
+const number=(lo:number,hi:number)=>(v:unknown)=>range(v,lo,hi)
+const text=(v:unknown)=>typeof v==='string'&&v.length<=2000&&!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v)
+type Rule=(v:unknown)=>boolean
+const nodeRules={width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
+const groupRules={width:number(100,4000),height:number(80,4000),fill:hex,stroke:hex,ink:hex,radius:number(0,60),strokeWidth:number(.5,8)}
+const edgeRules={color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,dash:choice('solid','dashed','dotted')}
+const noteRules={id:(v:unknown)=>typeof v==='string'&&id(v),text,x:number(-1000000,1000000),y:number(-1000000,1000000),width:number(20,4000),height:number(10,4000),kind:choice('title','note','text','divider'),fill:hex,stroke:hex,ink:hex,fontSize:number(8,48)}
+function checkedRecord(v:unknown,rules:Record<string,Rule>,required=false){
+  if(!object(v)||Object.keys(v).some(k=>!Object.hasOwn(rules,k)||!rules[k](v[k]))||required&&Object.keys(v).length!==Object.keys(rules).length)throw Error('Invalid design properties.')
+  return Object.fromEntries(Object.entries(v))
+}
+function checkedMap<T>(v:unknown,rules:Record<string,Rule>):Record<string,T>{
+  if(!object(v)||Object.keys(v).length>500)throw Error('Invalid design object map.')
+  return Object.fromEntries(Object.entries(v).map(([k,value])=>{if(!id(k))throw Error('Invalid design object ID.');return [k,checkedRecord(value,rules) as T]}))
+}
+export function checkedDesign(v:unknown):DiagramDesign{
+  if(!object(v)||Object.keys(v).length!==4||!Array.isArray(v.annotations)||v.annotations.length>100)throw Error('Invalid diagram design.')
+  const annotations=v.annotations.map(a=>checkedRecord(a,noteRules,true) as Annotation)
+  if(new Set(annotations.map(a=>a.id)).size!==annotations.length)throw Error('Duplicate annotation ID.')
+  return {nodes:checkedMap<NodeDesign>(v.nodes,nodeRules),groups:checkedMap<GroupDesign>(v.groups,groupRules),edges:checkedMap<EdgeDesign>(v.edges,edgeRules),annotations}
+}
+export function splitDesign(source:string):{body:string;design:DiagramDesign}{
+  const lines=source.split(/\r?\n/),reserved=lines.filter(l=>l.trimStart().startsWith('%% dsh-mermaid-design-'))
+  if(!reserved.length)return {body:source,design:emptyDesign()}
+  if(reserved.length!==1||!lines[0].startsWith(prefix)||lines[0].length>85000)throw Error('Invalid or duplicate design metadata.')
+  const design=checkedDesign(JSON.parse(lines[0].slice(prefix.length)))
+  return {body:source.slice(lines[0].length+(source[lines[0].length]==='\r'?2:source[lines[0].length]==='\n'?1:0)),design}
+}
+export const diagramBody=(source:string)=>splitDesign(splitStyle(source).body).body
+export const readDesign=(source:string)=>splitDesign(splitStyle(source).body).design
+export const hasDesign=(d:DiagramDesign)=>!!(Object.keys(d.nodes).length||Object.keys(d.groups).length||Object.keys(d.edges).length||d.annotations.length)
+export function withDesign(source:string,design:DiagramDesign):string{
+  const {body,style}=splitStyle(source),clean=splitDesign(body).body,d=checkedDesign(design)
+  const line=prefix+JSON.stringify(d)
+  if(line.length>85000)throw Error('Design metadata exceeds 85 KB.')
+  const next=withStyle(hasDesign(d)?line+(source.includes('\r\n')?'\r\n':'\n')+clean:clean,style)
+  ensureTextSize(next);return next
+}
+/** Drop deleted object IDs; ambiguous parallel edge edits must not transfer styles. */
+export function reconcileDesign(design:DiagramDesign,before:MermaidIR,after:MermaidIR):DiagramDesign{
+  const retain=<T>(map:Record<string,T>,ids:Set<string>)=>Object.fromEntries(Object.entries(map).filter(([k])=>ids.has(k)))
+  const signature=(e:MermaidIR['edges'][number])=>JSON.stringify([e.source,e.target,e.label??'',e.style,e.head,e.length])
+  const edges:Record<string,EdgeDesign>={}
+  for(const old of before.edges){
+    const style=design.edges[old.id];if(!style)continue
+    const matches=after.edges.filter(e=>signature(e)===signature(old))
+    const previous=before.edges.filter(e=>signature(e)===signature(old))
+    if(matches.length===1&&previous.length===1)edges[matches[0].id]=style
+    else if(matches.length===previous.length&&matches.every((e,i)=>e.id===previous[i].id)&&matches.some(e=>e.id===old.id))edges[old.id]=style
+  }
+  return {...design,nodes:retain(design.nodes,new Set(after.nodes.map(n=>n.id))),groups:retain(design.groups,new Set(after.subgraphs.map(g=>g.id))),edges}
+}
+export const nodeSize=(d:DiagramDesign,id:string)=>({width:d.nodes[id]?.width??160,height:d.nodes[id]?.height??60})
+export const nodeSizes=(d:DiagramDesign)=>Object.fromEntries(Object.keys(d.nodes).map(id=>[id,nodeSize(d,id)]))
+export function gridPositions(ids:readonly string[],design:DiagramDesign,columns:number,x=0,y=0,gap=30){
+  if(!Number.isInteger(columns)||columns<1||columns>20||!range(x,-1000000,1000000)||!range(y,-1000000,1000000)||!range(gap,10,300))throw Error('Invalid grid settings.')
+  const w=Math.max(160,...ids.map(id=>nodeSize(design,id).width)),h=Math.max(60,...ids.map(id=>nodeSize(design,id).height))
+  return Object.fromEntries(ids.map((id,i)=>[id,{x:x+(i%columns)*(w+gap),y:y+Math.floor(i/columns)*(h+gap)}]))
+}
+export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0){
+  const mx=(ax+bx)/2+(horizontal?offset:0),my=(ay+by)/2+(horizontal?0:offset)
+  return {x:mx,y:my,d:route==='straight'?`M${ax} ${ay} L${bx} ${by}`:route==='orthogonal'?(horizontal?`M${ax} ${ay} H${mx} V${by} H${bx}`:`M${ax} ${ay} V${my} H${bx} V${by}`):`M${ax} ${ay} C${horizontal?mx:ax} ${horizontal?ay:my} ${horizontal?mx:bx} ${horizontal?by:my} ${bx} ${by}`}
+}

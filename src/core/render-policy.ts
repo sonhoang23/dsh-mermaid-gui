@@ -1,9 +1,9 @@
-import {splitStyle} from './diagram-style'
+import {diagramBody} from './diagram-design'
 import {ensureTextSize} from './workspace'
 /** Conservative boundary: no configuration, interactive directives, remote/local resources or raw markup. */
 export function assertRenderSafe(source:string):void{
   ensureTextSize(source)
-  source=splitStyle(source).body
+  source=diagramBody(source)
   if(/^\s*---|%%\s*\{|(?:https?|ftp|file|data|javascript|blob|mailto):|\/\/|<\s*\/?[a-z][^>]*>|\bclick\s+|\b(?:img|image)\s*:|\b(?:href|src|srcset)\s*[:=]|\burl\s*\(|@(?:import|font-face|namespace)\b|(?:-webkit-)?image-set\s*\(|(?:&?#(?:x0*3c|0*60)|&lt|#lt);/im.test(source)||
     /^\s*(?:style|classDef|linkStyle|UpdateElementStyle|UpdateRelStyle)\b.*\\/im.test(source)){
     throw Error('Preview disabled for configuration, HTML, URLs or interactive directives in untrusted source.')

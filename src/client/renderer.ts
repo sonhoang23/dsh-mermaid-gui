@@ -1,3 +1,4 @@
+import {diagramBody} from '../core/diagram-design'
 import {createRenderQueue} from '../core/render-queue'
 let runtime:Promise<typeof import('mermaid')['default']>|undefined
 const getMermaid=()=>runtime??=import('mermaid').then(m=>m.default)
@@ -21,13 +22,13 @@ function run<T>(source: string, job: (mermaid:Awaited<ReturnType<typeof getMerma
 }
 
 export function validate(source: string,signal?:AbortSignal): Promise<void> {
-  return run(source, async mermaid => { await mermaid.parse(splitStyle(source).body) },signal)
+  return run(source, async mermaid => { await mermaid.parse(diagramBody(source)) },signal)
 }
 
 export function render(source: string,signal?:AbortSignal): Promise<string> {
   return run(source, async mermaid => {
-    await mermaid.parse(splitStyle(source).body);signal?.throwIfAborted()
-    const { svg } = await mermaid.render('dshMermaid' + (++counter), splitStyle(source).body)
+    await mermaid.parse(diagramBody(source));signal?.throwIfAborted()
+    const { svg } = await mermaid.render('dshMermaid' + (++counter), diagramBody(source))
     signal?.throwIfAborted();return sanitizeStaticSvg(svg)
   },signal)
 }

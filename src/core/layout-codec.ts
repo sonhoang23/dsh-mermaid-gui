@@ -1,4 +1,4 @@
-import {splitStyle} from './diagram-style'
+import {diagramBody} from './diagram-design'
 import type { Direction, Positions } from './ir-types'
 import type { LayoutMemory } from './layout-memory'
 import { safeId, readEditableFlow } from './safe-flowchart'
@@ -60,7 +60,7 @@ function decodeEmbedded(line:string):{direction:Direction;positions:Positions}{
 }
 export function restoreEmbeddedLayout(source:string):LayoutMemory{
   try{
-    const lines=embeddedLines(source),flow=readEditableFlow(splitStyle(source).body)
+    const lines=embeddedLines(source),flow=readEditableFlow(diagramBody(source))
     if(lines.length!==1||!flow.ok)return emptyLayout()
     const saved=decodeEmbedded(lines[0])
     if(saved.direction!==flow.ir.direction)return emptyLayout()
@@ -69,7 +69,7 @@ export function restoreEmbeddedLayout(source:string):LayoutMemory{
   }catch{return emptyLayout()}
 }
 export function writeEmbeddedLayout(source:string,memory:LayoutMemory):string{
-  const flow=readEditableFlow(splitStyle(source).body)
+  const flow=readEditableFlow(diagramBody(source))
   if(!flow.ok)throw Error('Layout can be saved only for an editable flowchart.')
   const lines=embeddedLines(source)
   // Do not silently remove malformed, unknown-version or duplicate metadata.

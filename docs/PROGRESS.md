@@ -483,3 +483,8 @@ Parent: 587c5661980c3a1d2dad830cb24dc908f3a29919. Checkpoint: commit containing 
 Parent: 27f1b5f977ab241251ee0367feb50434a3173970. Checkpoint: commit containing this entry.
 - User asks to complete Apply style in Visual. Session 031 canvas-specific Chromium regression passed in run 48713361789 (computed palette text/background, handDrawn, same position, undo/redo on desktop and narrow touch). Current Session 032 follow-up typecheck passed on Linux/Windows, but its new grouped preview unit fixture incorrectly places a link inside a subgraph; strict editor intentionally requires separate node declarations and root links. Correct fixture to existing supported grammar and exercise actual class fill. No parser relaxation or production behavior changes.
 - New CI pending; existing real DSH/mobile acceptance remains not run. Latest integrated browser preview checks still pending at review.
+
+### Session 034 — AD-01–09 foundation and approved roadmap
+Parent: d84d28c731b3ec8cfb1211222e927da45869aaeb. Checkpoint: commit containing this entry.
+- Baseline full CI 48713943517 passed. Establish bounded versioned advanced design metadata, strict validation, compatible body stripping and format preservation, explicit conversion guard, graph ID reconciliation, per-node size-aware Dagre/group frames, grid and shared connector geometry helpers. No new dependency or arbitrary configuration.
+- Foundation only; UI, shared rendering, reference template and regression follow in next commit. New CI pending; live DSH not run. ELK, direct drag resize/waypoints and obstacle avoidance not yet implemented.

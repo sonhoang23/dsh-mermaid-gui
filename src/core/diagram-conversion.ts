@@ -1,3 +1,4 @@
+import {readDesign,hasDesign} from './diagram-design'
 import {splitStyle,withStyle} from './diagram-style'
 import {readDiagram,writeDiagram} from './diagram-registry'
 import {safeId} from './safe-flowchart'
@@ -57,6 +58,7 @@ function flowToMindmap(ir:MermaidIR):ConversionProposal{
 /** Explicit conversions only. Unmodeled data or ambiguous topology is refused. */
 export function convertDiagram(source:string,target:ConversionTarget):ConversionProposal{
   assertRenderSafe(source)
+  if(hasDesign(readDesign(source)))throw Error('Reset advanced design explicitly before converting diagram families.')
   const parsed=readDiagram(source)
   if(!parsed.ok)throw Error('Conversion unavailable for source-only syntax.')
   const proposal=parsed.kind==='mindmap'&&target==='flowchart'?mindmapToFlow(parsed.ir.tree):parsed.kind==='flowchart'&&target==='mindmap'?flowToMindmap(parsed.ir):undefined

@@ -97,3 +97,8 @@ Track the approved identity, rename, UX, QA, distribution and release work in [R
 - ST-02: built-in palettes, bounded font/color/curve and reusable personal presets.
 - ST-03: per-diagram style metadata, visual mutations/history and export consistency.
 - ST-04: theme/family browser coverage, canvas appearance and real DSH/mobile acceptance.
+
+## Advanced Diagram Design (AD-01–AD-09)
+Approved reference: Workflow Ads AI diagram, user-provided 2026-12-11. Implement Flowchart first; no claim of full Draw.io or arbitrary Mermaid support.
+- AD-01 node dimensions and per-object properties → AD-02 group frame style and minimum dimensions → AD-03 connectors with per-edge routing/style → AD-04 title/note/text/divider → AD-05 grid/manual/auto layout → AD-06 object appearance → AD-07 shared preview/save/export → AD-08 reference-inspired template → AD-09 regression and live acceptance.
+- Advanced design metadata is bounded and inert; Mermaid body remains authoritative, and official Mermaid ignores editor-only geometry. Keep existing style and layout comments compatible. ELK, draggable routing waypoints, obstacle avoidance and direct resize handles are separate advanced follow-ups until verified.

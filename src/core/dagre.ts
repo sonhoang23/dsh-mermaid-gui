@@ -103,6 +103,7 @@ const layoutAsBoxes = (
   subgraphs: IRSubgraph[],
   direction: Direction,
   size: NodeSize,
+  sizes: Readonly<Record<string,NodeSize>>,
 ): Positions => {
   const nodesById = new Map(nodes.map((node) => [node.id, node] as const));
   const subgraphsById = new Map(subgraphs.map((sg) => [sg.id, sg] as const));
@@ -138,7 +139,7 @@ const layoutAsBoxes = (
       directSubgraphs.map((sg) => [sg.id, layoutContainer(sg.id)] as const),
     );
     const items = [
-      ...directNodes.map((node) => ({ id: node.id, width: size.width, height: size.height })),
+      ...directNodes.map((node) => ({ id: node.id, width: (sizes[node.id]??size).width, height: (sizes[node.id]??size).height })),
       ...directSubgraphs.map((sg) => {
         const layout = childLayouts.get(sg.id)!;
         return { id: sg.id, width: layout.width, height: layout.height };
@@ -219,6 +220,7 @@ export const computeLayout = (
   subgraphs: IRSubgraph[],
   direction: Direction,
   size: NodeSize = NODE_SIZE,
+  sizes: Readonly<Record<string,NodeSize>> = {},
 ): Positions => {
-  return layoutAsBoxes(nodes, edges, subgraphs, direction, size);
+  return layoutAsBoxes(nodes, edges, subgraphs, direction, size, sizes);
 };
