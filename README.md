@@ -203,3 +203,6 @@ Open **Diagram families** (Types on narrow panes) beside Visual / Source / Split
 
 ### Advanced Design (Flowchart)
 Open Canvas Tools → Advanced Design for per-node/group/connector properties, notes/title, grid and coordinates. Select a node to resize; select an edge to drag a bend. Studio Preview and SVG/PNG use the same bounded layout. Try **Workflow design** under Templates. Standard Mermaid ignores the Studio-only metadata. ELK is not included; automatic obstacle routing is bounded and may require manual correction.
+
+### Connection ports
+Flowchart nodes default to four bidirectional ports. Drag or tap any port to another node; select an edge to reconnect its endpoints. Advanced Design → Node → Connection ports offers 2/4/8; used ports remain visible when reducing count. Eight adds four upper/lower quarter ports projected onto the node outline. Studio-only anchors persist in the Mermaid comment and Studio preview/export; standard Mermaid ignores them. Actual host/device acceptance is separate.

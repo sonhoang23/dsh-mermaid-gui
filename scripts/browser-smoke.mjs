@@ -672,6 +672,48 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  // CP-01–07: native loose handles on all sides and real pointer connection.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'}),p=await ctx.newPage()
+    p.on('pageerror',e=>errors.push('ports '+name+': '+e.message))
+    try{
+      await p.goto(url)
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      const port=(id,side)=>p.locator('.react-flow__node[data-id="'+id+'"] [data-port="'+side+'"]')
+      const count=id=>p.locator('.react-flow__node[data-id="'+id+'"] .mg-connection-port').count()
+      assert.equal(await count('A'),4);assert.equal(await count('B'),4)
+      const from=port('A','right'),to=port('C','left')
+      await visible(from);await visible(to)
+      if(name==='mobile'){await from.tap();await to.tap()}else{
+        const a=await from.boundingBox(),b=await to.boundingBox()
+        assert.ok(a&&b)
+        await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:15});await p.mouse.up()
+      }
+      await p.waitForFunction(()=>document.querySelectorAll('.react-flow__edge').length===3)
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      await checkSource(p,/"sourceSide":"right","targetSide":"left"/)
+      await checkSource(p,/A\s+-->\s+C/)
+      await p.getByRole('button',{name:'Visual',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      if(await compact(p))await p.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await p.getByRole('button',{name:'Advanced Design',exact:true}).click()
+      const panel=p.getByRole('region',{name:'Advanced Design'})
+      await panel.getByRole('combobox',{name:'Design object'}).selectOption('A')
+      await panel.getByRole('combobox',{name:'Connection ports'}).selectOption('8')
+      await panel.getByRole('button',{name:'Apply design'}).click()
+      await p.waitForFunction(()=>document.querySelectorAll('.react-flow__node[data-id="A"] .mg-connection-port').length===8)
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      if(await compact(p))await p.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await p.getByRole('button',{name:'Advanced Design',exact:true}).click()
+      await panel.getByRole('combobox',{name:'Design object'}).selectOption('A')
+      await panel.getByRole('combobox',{name:'Connection ports'}).selectOption('2')
+      await panel.getByRole('button',{name:'Apply design'}).click()
+      await p.waitForFunction(()=>document.querySelectorAll('.react-flow__node[data-id="A"] .mg-connection-port').length===3)
+      await visible(port('A','right')) // referenced port remains visible
+      await p.screenshot({path:join(output,'connection-ports-'+name+'.png')})
+      console.log('PASS CONNECTION PORTS '+name+': native side connection, metadata, 8 ports, 2 ports with referenced port retained')
+    }finally{await ctx.close()}
+  }
   // AD-01–09: exercise the complete bounded design panel and export on desktop and touch.
   for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
     const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile',acceptDownloads:true}),p=await ctx.newPage()

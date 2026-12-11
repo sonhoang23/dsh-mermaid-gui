@@ -105,3 +105,6 @@ Approved reference: Workflow Ads AI diagram, user-provided 2026-12-11. Implement
 
 ## Connection Ports (CP-01–07)
 CP-01 four visible handles; CP-02 shared shape geometry; CP-03 native loose-mode bidirectional drag/tap; CP-04 native reconnect; CP-05 per-node 2/4/8 ports; CP-06 coarse-pointer targets; CP-07 atomic persisted endpoints, preview/export and regression. Existing used ports retained if count decreases. Real DSH and device acceptance remain mandatory. Mermaid First / Library First / Custom Last applies to all tasks.
+
+### Native Mermaid portability follow-up
+NP-01 audit Studio metadata against the exact pinned Mermaid grammar; NP-02 safely emit supported native per-object styles where parser/renderer can round-trip; NP-03 reviewed allowlisted native diagram theme/config migration without arbitrary directives; NP-04 external Mermaid round-trip tests. Do not silently migrate existing files. Keep editor-only coordinates, port IDs, resize and annotation geometry in bounded metadata.

@@ -126,3 +126,6 @@ Giấy phép [MIT](LICENSE). Tham khảo và tái sử dụng một số thành 
 
 ### Advanced Design (Flowchart)
 Mở Tools của canvas → Advanced Design để chỉnh kích thước, style riêng node/nhóm/dây nối, tiêu đề, ghi chú, tọa độ và lưới. Chọn node để resize, chọn dây nối để kéo điểm gấp khúc. Preview Studio và SVG/PNG đọc cùng bố cục. Thử mẫu **Workflow design** trong Templates. Mermaid bên ngoài bỏ qua metadata riêng; chưa tích hợp ELK, tự tránh vật cản chỉ tìm trong số tuyến vuông góc giới hạn.
+
+### Cổng kết nối
+Flowchart mặc định có 4 cổng hai chiều. Kéo hoặc chạm hai cổng để nối; chọn dây để đổi đầu nối. Advanced Design → Node → Connection ports chọn 2/4/8; cổng đang có dây vẫn hiển thị khi giảm số lượng. Chế độ 8 thêm bốn điểm trên/dưới, chiếu theo viền hình. Tọa độ cổng lưu trong comment Mermaid và dùng cho Preview/Export Studio; Mermaid tiêu chuẩn bỏ qua phần này. Nghiệm thu DSH/thiết bị thật là bước riêng.
