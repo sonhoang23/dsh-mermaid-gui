@@ -44,6 +44,8 @@ flowchart LR
 
 ## Key features
 
+**Style Studio:** choose diagram themes, looks, eight color palettes, font and flowchart curves; preview before Apply. A versioned Studio comment persists style in the Mermaid file, and SVG/PNG exports use the selected rendering. External Mermaid ignores the Studio metadata; options vary by diagram family.
+
 | Feature | What it offers |
 | --- | --- |
 | Visual flowchart canvas | Drag nodes, connect and style edges, manage nested groups, use 13 shapes, minimap and auto-layout. |

@@ -3,6 +3,8 @@ import flowStyles from '@xyflow/react/dist/style.css'
 import styles from './studio.css'
 import {DiagramFamilies} from './diagram-families'
 import {FAMILIES,familyByKind} from '../core/diagram-families'
+import {StyleStudio} from './style-studio'
+import {splitStyle,withStyle} from '../core/diagram-style'
 import {StructuredEditorShell} from './structured-editor-shell'
 import { Canvas } from './canvas'
 import { SequenceEditor } from './sequence-editor'
@@ -122,6 +124,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [busy,setBusy]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
   const [familiesOpen,setFamiliesOpen]=useState(false)
+  const [styleOpen,setStyleOpen]=useState(false)
   const familiesTrigger=useRef<HTMLButtonElement>(null)
   const closeFamilies=()=>{setFamiliesOpen(false);requestAnimationFrame(()=>familiesTrigger.current?.focus())}
   const [markdownOpen,setMarkdownOpen]=useState(false)
@@ -185,7 +188,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const openDocument=(next:string,name:string)=>{
     memory.current=restoreEmbeddedLayout(next);layoutIdentity.current=embeddedLayoutIdentity(next);layoutHistory.current=emptyLayoutHistory();setLayoutChanged(false);setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
+    setStyleOpen(false);setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -215,7 +218,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     if(!canEdit||mutationPending.current||filePending.current)return false
     mutationPending.current=true;setBusy(true);setIssue('')
     try {
-      let next=writeDiagram(flow.kind,ir)
+      let next=withStyle(writeDiagram(flow.kind,ir),splitStyle(base).style)
       const positioned=placement&&'direction' in ir&&ir.nodes.some(n=>n.id===placement.id)?placeNode(memory.current,ir.direction,placement):undefined
       if(persistLayout&&flow.kind==='flowchart'&&positioned)next=writeEmbeddedLayout(next,positioned)
       ensureTextSize(next);await validate(next)
@@ -295,6 +298,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {id:'open',label:'Open from Workspace',keywords:'file recent',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('open')},
     {id:'save',label:'Save',disabled:(!access&&!workspaceContext)||busy||fileBusy||!!access&&saveDisabled,run:()=>access?void save():openPicker('save')},
     {id:'saveas',label:'Save As',disabled:!workspaceContext||busy||fileBusy,run:()=>openPicker('save')},
+    {id:'style-studio',label:'Style Studio',keywords:'theme palette look colors',disabled:busy||fileBusy,run:()=>{setStyleOpen(true);setFamiliesOpen(false)}},
     {id:'families',label:'Diagram families',keywords:'types examples catalog',run:()=>setFamiliesOpen(true)},
     {id:'new',label:'New diagram from template',disabled:!!workspace||busy,run:()=>{setTemplateQuery('');setTemplatesOpen(true)}},
     {id:'inspect',label:'Inspect diagram',run:()=>setInspectionOpen(true)},
@@ -309,6 +313,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     ...(['host','light','dark'] as Theme[]).map(theme=>({id:'theme-'+theme,label:'Theme '+theme,run:()=>setTheme(theme)}))
   ]
   return <section ref={studioRef} tabIndex={-1} data-compact={compact?'true':'false'} lang={locale} data-mg-theme={theme} className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
+    if(e.key==='Escape'&&styleOpen){e.stopPropagation();setStyleOpen(false);return}
     if(e.key==='Escape'&&commandsOpen){e.stopPropagation();setCommandsOpen(false);return}
     if(e.key==='Escape'&&exportOpen){e.stopPropagation();setExportOpen(false);return}
     if(e.key==='Escape'&&actionsOpen){e.stopPropagation();setActionsOpen(false);return}
@@ -336,6 +341,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       {compact&&actionsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close Studio actions" onClick={()=>setActionsOpen(false)}/>}
       <div className="mg-studio-actions" hidden={compact&&!actionsOpen} aria-label="Studio action panel" onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)')&&!e.target.closest('[data-keep-menu]')){setActionsOpen(false);setExportOpen(false)}}}>
       <button type="button" onClick={()=>{setActionsOpen(false);setCommandsOpen(true)}}>Commands</button>
+      <button type="button" disabled={busy||fileBusy} onClick={()=>{setStyleOpen(true);setFamiliesOpen(false);setTemplatesOpen(false);setActionsOpen(false)}}>Style Studio</button>
       {workspaceContext&&<><button type="button" disabled={busy||fileBusy} onClick={()=>openPicker('open')}>Open from Workspace</button><button type="button" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>{workspace?'Save As':'Save to Workspace'}</button></>}
       {onChooseFence&&<button type="button" disabled={busy||fileBusy} onClick={()=>{if(!dirty||window.confirm('Discard unsaved changes to this block? Export the draft first if needed.'))onChooseFence()}}>Choose Mermaid block</button>}
       {!workspace&&<button disabled={busy} onClick={()=>{setTemplateQuery('');setTemplatesOpen(true)}} >{t('New')}</button>}
@@ -384,6 +390,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)} >{t(m)}</button>)}<button ref={familiesTrigger} type="button" className="mg-families-trigger" aria-expanded={familiesOpen} aria-label="Diagram families" onClick={()=>{setFamiliesOpen(v=>!v);setTemplatesOpen(false);setActionsOpen(false)}}>{locale==='vi'?'Loại biểu đồ':'Diagram families'} ({FAMILIES.length})</button></nav>
 
     {compact&&mode==='Split'&&<div className="mg-split-switch" aria-label="Split pane"><button aria-pressed={splitPane==='visual'} onClick={()=>setSplitPane('visual')}>Diagram</button><button aria-pressed={splitPane==='source'} onClick={()=>setSplitPane('source')}>Code</button></div>}
+    {styleOpen&&<StyleStudio key={documentKey} source={source} locale={locale} onClose={()=>setStyleOpen(false)} onApply={(next,base)=>{if(sourceRef.current!==base||filePending.current||mutationPending.current)return false;commit(next);return true}}/>}
     {familiesOpen&&<DiagramFamilies kind={flow.kind} locale={locale} onClose={closeFamilies} onNew={workspaceContext?.newDiagram?kind=>{try{workspaceContext.newDiagram!(kind);closeFamilies()}catch(err){setIssue(String(err instanceof Error?err.message:err))}}:undefined} onUse={!workspace&&!busy&&!fileBusy?family=>{if(sourceRef.current!==savedSource.current&&!window.confirm('Replace the current draft with this template? Export it first if needed.'))return;openDocument(family.template.source,family.template.id+'.mmd');setMode(family.visual?'Visual':'Source');closeFamilies()}:undefined} onDownload={family=>download(family.template.id+'.mmd',family.template.source,'text/plain;charset=utf-8')}/>}
     {commandsOpen&&<CommandPalette commands={commands} onClose={()=>{setCommandsOpen(false);studioRef.current?.focus()}}/>}
     {workspacePicker&&workspaceContext&&<WorkspacePicker key={workspacePicker+recentKey} context={{...workspaceContext,open:path=>{setRecentState(v=>({key:recentKey,paths:rememberRecent(v.key===recentKey?v.paths:[],path)}));workspaceContext.open(path)}}} recent={recent} mode={workspacePicker} currentPath={workspace?.path} source={source} filename={filename} busy={busy||fileBusy} onClose={()=>setWorkspacePicker(undefined)}/>}

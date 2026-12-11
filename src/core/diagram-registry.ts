@@ -1,3 +1,4 @@
+import {splitStyle} from './diagram-style'
 import { readEditableFlow,writeEditableFlow } from './safe-flowchart'
 import type { MermaidIR } from './ir-types'
 import { readSequence,writeSequence } from './safe-sequence'
@@ -100,6 +101,7 @@ export type DiagramResult=
   |{ok:true;kind:'swimlane';label:string;ir:BetaIR<'swimlane'>}
   |{ok:false;kind:DiagramKind;label:string;reason:string}
 export function readDiagram(source:string):DiagramResult{
+  try{source=splitStyle(source).body}catch{return {ok:false,kind:'unknown',label:'Unknown diagram',reason:'Invalid diagram style metadata. Resolve it in Source.'}}
   const descriptor=detectDiagram(source)
   if(descriptor?.kind==='flowchart'){
     const result=readEditableFlow(source)

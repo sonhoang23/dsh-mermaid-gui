@@ -38,6 +38,8 @@ flowchart LR
 
 ## Tính năng
 
+**Style Studio:** chọn theme, look, tám bảng màu, font và đường nối Flowchart; xem trước rồi Apply. Style lưu trong comment của tệp Mermaid và áp dụng khi xuất SVG/PNG. Mermaid bên ngoài bỏ qua metadata Studio; mức hỗ trợ tùy loại biểu đồ.
+
 | Tính năng | Mô tả |
 | --- | --- |
 | Flowchart trực quan | Kéo thả, 13 hình dạng, kết nối, định dạng, nhóm node, minimap và bố cục tự động. |

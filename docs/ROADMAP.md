@@ -91,3 +91,9 @@ Keep Tab/Shift+Tab for accessibility; do not hijack focus navigation. Implement 
 
 ## Product completion overlay (P1–P6)
 Track the approved identity, rename, UX, QA, distribution and release work in [RELEASE_READINESS.md](RELEASE_READINESS.md). Existing task IDs and acceptance gates remain authoritative; do not equate implementation with acceptance.
+
+## Style Studio
+- ST-01: official theme/look selection, preview and renderer isolation.
+- ST-02: built-in palettes, bounded font/color/curve and reusable personal presets.
+- ST-03: per-diagram style metadata, visual mutations/history and export consistency.
+- ST-04: theme/family browser coverage, canvas appearance and real DSH/mobile acceptance.
