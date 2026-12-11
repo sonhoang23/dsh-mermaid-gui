@@ -678,6 +678,42 @@ try{
     await checkSource(touch,/C --> A/)
     console.log('PASS UX MOBILE CONNECTION: source select + Connect + target, connection list selection, quick delete, one undo')
   }finally{await connectionContext.close()}
+  // Shared structured navigation on real narrow emulation and desktop; no source mutations on jump.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const context=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'})
+    const p=await context.newPage()
+    p.on('pageerror',error=>errors.push('structured navigation '+name+': '+error.message))
+    try{
+      await p.goto(url)
+      for(const [label,section,add] of [['Sequence','Messages and fragments','Add message'],['Mindmap','Mindmap tree','Named child'],['Pie','Pie','Add']]){
+        await action(p,'Templates')
+        await p.getByRole('button',{name:new RegExp('^'+label+' ')}).click()
+        const editor=p.locator('.mg-sequence-editor')
+        await visible(editor)
+        const before=await editor.boundingBox()
+        await p.getByRole('button',{name:'Find section',exact:true}).click()
+        const sections=p.getByRole('group',{name:'Section destinations'})
+        await sections.getByRole('textbox',{name:'Filter destinations'}).fill(section)
+        await sections.getByRole('button',{name:new RegExp('^'+section,'i')}).first().click()
+        await p.getByRole('button',{name:'Jump to add',exact:true}).click()
+        const adds=p.getByRole('group',{name:'Add destinations'})
+        await adds.getByRole('textbox',{name:'Filter destinations'}).fill('unmatched destination 123')
+        await visible(adds.getByText('No matching destinations.'))
+        await adds.getByRole('textbox',{name:'Filter destinations'}).fill(add)
+        await adds.getByRole('button',{name:new RegExp('^'+add,'i')}).first().click()
+        assert.equal(await adds.count(),0)
+        const after=await editor.boundingBox()
+        assert.ok(before&&after&&Math.abs(before.width-after.width)<2&&Math.abs(before.height-after.height)<2,'Navigation must not resize editor')
+        if(label==='Mindmap')assert.equal(await editor.getByRole('textbox',{name:'New idea label'}).count(),0,'Navigation must not execute add action')
+        await p.getByRole('button',{name:'Find section',exact:true}).click()
+        await p.getByRole('textbox',{name:'Filter destinations'}).press('Escape')
+        assert.equal(await sections.count(),0)
+        assert.equal(await p.getByRole('button',{name:'Find section',exact:true}).getAttribute('aria-expanded'),'false')
+        await p.screenshot({path:join(output,'structured-'+name+'-'+label.toLowerCase()+'.png')})
+      }
+    }finally{await context.close()}
+  }
+
   const navContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const navPage=await navContext.newPage()
   navPage.on('pageerror',error=>errors.push('workspace navigation: '+error.message))

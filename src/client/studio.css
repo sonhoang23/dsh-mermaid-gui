@@ -318,3 +318,20 @@
 }
 /* Long filenames never force the primary action row to overflow. */
 .dsh-mermaid-studio[data-compact=true] .mg-document-title{overflow:hidden}
+
+/* Shared structured editor navigation: local overlay, never resizes the editor. */
+.dsh-mermaid-studio .mg-structured-nav{align-items:center;flex-wrap:nowrap;overflow-x:auto}
+.dsh-mermaid-studio .mg-structured-nav button{flex:none;white-space:nowrap}
+.dsh-mermaid-studio .mg-structured-jumps{max-height:min(75%,420px);overflow:hidden;gap:6px}
+.dsh-mermaid-studio .mg-structured-search{display:flex;align-items:center;gap:5px;flex:none}
+.dsh-mermaid-studio .mg-structured-search input{flex:1;min-width:0;width:100%;font-size:16px}
+.dsh-mermaid-studio .mg-structured-results{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.dsh-mermaid-studio .mg-structured-results button{flex:none;white-space:normal;overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-structured-content .mg-sequence-item-head strong{min-width:0;overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-structured-content :is(.mg-panel-heading,.mg-sequence-item-head):focus-visible{outline:2px solid var(--mg-accent,#7186ae);outline-offset:-2px}
+@container(max-width:540px){
+  .dsh-mermaid-studio .mg-structured-nav button{padding-inline:8px}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-fields label{max-width:100%}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-fields :is(input,select,textarea){max-width:100%;font-size:16px}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-item-head>.mg-actions{max-width:100%}
+}
