@@ -109,6 +109,8 @@ These examples illustrate diagram output rather than the plugin UI.
 
 ## Installation
 
+> This branch is a migration candidate. Do not install it into an existing production profile until the live migration checks pass.
+
 ### Requirements
 
 - DeepSeek Harness (DSH) `>=0.2.2-0 <0.3.0`, web profile
@@ -147,7 +149,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-Then follow the install/restart steps above. Preserve local changes. The installed package and DSH registration IDs still use `dsh-mermaid-gui` for compatibility; do not install a second renamed plugin alongside it.
+Then follow the install/restart steps above. Preserve local changes. **Migration candidate:** the installed package is now `dsh-mermaid-studio`; existing tab/action IDs are intentionally retained. Do not install alongside `dsh-mermaid-gui`. For an existing install, follow the [migration and rollback checklist](docs/PLUGIN_MIGRATION.md) first, using a disposable profile.
 
 See [installation, update and troubleshooting](docs/DSH_INTEGRATION.md).
 

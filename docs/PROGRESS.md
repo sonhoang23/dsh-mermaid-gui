@@ -397,3 +397,9 @@ Parent: ad99cb09c2438d0a02d9436d96c98a5cbb562aed. Checkpoint: commit containing 
 - Session 019 CI run https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48691201978: pnpm check and browser smoke passed; pack verification failed on unexpected README.vi.md (npm includes README variants). Explicitly include both READMEs in package files and strict required/allowed verification. No runtime changes.
 - Add product identity/media checklist with GitHub About text/topics and real DSH capture instructions; link bilingual READMEs. Repository About editing and real DSH media remain blocked in current environment.
 - New CI pending. Next prepare a separate installed-name migration candidate; do not replace main identity before live clean install, upgrade and rollback acceptance.
+
+### Session 021 — RL-02 installed identity migration candidate (separate branch)
+Parent: 97063da1c6139e70567cfee8220f18a8e413b4b0. Checkpoint: commit containing this entry.
+- Implement package, Cordis, server export and module loader rename together; maintain native/Better Sidebar tab/action namespace and file format markers to minimize persisted-state risk. Build derives module identity from package metadata. Package verifier asserts identity consistency.
+- Document migration matrix and clean-install/upgrade/rollback acceptance in PLUGIN_MIGRATION.md. Candidate stays separate from main until host acceptance; no dual install or stable release.
+- Static review of identity-bearing files; no live DSH, upgrade, rollback or actual mobile tests executed. CI pending via draft PR. Next validate candidate in disposable DSH profile and record evidence before merging.

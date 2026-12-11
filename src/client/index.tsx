@@ -9,6 +9,8 @@ import {isMarkdownFile,isDiagramDocument} from '../core/workspace-navigation'
 import {MarkdownWorkspace} from './markdown-workspace'
 import type {WorkspaceContext} from './workspace-picker'
 
+// Stable host tab/action namespace: changing it can break persisted tab restoration.
+// Package and module identity are now dsh-mermaid-studio; never load both packages together.
 const ID = 'dsh-mermaid-gui'
 const KEY = ID + ':native'
 export const inject: string[] = []
@@ -85,7 +87,7 @@ export function apply(ctx: Context): void {
       } catch (error) { disposeTab(); throw error }
     })
     return () => { void seat.dispose() }
-  }, 'dsh-mermaid-gui: native studio')
+  }, 'dsh-mermaid-studio: native studio')
   ctx.effect(()=>{
     const seat=ctx.inject(['betterSidebar'],injected=>{
       const service=(injected as unknown as {betterSidebar?:BetterSidebarService}).betterSidebar
@@ -94,5 +96,5 @@ export function apply(ctx: Context): void {
       return ()=>{if(optionalService===service)publishService(undefined);dispose()}
     })
     return ()=>{void seat.dispose()}
-  }, 'dsh-mermaid-gui: optional Better Sidebar')
+  }, 'dsh-mermaid-studio: optional Better Sidebar')
 }
