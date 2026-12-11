@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {checkedDesign,emptyDesign,readDesign,withDesign,diagramBody,reconcileDesign,gridPositions,connectorSides,connectorAnchor,connectorPath,alignedPosition} from '../src/core/diagram-design'
+import {checkedDesign,emptyDesign,readDesign,withDesign,diagramBody,reconcileDesign,gridPositions,connectorSides,connectorAnchor,connectorPath,alignedPosition,avoidRoute} from '../src/core/diagram-design'
 import {readDiagram} from '../src/core/diagram-registry'
 import {assertRenderSafe} from '../src/core/render-policy'
 import {workflowDesignTemplate} from '../src/core/design-templates'
@@ -33,6 +33,7 @@ describe('advanced design',()=>{
     expect(connectorPath(0,0,100,100,true,'orthogonal',0,[{x:30,y:40}]).d).toBe('M0 0 H30 V40 H100 V100')
     expect(alignedPosition({id:'A',x:2,y:3,width:160,height:60},[{id:'B',x:0,y:0,width:160,height:60}])).toMatchObject({x:0,y:0,guideX:0,guideY:0})
   })
+  it('finds an available orthogonal lane around an obstacle and reports unresolved overlap',()=>{const r=avoidRoute({x:0,y:0},{x:200,y:0},[{x:70,y:-20,width:60,height:40}],true);expect(r.blocked).toBe(false);expect(r.points.some(p=>Math.abs(p.y)>=34)).toBe(true);expect(avoidRoute({x:0,y:0},{x:200,y:0},[{x:-10,y:-10,width:30,height:30}],true).blocked).toBe(true)})
   it('renders reference template with grouped colors, positions, annotations and edge styles',()=>{
     const source=workflowDesignTemplate(),parsed=readDiagram(source),d=readDesign(source)
     if(!parsed.ok||parsed.kind!=='flowchart')throw Error(parsed.ok?'wrong kind':parsed.reason)

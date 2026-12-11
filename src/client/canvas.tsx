@@ -9,7 +9,7 @@ import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import {canvasAppearance,splitStyle} from '../core/diagram-style'
 import {DesignPanel} from './design-panel'
 import {readDesign,nodeSize,nodeSizes,emptyDesign,connectorPath,connectorSides,alignedPosition} from '../core/diagram-design'
-import type {DiagramDesign,NodeDesign,EdgeDesign,Waypoint} from '../core/diagram-design'
+import type {DiagramDesign,NodeDesign,EdgeDesign,Waypoint,RoutingObstacle} from '../core/diagram-design'
 import { BaseEdge, EdgeLabelRenderer, NodeResizer, useReactFlow } from '@xyflow/react'
 import type {EdgeProps} from '@xyflow/react'
 import { computeLayout } from '../core/dagre'
@@ -68,9 +68,10 @@ function DesignEdge(p:EdgeProps){
   const latest=useRef<Waypoint[]>([])
   const horizontal=Boolean(p.data?.horizontal)
   const points=drag?.points??d.waypoints??[]
-  const r=connectorPath(p.sourceX,p.sourceY,p.targetX,p.targetY,horizontal,d.route,d.offset,points)
+  const r=connectorPath(p.sourceX,p.sourceY,p.targetX,p.targetY,horizontal,d.route,d.offset,points,(p.data?.obstacles??[]) as RoutingObstacle[])
   const controls=points.length?points:[{x:r.x,y:r.y}]
   return <><BaseEdge path={r.d} markerEnd={p.markerEnd} style={p.style} interactionWidth={p.interactionWidth}/>{p.label&&<EdgeLabelRenderer><span className="mg-design-edge-label" style={{transform:'translate(-50%, -50%) translate('+r.x+'px,'+(r.y-12)+'px)',color:d.labelColor??'#334155'}}>{p.label}</span></EdgeLabelRenderer>}
+    {r.blocked&&<EdgeLabelRenderer><span className="mg-design-edge-label" title="Automatic route unresolved; adjust ports or waypoints" style={{transform:'translate(-50%, -50%) translate('+r.x+'px,'+(r.y+12)+'px)'}}>Route needs adjustment</span></EdgeLabelRenderer>}
     {p.selected&&onRoute&&<EdgeLabelRenderer>{controls.map((point,i)=><button key={i} type="button" className="mg-route-handle nodrag nopan" aria-label={'Drag connector point '+(i+1)} title="Drag bend; edit exact points in Advanced Design" style={{transform:'translate(-50%, -50%) translate('+point.x+'px,'+point.y+'px)'}} onPointerDown={e=>{if(e.button!==0)return;e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);latest.current=controls.map(w=>({...w}));setDrag({index:i,points:latest.current})}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;e.stopPropagation();const pos=flow.screenToFlowPosition({x:e.clientX,y:e.clientY});latest.current=latest.current.map((w,j)=>j===i?{x:Math.round(pos.x),y:Math.round(pos.y)}:w);setDrag({index:i,points:latest.current})}} onPointerUp={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;e.stopPropagation();setDrag(undefined);onRoute(latest.current)}} onPointerCancel={()=>setDrag(undefined)}/>)}</EdgeLabelRenderer>}
   </>
 }
@@ -177,11 +178,11 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory,design])
   const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id],sides=connectorSides(ir.direction,d),custom=Boolean(d)||selected?.kind==='edge'&&selected.id===e.id;return ({ id:e.id, source:e.source, target:e.target,
-    label:e.label, sourceHandle:d?.sourceSide&&d.sourceSide!=='auto'?'s-'+sides.source:undefined,targetHandle:d?.targetSide&&d.targetSide!=='auto'?'t-'+sides.target:undefined,type:custom?'studioDesign':appearance?.edgeType,data:custom?{design:d??{route:appearance?.edgeType==='straight'?'straight':appearance?.edgeType==='smoothstep'?'orthogonal':'curve'},horizontal:sides.source==='left'||sides.source==='right',onRoute:busy?undefined:(points:Waypoint[])=>{const next=structuredClone(design);next.edges[e.id]={...next.edges[e.id],waypoints:points};onDesignChange(next)}}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
+    label:e.label, sourceHandle:d?.sourceSide&&d.sourceSide!=='auto'?'s-'+sides.source:undefined,targetHandle:d?.targetSide&&d.targetSide!=='auto'?'t-'+sides.target:undefined,type:custom?'studioDesign':appearance?.edgeType,data:custom?{design:d??{route:appearance?.edgeType==='straight'?'straight':appearance?.edgeType==='smoothstep'?'orthogonal':'curve'},horizontal:sides.source==='left'||sides.source==='right',obstacles:d?.route==='avoid'?nodes.filter(n=>n.id!==e.source&&n.id!==e.target).map(n=>({...n.position,...nodeSize(design,n.id)})):[],onRoute:busy?undefined:(points:Waypoint[])=>{const next=structuredClone(design);next.edges[e.id]={...next.edges[e.id],waypoints:points};onDesignChange(next)}}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
     labelStyle:appearance||d?{fill:d?.labelColor??appearance?.primaryTextColor??'#334155',fontFamily:appearance?.font,fontSize:appearance?.size}:undefined,
     labelBgStyle:appearance?{fill:appearance.background}:undefined,
     style:{stroke:d?.color??appearance?.lineColor,strokeDasharray:d?.dash==='dashed'?'8 5':d?.dash==='dotted'?'2 4':d?.dash==='solid'?undefined:e.style==='dotted'?'5 4':undefined,strokeWidth:d?.width??(e.style==='thick'?3:1.5)},
-    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })}), [ir, selected,compact,appearance,design,onDesignChange,busy])
+    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })}), [ir, selected,compact,appearance,design,onDesignChange,busy,nodes])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]

@@ -200,3 +200,6 @@ MIT — see [LICENSE](LICENSE). Selected core files are adapted from [Obsidian M
 
 ### Diagram families
 Open **Diagram families** (Types on narrow panes) beside Visual / Source / Split / Preview to browse all 28 types, filter, view a rendered example and its source. With Better Sidebar, create an independent template draft in a new tab; use Save to Workspace when ready. Without Better Sidebar, use a standalone draft or download the example. Browsing does not change your open file.
+
+### Advanced Design (Flowchart)
+Open Canvas Tools → Advanced Design for per-node/group/connector properties, notes/title, grid and coordinates. Select a node to resize; select an edge to drag a bend. Studio Preview and SVG/PNG use the same bounded layout. Try **Workflow design** under Templates. Standard Mermaid ignores the Studio-only metadata. ELK is not included; automatic obstacle routing is bounded and may require manual correction.

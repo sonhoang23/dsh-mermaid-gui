@@ -123,3 +123,6 @@ Không tự động ghi đè hoặc lưu tệp. Khi xung đột, so sánh bản 
 - [Hướng dẫn phát triển](README.md#development-and-roadmap)
 
 Giấy phép [MIT](LICENSE). Tham khảo và tái sử dụng một số thành phần từ [Obsidian Mermaid GUI](https://github.com/noriyuki-lim/obsidian-mermaid-gui); xem [nguồn gốc mã](docs/UPSTREAM.md).
+
+### Advanced Design (Flowchart)
+Mở Tools của canvas → Advanced Design để chỉnh kích thước, style riêng node/nhóm/dây nối, tiêu đề, ghi chú, tọa độ và lưới. Chọn node để resize, chọn dây nối để kéo điểm gấp khúc. Preview Studio và SVG/PNG đọc cùng bố cục. Thử mẫu **Workflow design** trong Templates. Mermaid bên ngoài bỏ qua metadata riêng; chưa tích hợp ELK, tự tránh vật cản chỉ tìm trong số tuyến vuông góc giới hạn.

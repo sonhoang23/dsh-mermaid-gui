@@ -503,3 +503,8 @@ Parent: ccd229ecdfb4c4ac6158c5919136f9175255ab4d. Checkpoint: commit containing 
 Parent: b54ba017422f9eb87c4a57d0904bdb01b06ed2c5. Checkpoint: commit containing this entry.
 - Session 035 full CI 48731219036 passed. Session 036 Linux check passed at review. Add bounded manual waypoint arrays (12 per connector), numeric editor and selected-edge drag handles, direct group minimum-size and annotation move/resize handles, opt-in edge/center alignment guides and snapping. Shared static path consumes waypoints and includes their coordinates in export bounds. Existing validation and source history retained.
 - Actual pointer/touch interaction acceptance and browser regression for new controls remain pending; ELK and automatic obstacle avoidance not implemented. Group resizing is minimum geometry around members; no independent empty group/obstacle model. New CI pending.
+
+### Session 038 — AD-03/05/06/09 bounded automatic routing and documentation
+Parent: cfb384a3a2ee56aad606d8b4d196e241c8aee278. Checkpoint: commit containing this entry.
+- Session 036 full CI 48731576543 passed (Windows/Linux/browser including design panel). Session 037 CI pending at review. Add optional avoid routing that evaluates a bounded set of horizontal/vertical lanes against inflated node rectangles, reports unresolved routes, shares geometry and path bounds with SVG, retains manual waypoints priority. Unique-endpoint edge design survives label edits. Add route tests, numeric waypoint smoke and bilingual docs.
+- ELK not in pinned dependency graph; not integrated. No guarantee of arbitrary maze routing, crossing minimization or exact Draw.io parity. New CI pending. Real DSH/mobile and direct gesture acceptance still not run.

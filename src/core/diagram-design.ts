@@ -5,7 +5,7 @@ import type {MermaidIR} from './ir-types'
 export type NodeDesign={width?:number;height?:number;radius?:number;fill?:string;stroke?:string;ink?:string;fontSize?:number;strokeWidth?:number;align?:'left'|'center'|'right'}
 export type GroupDesign={width?:number;height?:number;fill?:string;stroke?:string;ink?:string;radius?:number;strokeWidth?:number}
 export type Waypoint={x:number;y:number}
-export type EdgeDesign={waypoints?:Waypoint[];color?:string;width?:number;route?:'straight'|'orthogonal'|'curve';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
+export type EdgeDesign={waypoints?:Waypoint[];color?:string;width?:number;route?:'straight'|'orthogonal'|'curve'|'avoid';offset?:number;labelColor?:string;sourceSide?:'auto'|'top'|'right'|'bottom'|'left';targetSide?:'auto'|'top'|'right'|'bottom'|'left';dash?:'solid'|'dashed'|'dotted'}
 export type Annotation={id:string;text:string;x:number;y:number;width:number;height:number;kind:'title'|'note'|'text'|'divider';fill:string;stroke:string;ink:string;fontSize:number}
 export type DiagramDesign={nodes:Record<string,NodeDesign>;groups:Record<string,GroupDesign>;edges:Record<string,EdgeDesign>;annotations:Annotation[]}
 export const emptyDesign=():DiagramDesign=>({nodes:{},groups:{},edges:{},annotations:[]})
@@ -20,7 +20,7 @@ const text=(v:unknown)=>typeof v==='string'&&v.length<=2000&&!/[\u0000-\u0008\u0
 type Rule=(v:unknown)=>boolean
 const nodeRules={width:number(60,1200),height:number(30,800),radius:number(0,60),fill:hex,stroke:hex,ink:hex,fontSize:number(8,40),strokeWidth:number(.5,8),align:choice('left','center','right')}
 const groupRules={width:number(100,4000),height:number(80,4000),fill:hex,stroke:hex,ink:hex,radius:number(0,60),strokeWidth:number(.5,8)}
-const edgeRules={waypoints:(v:unknown)=>Array.isArray(v)&&v.length<=12&&v.every(p=>object(p)&&Object.keys(p).length===2&&range(p.x,-1000000,1000000)&&range(p.y,-1000000,1000000)),color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
+const edgeRules={waypoints:(v:unknown)=>Array.isArray(v)&&v.length<=12&&v.every(p=>object(p)&&Object.keys(p).length===2&&range(p.x,-1000000,1000000)&&range(p.y,-1000000,1000000)),color:hex,width:number(.5,8),route:choice('straight','orthogonal','curve','avoid'),offset:number(-2000,2000),labelColor:hex,sourceSide:choice('auto','top','right','bottom','left'),targetSide:choice('auto','top','right','bottom','left'),dash:choice('solid','dashed','dotted')}
 const noteRules={id:(v:unknown)=>typeof v==='string'&&id(v),text,x:number(-1000000,1000000),y:number(-1000000,1000000),width:number(20,4000),height:number(10,4000),kind:choice('title','note','text','divider'),fill:hex,stroke:hex,ink:hex,fontSize:number(8,48)}
 function checkedRecord(v:unknown,rules:Record<string,Rule>,required=false){
   if(!object(v)||Object.keys(v).some(k=>!Object.hasOwn(rules,k)||!rules[k](v[k]))||required&&Object.keys(v).length!==Object.keys(rules).length)throw Error('Invalid design properties.')
@@ -62,7 +62,9 @@ export function reconcileDesign(design:DiagramDesign,before:MermaidIR,after:Merm
     const style=design.edges[old.id];if(!style)continue
     const matches=after.edges.filter(e=>signature(e)===signature(old))
     const previous=before.edges.filter(e=>signature(e)===signature(old))
-    if(matches.length===1&&previous.length===1)edges[matches[0].id]=style
+    const endpointMatches=after.edges.filter(e=>e.source===old.source&&e.target===old.target),endpointPrevious=before.edges.filter(e=>e.source===old.source&&e.target===old.target)
+    if(endpointMatches.length===1&&endpointPrevious.length===1)edges[endpointMatches[0].id]=style
+    else if(matches.length===1&&previous.length===1)edges[matches[0].id]=style
     else if(matches.length===previous.length&&matches.every((e,i)=>e.id===previous[i].id)&&matches.some(e=>e.id===old.id))edges[old.id]=style
   }
   return {...design,nodes:retain(design.nodes,new Set(after.nodes.map(n=>n.id))),groups:retain(design.groups,new Set(after.subgraphs.map(g=>g.id))),edges}
@@ -74,16 +76,43 @@ export function gridPositions(ids:readonly string[],design:DiagramDesign,columns
   const w=Math.max(160,...ids.map(id=>nodeSize(design,id).width)),h=Math.max(60,...ids.map(id=>nodeSize(design,id).height))
   return Object.fromEntries(ids.map((id,i)=>[id,{x:x+(i%columns)*(w+gap),y:y+Math.floor(i/columns)*(h+gap)}]))
 }
-export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0,waypoints:readonly Waypoint[]=[]){
+export type RoutingObstacle={x:number;y:number;width:number;height:number}
+type RouteResult={x:number;y:number;d:string;points:Waypoint[];blocked?:boolean}
+const pointPath=(p:Waypoint[])=>'M'+p[0].x+' '+p[0].y+p.slice(1).map(q=>' L'+q.x+' '+q.y).join('')
+/** Bounded orthogonal search over candidate lanes. No guarantee for mazes or
+ * overlapping nodes; report unresolved routes instead of claiming avoidance. */
+export function avoidRoute(a:Waypoint,b:Waypoint,obstacles:readonly RoutingObstacle[],horizontal:boolean):RouteResult{
+  const margin=14
+  const boxes=obstacles.map(o=>({left:o.x-margin,right:o.x+o.width+margin,top:o.y-margin,bottom:o.y+o.height+margin}))
+  const clear=(p:Waypoint,q:Waypoint)=>boxes.every(r=>p.x===q.x?(p.x<=r.left||p.x>=r.right||Math.max(p.y,q.y)<=r.top||Math.min(p.y,q.y)>=r.bottom):(p.y<=r.top||p.y>=r.bottom||Math.max(p.x,q.x)<=r.left||Math.min(p.x,q.x)>=r.right))
+  const length=(p:Waypoint[])=>p.slice(1).reduce((s,q,i)=>s+Math.abs(q.x-p[i].x)+Math.abs(q.y-p[i].y),0)
+  const candidates:Waypoint[][]=[]
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2
+  const near=[...boxes].sort((r,s)=>Math.abs((r.left+r.right)/2-mx)+Math.abs((r.top+r.bottom)/2-my)-Math.abs((s.left+s.right)/2-mx)-Math.abs((s.top+s.bottom)/2-my)).slice(0,48)
+  const xs=[mx,a.x,b.x,...near.flatMap(r=>[r.left,r.right])],ys=[my,a.y,b.y,...near.flatMap(r=>[r.top,r.bottom])]
+  if(boxes.length){xs.push(Math.min(...boxes.map(r=>r.left)),Math.max(...boxes.map(r=>r.right)));ys.push(Math.min(...boxes.map(r=>r.top)),Math.max(...boxes.map(r=>r.bottom)))}
+  const h=Array.from(new Set(xs)).map(x=>[a,{x,y:a.y},{x,y:b.y},b])
+  const v=Array.from(new Set(ys)).map(y=>[a,{x:a.x,y},{x:b.x,y},b])
+  candidates.push(...(horizontal?[...h,...v]:[...v,...h]))
+  let best:Waypoint[]|undefined,bestLength=Infinity
+  for(const p of candidates){const l=length(p);if(l<bestLength&&p.slice(1).every((q,i)=>clear(p[i],q))){best=p;bestLength=l}}
+  const p=best??(horizontal?h[0]:v[0])
+  return {x:(p[1].x+p[2].x)/2,y:(p[1].y+p[2].y)/2,d:pointPath(p),points:p,blocked:!best}
+}
+export function connectorPath(ax:number,ay:number,bx:number,by:number,horizontal:boolean,route:EdgeDesign['route']='curve',offset=0,waypoints:readonly Waypoint[]=[],obstacles:readonly RoutingObstacle[]=[]):RouteResult{
+  const a={x:ax,y:ay},b={x:bx,y:by}
   if(waypoints.length){
-    const points=[{x:ax,y:ay},...waypoints,{x:bx,y:by}]
+    const points=[a,...waypoints,b]
+    const expanded=[a]
     let d='M'+ax+' '+ay
-    for(let i=1;i<points.length;i++){const p=points[i];d+=horizontal?' H'+p.x+' V'+p.y:' V'+p.y+' H'+p.x}
+    for(let i=1;i<points.length;i++){const p=points[i],q=points[i-1];d+=horizontal?' H'+p.x+' V'+p.y:' V'+p.y+' H'+p.x;expanded.push(horizontal?{x:p.x,y:q.y}:{x:q.x,y:p.y},p)}
     const middle=waypoints[Math.floor(waypoints.length/2)]
-    return {x:middle.x,y:middle.y,d}
+    return {x:middle.x,y:middle.y,d,points:expanded}
   }
+  if(route==='avoid')return avoidRoute(a,b,obstacles,horizontal)
   const mx=(ax+bx)/2+(horizontal?offset:0),my=(ay+by)/2+(horizontal?0:offset)
-  return {x:mx,y:my,d:route==='straight'?`M${ax} ${ay} L${bx} ${by}`:route==='orthogonal'?(horizontal?`M${ax} ${ay} H${mx} V${by} H${bx}`:`M${ax} ${ay} V${my} H${bx} V${by}`):`M${ax} ${ay} C${horizontal?mx:ax} ${horizontal?ay:my} ${horizontal?mx:bx} ${horizontal?by:my} ${bx} ${by}`}
+  const controls=horizontal?[a,{x:mx,y:ay},{x:mx,y:by},b]:[a,{x:ax,y:my},{x:bx,y:my},b]
+  return {x:mx,y:my,points:route==='straight'?[a,b]:controls,d:route==='straight'?`M${ax} ${ay} L${bx} ${by}`:route==='orthogonal'?(horizontal?`M${ax} ${ay} H${mx} V${by} H${bx}`:`M${ax} ${ay} V${my} H${bx} V${by}`):`M${ax} ${ay} C${horizontal?mx:ax} ${horizontal?ay:my} ${horizontal?mx:bx} ${horizontal?by:my} ${bx} ${by}`}
 }
 
 export type ConnectorSide='top'|'right'|'bottom'|'left'
