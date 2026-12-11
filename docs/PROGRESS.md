@@ -527,3 +527,8 @@ Parent: 3105defca17d835f4e9e0909d648e4fbfe25b695. Checkpoint: commit containing 
 ### Session 042 — GR-01–05 explicit direct membership and nested group interaction
 Parent: cd50042b4367677d669992b015f521a13dd16c59. Checkpoint: commit containing this entry.
 - Baseline CP CI 48734435818 passed. User needs one Livechat group containing direct Zalo/Website nodes, not an incidental second subgraph. Separate add direct members from create root/child group; create-parent defaults to root independently of current selected group. Add node membership dropdown and hierarchy tree to manager/Inspector. Group context actions and explicit create-child action. Opt-in drag-to-group uses frozen pre-drag frames and rejects cycles; graph+position changes commit together, invalid empty group changes revert. Collapse is session-only Visual focus (hide descendants and incident edges); source and Preview/export remain complete. No automatic metadata or dependency change. Unit regressions added. New CI pending; live DSH/mobile and drag gestures not tested.
+
+### Session 042 follow-up — GR-05 direct membership regression and import correction
+Parent: fa1a9660d7c978ce4c2191f120fd591158f77c6c. Checkpoint: commit containing this entry.
+- Correct duplicated import from initial patch; focus group name input via instance-local ref and keep mobile group manager accessible when selecting a node in its hierarchy. Add desktop/narrow browser case for one Livechat group, direct Website membership, explicit root default and source-invariant collapse/expand. Documentation for direct members, opt-in drag and live acceptance.
+- New CI pending. Actual DSH/drag reparenting not run; group collapse hides incident edges only in Visual; standard Mermaid/exports unchanged.

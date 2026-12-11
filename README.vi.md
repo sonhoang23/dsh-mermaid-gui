@@ -129,3 +129,6 @@ Mở Tools của canvas → Advanced Design để chỉnh kích thước, style 
 
 ### Cổng kết nối
 Flowchart mặc định có 4 cổng hai chiều. Kéo hoặc chạm hai cổng để nối; chọn dây để đổi đầu nối. Advanced Design → Node → Connection ports chọn 2/4/8; cổng đang có dây vẫn hiển thị khi giảm số lượng. Chế độ 8 thêm bốn điểm trên/dưới, chiếu theo viền hình. Tọa độ cổng lưu trong comment Mermaid và dùng cho Preview/Export Studio; Mermaid tiêu chuẩn bỏ qua phần này. Nghiệm thu DSH/thiết bị thật là bước riêng.
+
+### Nhóm và nhóm lồng nhau
+Trong Groups, chọn node và nhóm đích, dùng **Add selected nodes to group** để thêm trực tiếp. **Create group with selected nodes** mặc định tạo nhóm gốc; **Create child group** tạo nhóm con rõ ràng. Inspector có cây phân cấp và trường Member of. Bật **Drag into groups** nếu muốn kéo đổi thành viên; khi tắt, kéo chỉ đổi vị trí. Thu gọn chỉ ảnh hưởng Visual, không đổi nguồn/Preview/Export. Nhóm rỗng không được hỗ trợ.

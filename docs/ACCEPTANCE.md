@@ -83,3 +83,6 @@ Use the Workflow design template inspired by the supplied visible reference, not
 
 ### Connection ports (CP-07)
 In disposable actual DSH desktop/mobile profiles, verify 4 visible default ports on all 13 shapes, 2/8 settings and previously connected ports retained; drag from all sides or tap two ports; select an edge and reconnect both endpoints using native reconnect control. Save, reopen, verify source metadata and Studio Preview/SVG/PNG anchors, undo/redo, parallel edges and resize. Confirm official Mermaid still renders semantic edges. Record exact commit, device and results separately from Chromium emulation.
+
+### Group usability (GR-05)
+Verify direct members in a single Livechat group; selected group must not implicitly become a new group's parent. Explicitly create a child group, move it via Parent selector, and use drag-to-group mode to move a node or group into and out of a valid parent. Normal drag must preserve membership; reject cycles and moves leaving an empty group. Collapse/expand must not change Mermaid source, preview or exported SVG/PNG. Test hierarchy, context actions, mobile selection and Save/reopen in actual DSH. Record results separately from Chromium.

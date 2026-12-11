@@ -26,8 +26,8 @@ import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
 import {GroupTree} from './group-tree'
 import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath, descendantNodeIds, reparentSubgraph,groupDropTarget,hiddenByGroups } from '../core/subgraph-actions'
-import { groupFrames, translateMembers }
-import type {GroupFrame} from '../core/group-frames' from '../core/group-frames'
+import { groupFrames, translateMembers } from '../core/group-frames'
+import type {GroupFrame} from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
@@ -125,6 +125,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const toggleCollapsed=(id:string)=>{setCollapsed(prev=>{const next=new Set(prev);if(next.has(id))next.delete(id);else next.add(id);return next});setGroupIds([]);setSelected(null)}
   const dragFrame=useRef<{id:string;pointer:number;x:number;y:number;zoom:number;start:Record<string,{x:number;y:number}>;frames:GroupFrame[]}|null>(null)
   const [newGroupLabel,setNewGroupLabel]=useState('')
+  const groupNameInput=useRef<HTMLInputElement>(null)
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
   const usedPorts=useMemo(()=>{const byId=new Map<string,PortId[]>();for(const e of ir.edges){const sides=connectorSides(ir.direction,design.edges[e.id]);for(const [id,port] of [[e.source,sides.source],[e.target,sides.target]] as const){const list=byId.get(id)??[];if(!list.includes(port))list.push(port);byId.set(id,list)}}return byId},[ir,design])
@@ -191,7 +192,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('');if(createParent&&!ir.subgraphs.some(g=>g.id===createParent))setCreateParent('');setCollapsed(prev=>{const next=new Set([...prev].filter(id=>ir.subgraphs.some(g=>g.id===id)));return next.size===prev.size?prev:next})},[groupTarget,targetGroup,createParent,ir])
   const visibleFrames=frames.filter(f=>!hidden.groups.has(f.id))
   const moveMembership=async(ids:readonly string[],parent?:string)=>{if(busy||!ids.length)return false;const next=moveNodesToGroup(ir,ids,parent);if(!next)return false;const result=await onChange(next);if(result)setIssue('');return result}
-  const showCreate=(parent='')=>{setCreateParent(parent);setGroupsOpen(true);setGroupContext(undefined);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSelectionOpen(false);setToolsOpen(false)}requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.mg-group-create input')?.focus())}
+  const showCreate=(parent='')=>{setCreateParent(parent);setGroupsOpen(true);setGroupContext(undefined);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSelectionOpen(false);setToolsOpen(false)}requestAnimationFrame(()=>groupNameInput.current?.focus())}
   const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
     if (busy) return false
     setIssue('')
@@ -436,7 +437,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
         <button type="button" disabled={!targetGroup} onClick={()=>{if(!targetGroup)return;setGroupMode(true);setSelected(null);setGroupIds(descendantNodeIds(ir,targetGroup.id))}}>Select members</button>
         <button type="button" disabled={busy||!targetGroup} onClick={()=>{if(targetGroup)void onChange(dissolveSubgraph(ir,targetGroup.id))}}>Dissolve group</button>
       </div>
-      <GroupTree ir={ir} active={groupTarget} collapsed={collapsed} onGroup={id=>setGroupTarget(id)} onNode={id=>{setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});if(!hidden.nodes.has(id))locate(id)}} onToggle={toggleCollapsed}/>
+      <GroupTree ir={ir} active={groupTarget} collapsed={collapsed} onGroup={id=>setGroupTarget(id)} onNode={id=>{setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});if(!hidden.nodes.has(id))void instance?.fitView({nodes:[{id}],padding:.35,maxZoom:1.4,duration:200})}} onToggle={toggleCollapsed}/>
       {targetGroup&&<div className="mg-actions"><button type="button" onClick={()=>showCreate(targetGroup.id)}>Create child group</button><button type="button" onClick={()=>toggleCollapsed(targetGroup.id)}>{collapsed.has(targetGroup.id)?'Expand group':'Collapse group'}</button></div>}
       {targetGroup&&<form className="mg-actions" key={targetGroup.id+targetGroup.label} onSubmit={e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('groupLabel')).trim();if(!safeLabel(label)){setIssue('Use a plain-text group label.');return}void mutate(d=>{d.subgraphs.find(g=>g.id===targetGroup.id)!.label=label})}}>
         <label className="mg-inline">Label <input name="groupLabel" defaultValue={targetGroup.label} maxLength={160} required/></label><button disabled={busy}>Rename</button>
@@ -451,7 +452,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
         {([['←',-18,0],['↑',0,-18],['↓',0,18],['→',18,0]] as const).map(([label,dx,dy])=><button key={label} type="button" disabled={busy} aria-label={'Move group '+label} onClick={()=>nudgeFrame(targetGroup.id,dx,dy)}>{label}</button>)}
       </div>}
       <form className="mg-actions mg-group-create" onSubmit={async e=>{e.preventDefault();const result=createSubgraph(ir,selectedNodeIds,newGroupLabel.trim(),createParent||undefined);if(!result){setIssue('Select nodes and enter a valid group label.');return}if(await onChange(result.ir)){setNewGroupLabel('');setCreateParent('');setGroupTarget(result.id);setIssue('')}}}>
-        <label className="mg-inline">Create inside <select aria-label="Create group inside" value={createParent} onChange={e=>setCreateParent(e.target.value)}><option value="">Root (new standalone group)</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}</select></label><label className="mg-inline">New group <input value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
+        <label className="mg-inline">Create inside <select aria-label="Create group inside" value={createParent} onChange={e=>setCreateParent(e.target.value)}><option value="">Root (new standalone group)</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}</select></label><label className="mg-inline">New group <input ref={groupNameInput} value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
         <button disabled={busy||!selectedNodeIds.length}>{createParent?'Create subgroup':'Create group with selected nodes'}</button>
       </form>
       <small className="mg-muted">Add selected nodes to group adds direct members without creating a group. Create inside is independent of the selected group and defaults to Root. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>

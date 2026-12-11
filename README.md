@@ -206,3 +206,6 @@ Open Canvas Tools → Advanced Design for per-node/group/connector properties, n
 
 ### Connection ports
 Flowchart nodes default to four bidirectional ports. Drag or tap any port to another node; select an edge to reconnect its endpoints. Advanced Design → Node → Connection ports offers 2/4/8; used ports remain visible when reducing count. Eight adds four upper/lower quarter ports projected onto the node outline. Studio-only anchors persist in the Mermaid comment and Studio preview/export; standard Mermaid ignores them. Actual host/device acceptance is separate.
+
+### Groups and nested groups
+Choose nodes and a target in Groups, then **Add selected nodes to group** for direct membership. **Create group with selected nodes** defaults to root; **Create child group** explicitly nests. Inspector includes a hierarchy and Member of selector. Enable **Drag into groups** to change membership by dragging; normal drag moves positions only. Collapse is Visual-only and leaves source/Preview/export intact. Empty groups are unsupported.

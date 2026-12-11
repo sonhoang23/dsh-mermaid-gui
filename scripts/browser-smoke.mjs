@@ -672,6 +672,42 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  // GR: direct membership must not introduce an extra subgraph.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'}),p=await ctx.newPage()
+    p.on('pageerror',e=>errors.push('groups '+name+': '+e.message))
+    try{
+      await p.goto(url)
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      await p.getByRole('textbox',{name:'Mermaid source',exact:true}).fill('flowchart TD\n B[Website]\n C[Email]\n subgraph G["Livechat"]\n A[Zalo]\n end\n A --> B\n')
+      await p.getByRole('button',{name:'Visual',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      if(await compact(p))await p.getByRole('button',{name:'Canvas tools',exact:true}).click()
+      await p.getByRole('button',{name:'Groups (1)',exact:true}).click()
+      const manager=p.locator('[aria-label="Subgraph manager"]')
+      await visible(manager)
+      await manager.getByRole('button',{name:'· Website',exact:true}).click()
+      await manager.getByLabel('Group',{exact:true}).selectOption('G')
+      await manager.getByRole('button',{name:'Add selected nodes to group',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      assert.equal(await manager.getByRole('combobox',{name:'Create group inside'}).inputValue(),'')
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      let s=await p.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue()
+      assert.equal((s.match(/^[ \t]*subgraph /gm)||[]).length,1)
+      assert.match(s,/subgraph G\["Livechat"\][\s\S]*B\["Website"\][\s\S]*end/)
+      await p.getByRole('button',{name:'Visual',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      const collapse=p.locator('.mg-frame-toggle[aria-label="Collapse group Livechat"]')
+      await collapse.click()
+      await p.waitForFunction(()=>!document.querySelector('.react-flow__node[data-id="A"]')&&!document.querySelector('.react-flow__node[data-id="B"]'))
+      await p.locator('.mg-frame-toggle[aria-label="Expand group Livechat"]').click()
+      await visible(p.locator('.react-flow__node[data-id="A"]'))
+      await visible(p.locator('.react-flow__node[data-id="B"]'))
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      assert.equal(await p.getByRole('textbox',{name:'Mermaid source',exact:true}).inputValue(),s)
+      console.log('PASS DIRECT GROUP MEMBERS '+name+': one native subgraph, direct nodes, root default and view-only collapse')
+    }finally{await ctx.close()}
+  }
   // CP-01–07: native loose handles on all sides and real pointer connection.
   for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
     const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'}),p=await ctx.newPage()
