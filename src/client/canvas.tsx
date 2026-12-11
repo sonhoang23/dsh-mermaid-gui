@@ -430,7 +430,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     </div>}
     {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">{groupContext&&<div className="mg-actions" role="group" aria-label="Group context actions"><button type="button" onClick={()=>showCreate(groupContext)}>Create subgroup from selection</button><button type="button" onClick={()=>{void moveMembership(selectedNodeIds,groupContext);setGroupContext(undefined)}} disabled={busy||!selectedNodeIds.length}>Add nodes directly</button><button type="button" onClick={()=>setGroupContext(undefined)}>Close menu</button></div>}{compact&&<button onClick={()=>setGroupsOpen(false)}>Close groups</button>}
       <div className="mg-actions">
-        <label className="mg-inline">Group <select value={targetGroup?.id??''} onChange={e=>setGroupTarget(e.target.value)}>
+        <label className="mg-inline">Group <select aria-label="Group" value={targetGroup?.id??''} onChange={e=>setGroupTarget(e.target.value)}>
           <option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}
         </select></label>
         <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>void moveMembership(selectedNodeIds,targetGroup?.id)}>{targetGroup?'Add selected nodes to group':'Move selected to root'}</button>

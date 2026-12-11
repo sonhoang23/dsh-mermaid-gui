@@ -687,7 +687,7 @@ try{
       const manager=p.locator('[aria-label="Subgraph manager"]')
       await visible(manager)
       await manager.getByRole('button',{name:'· Website',exact:true}).click()
-      await manager.getByLabel('Group',{exact:true}).selectOption('G')
+      await manager.getByRole('combobox',{name:'Group',exact:true}).selectOption('G')
       await manager.getByRole('button',{name:'Add selected nodes to group',exact:true}).click()
       await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
       assert.equal(await manager.getByRole('combobox',{name:'Create group inside'}).inputValue(),'')

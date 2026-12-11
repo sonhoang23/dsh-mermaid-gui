@@ -3,3 +3,5 @@ lib/
 demo/app.js
 coverage/
 *.tsbuildinfo
+browser-results/
+release-candidate/
