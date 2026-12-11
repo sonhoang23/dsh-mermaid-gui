@@ -1,3 +1,4 @@
+import {splitStyle,withStyle} from './diagram-style'
 import {readDiagram,writeDiagram} from './diagram-registry'
 import {assertRenderSafe} from './render-policy'
 import {ensureTextSize} from './workspace'
@@ -27,7 +28,7 @@ export function formatCandidate(source:string):string{
   assertRenderSafe(source)
   const parsed=readDiagram(source)
   if(!parsed.ok)throw Error('Formatting unavailable for source-only syntax. Original source is preserved.')
-  return writeDiagram(parsed.kind,parsed.ir)
+  return withStyle(writeDiagram(parsed.kind,parsed.ir),splitStyle(source).style)
 }
 /** Only the verified local renderer is supplied by the caller. No host writes. */
 export async function reviewCandidate(base:DraftScope,source:string,render:(source:string)=>Promise<string>):Promise<ReviewedCandidate>{

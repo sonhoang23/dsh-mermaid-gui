@@ -1,3 +1,4 @@
+import {splitStyle,withStyle} from './diagram-style'
 import {readDiagram,writeDiagram} from './diagram-registry'
 import {safeId} from './safe-flowchart'
 import {emptyIR} from './ir-types'
@@ -58,7 +59,7 @@ export function convertDiagram(source:string,target:ConversionTarget):Conversion
   assertRenderSafe(source)
   const parsed=readDiagram(source)
   if(!parsed.ok)throw Error('Conversion unavailable for source-only syntax.')
-  if(parsed.kind==='mindmap'&&target==='flowchart')return mindmapToFlow(parsed.ir.tree)
-  if(parsed.kind==='flowchart'&&target==='mindmap')return flowToMindmap(parsed.ir)
+  const proposal=parsed.kind==='mindmap'&&target==='flowchart'?mindmapToFlow(parsed.ir.tree):parsed.kind==='flowchart'&&target==='mindmap'?flowToMindmap(parsed.ir):undefined
+  if(proposal)return {...proposal,source:withStyle(proposal.source,splitStyle(source).style)}
   throw Error('This diagram conversion is not supported.')
 }

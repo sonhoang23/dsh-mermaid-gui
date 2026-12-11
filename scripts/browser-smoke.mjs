@@ -650,6 +650,51 @@ try{
     console.log('PASS mocked workspace: scoped routes, save, preflight conflict, reload cancel/confirm, draft export, write-time race rejection')
   }catch(error){await page.screenshot({path:join(output,'workspace-failure.png')}).catch(()=>{});throw error}
   finally{await context.close()}
+  // Style Studio tests precede the longer interaction suites so regressions
+  // have their own evidence. Theme rendering is isolated from the next diagram.
+  for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
+    const styleContext=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile',acceptDownloads:true})
+    const p=await styleContext.newPage()
+    p.on('pageerror',e=>errors.push('style studio '+name+': '+e.message))
+    try{
+      await p.goto(url)
+      await action(p,'Style Studio')
+      const panel=p.getByRole('region',{name:'Style Studio',exact:true}),img=panel.getByRole('img',{name:'Styled Mermaid preview'})
+      await imageReady(img)
+      await panel.getByRole('button',{name:'Ocean',exact:true}).click()
+      await enabled(panel.getByRole('button',{name:'Apply style'}))
+      await imageReady(img)
+      const themed=await img.evaluate(async el=>await (await fetch(el.src)).text())
+      assert.match(themed,/#e0f2fe/i)
+      await panel.getByRole('textbox',{name:'Preset name'}).fill('My Ocean')
+      await panel.getByRole('button',{name:'Save personal preset'}).click()
+      await visible(panel.getByText('Personal preset saved',{exact:true}))
+      await panel.getByRole('combobox',{name:'Diagram look'}).selectOption('handDrawn')
+      await enabled(panel.getByRole('button',{name:'Apply style'}))
+      await p.screenshot({path:join(output,'style-studio-'+name+'.png')})
+      await panel.getByRole('button',{name:'Apply style'}).click()
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      await checkSource(p,/^%% dsh-mermaid-style-v1 .*"theme":"base".*"look":"handDrawn"/)
+      const source=await p.getByRole('textbox',{name:'Mermaid source'}).inputValue()
+      await p.getByRole('button',{name:'Visual',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      await p.getByRole('button',{name:'Quick add node',exact:true}).click()
+      await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      await p.getByRole('button',{name:'Source',exact:true}).click()
+      await checkSource(p,/^%% dsh-mermaid-style-v1 /)
+      assert.notEqual(await p.getByRole('textbox',{name:'Mermaid source'}).inputValue(),source)
+      await p.getByRole('button',{name:'Preview',exact:true}).click()
+      await imageReady(p.getByRole('img',{name:'Mermaid diagram preview'}))
+      await download(p,'SVG ↓',async bytes=>{assert.match(bytes.toString(),/#e0f2fe/i)})
+      await p.reload()
+      await action(p,'Style Studio')
+      await panel.getByRole('combobox',{name:'Personal presets'}).selectOption('My Ocean')
+      await panel.getByRole('button',{name:'Use personal preset'}).click()
+      await enabled(panel.getByRole('button',{name:'Apply style'}))
+      await panel.getByRole('button',{name:'Close Style Studio'}).click()
+      console.log('PASS STYLE STUDIO '+name+': palette, handDrawn, persisted preset, metadata, visual mutation, SVG')
+    }finally{await styleContext.close()}
+  }
   for(const [name,viewport] of [['desktop',{width:1280,height:900}],['mobile',{width:390,height:844}]]){
     const ctx=await browser.newContext({viewport,hasTouch:name==='mobile',isMobile:name==='mobile'}),p=await ctx.newPage()
     p.on('pageerror',e=>errors.push('interaction '+name+': '+e.message))

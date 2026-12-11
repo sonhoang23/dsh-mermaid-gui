@@ -1,6 +1,8 @@
 import {describe,it,expect} from 'vitest'
 import {DEFAULT_STYLE,PRESETS,splitStyle,withStyle,checkedStyle,styleConfig} from '../src/core/diagram-style'
 import {assertRenderSafe} from '../src/core/render-policy'
+import {formatCandidate} from '../src/core/diagram-candidate'
+import {convertDiagram} from '../src/core/diagram-conversion'
 import {DIAGRAMS,readDiagram} from '../src/core/diagram-registry'
 describe('diagram style metadata',()=>{
   it('preserves every template body and visual adapter',()=>{for(const d of DIAGRAMS){if(!d.template)continue;const source=d.template.source,styled=withStyle(source,PRESETS.Ocean);expect(splitStyle(styled).body).toBe(source);expect(readDiagram(styled)).toEqual(readDiagram(source));expect(withStyle(styled)).toBe(source);expect(()=>assertRenderSafe(styled)).not.toThrow()}})
@@ -13,5 +15,6 @@ describe('diagram style metadata',()=>{
     expect(()=>assertRenderSafe(withStyle(body+' click A href "/x"',DEFAULT_STYLE))).toThrow()
     expect(()=>assertRenderSafe('---\nconfig: {}\n---\n'+body)).toThrow()
   })
+  it('retains style through formatting and explicit conversion',()=>{const source=withStyle('flowchart TD\n A[Start] --> B[Finish]\n',PRESETS.Ocean);expect(splitStyle(formatCandidate(source)).style).toEqual(PRESETS.Ocean);expect(splitStyle(convertDiagram(source,'mindmap').source).style).toEqual(PRESETS.Ocean)})
   it('allows only bounded renderer options',()=>{expect(styleConfig(PRESETS.Ocean)).toMatchObject({theme:'base',flowchart:{htmlLabels:false},themeVariables:{primaryColor:'#e0f2fe'}});expect(styleConfig()).toEqual({})})
 })

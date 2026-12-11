@@ -2,11 +2,12 @@ import {useEffect,useState} from 'react'
 import {THEMES,LOOKS,FONTS,CURVES,DEFAULT_STYLE,PRESETS,checkedStyle,splitStyle,withStyle} from '../core/diagram-style'
 import type {DiagramStyle} from '../core/diagram-style'
 import {render} from './renderer'
-const key='dsh-mermaid-gui:personal-style:v1'
-function personal():DiagramStyle|undefined{try{const raw=localStorage.getItem(key);return raw?checkedStyle(JSON.parse(raw)):undefined}catch{return undefined}}
+const key='dsh-mermaid-gui:personal-styles:v1'
+type Personal={name:string;style:DiagramStyle}
+function personal():Personal[]{try{const raw=localStorage.getItem(key),v:unknown=raw?JSON.parse(raw):[];if(!Array.isArray(v))return [];return v.slice(0,12).flatMap(x=>{try{return typeof x.name==='string'&&x.name.trim()&&x.name.length<=40?[{name:x.name,style:checkedStyle(x.style)}]:[]}catch{return []}})}catch{return []}}
 export function StyleStudio({source,locale,onClose,onApply}:{source:string;locale:'en'|'vi';onClose:()=>void;onApply:(next:string,base:string)=>boolean}){
   const [style,setStyle]=useState<DiagramStyle>(()=>{try{return splitStyle(source).style??DEFAULT_STYLE}catch{return DEFAULT_STYLE}})
-  const [saved,setSaved]=useState(personal),[result,setResult]=useState<{source:string;url:string;error:string}>({source:'',url:'',error:''})
+  const [saved,setSaved]=useState(personal),[presetName,setPresetName]=useState(''),[selected,setSelected]=useState(''),[result,setResult]=useState<{source:string;url:string;error:string}>({source:'',url:'',error:''})
   const [notice,setNotice]=useState('')
   const vi=locale==='vi',t=(en:string,v:string)=>vi?v:en
   let next='',error='';try{next=withStyle(source,style)}catch(e){error=String(e instanceof Error?e.message:e)}
@@ -28,8 +29,9 @@ export function StyleStudio({source,locale,onClose,onApply}:{source:string;local
         <label>{t('Font size','Cỡ chữ')}<input type="range" min={10} max={28} value={style.size} onChange={e=>setStyle(s=>({...s,size:Number(e.target.value)}))}/><span>{style.size}px</span></label>
         <label>{t('Flowchart curve','Đường nối Flowchart')}<select value={style.curve} onChange={e=>setStyle(s=>({...s,curve:e.target.value as DiagramStyle['curve']}))}>{CURVES.map(x=><option key={x}>{x}</option>)}</select></label>
         {style.theme==='base'&&<><button type="button" onClick={()=>setStyle(s=>({...s,colors:{...PRESETS.Ocean.colors!,...s.colors}}))}>{t('Customize colors','Tùy chỉnh màu')}</button>{style.colors&&Object.entries(style.colors).map(([k,v])=><label key={k}>{k}<input type="color" aria-label={k} value={v} onChange={e=>setStyle(s=>({...s,colors:{...s.colors!,[k]:e.target.value}}))}/></label>)}</>}
-        <button type="button" onClick={()=>{try{localStorage.setItem(key,JSON.stringify(checkedStyle(style)));setSaved(style);setNotice(t('Personal preset saved','Đã lưu preset cá nhân'))}catch{setNotice(t('Storage unavailable','Không thể lưu preset'))}}}>{t('Save personal preset','Lưu preset cá nhân')}</button>
-        {saved&&<button type="button" onClick={()=>setStyle(saved)}>{t('Use personal preset','Dùng preset cá nhân')}</button>}
+        <label>{t('Preset name','Tên preset')}<input aria-label="Preset name" maxLength={40} value={presetName} onChange={e=>setPresetName(e.target.value)}/></label>
+        <button type="button" disabled={!presetName.trim()} onClick={()=>{try{const name=presetName.trim();const list=[...saved.filter(p=>p.name!==name),{name,style:checkedStyle(style)}].slice(-12);localStorage.setItem(key,JSON.stringify(list));setSaved(list);setSelected(name);setNotice(t('Personal preset saved','Đã lưu preset cá nhân'))}catch{setNotice(t('Storage unavailable','Không thể lưu preset'))}}}>{t('Save personal preset','Lưu preset cá nhân')}</button>
+        {saved.length>0&&<><select aria-label="Personal presets" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">{t('Choose a preset','Chọn preset')}</option>{saved.map(p=><option key={p.name}>{p.name}</option>)}</select><button type="button" disabled={!saved.some(p=>p.name===selected)} onClick={()=>{const p=saved.find(p=>p.name===selected);if(p)setStyle(p.style)}}>{t('Use personal preset','Dùng preset cá nhân')}</button><button type="button" disabled={!selected} onClick={()=>{try{const list=saved.filter(p=>p.name!==selected);localStorage.setItem(key,JSON.stringify(list));setSaved(list);setSelected('')}catch{setNotice(t('Storage unavailable','Không thể lưu preset'))}}}>{t('Delete personal preset','Xóa preset cá nhân')}</button></>}
       </div>
       <div className="mg-style-live"><strong>Live preview</strong>{ready?<img src={result.url} alt="Styled Mermaid preview"/>:<small role="status">{error||(result.source===next&&result.error)||t('Rendering…','Đang kết xuất…')}</small>}<small>{t('Official renderer only; some diagram families ignore individual options.','Áp dụng cho kết xuất Mermaid; một số loại biểu đồ có thể không hỗ trợ từng tùy chọn.')}</small></div>
     </div>
