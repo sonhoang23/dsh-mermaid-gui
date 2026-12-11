@@ -63,6 +63,8 @@ Sáu nhóm Wardley, Venn, Ishikawa, Event modeling, Railroad và Swimlane có tr
 
 ## Cài đặt
 
+> Nhánh thử nghiệm đổi tên plugin; không cài vào profile đang hoạt động trước khi nghiệm thu thực tế.
+
 Yêu cầu DSH `>=0.2.2-0 <0.3.0` (web profile), Node.js từ 24.9 và pnpm. Tích hợp workspace cần Better Sidebar 0.32.1 tùy chọn, với DSH 0.2.2-rc.2+ trong dòng 0.2.2.
 
 ```sh
@@ -91,7 +93,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ nguyên thay đổi local. Package và ID đăng ký DSH vẫn là `dsh-mermaid-gui` để tương thích; không cài thêm một plugin mới trùng chức năng.
+Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ nguyên thay đổi local. Package thử nghiệm là `dsh-mermaid-studio`, giữ ID tab/action cũ. Không cài đồng thời với `dsh-mermaid-gui`; xem [checklist chuyển đổi](docs/PLUGIN_MIGRATION.md).
 
 ## Sử dụng nhanh
 

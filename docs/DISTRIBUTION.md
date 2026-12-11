@@ -1,6 +1,6 @@
 # Experimental distribution and upgrade
 
-The current public repository is dsh-mermaid-studio. Main still installs as `dsh-mermaid-gui` for compatibility. PR #1 is an isolated migration candidate, not the recommended install. No stable npm package or Plugin Market listing exists.
+The current public repository is dsh-mermaid-studio. Main still installs as `dsh-mermaid-gui` for compatibility; this branch is PR #1's `dsh-mermaid-studio` candidate, not the recommended install. See [migration checklist](PLUGIN_MIGRATION.md). No stable npm package or Plugin Market listing exists.
 
 ## Install or update from source
 

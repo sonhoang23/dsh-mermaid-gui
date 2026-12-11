@@ -6,9 +6,9 @@ The canonical repository is [dsh-mermaid-studio](https://github.com/sonhoang23/d
 
     git remote set-url origin https://github.com/sonhoang23/dsh-mermaid-studio.git
 
-The installed package, Cordis plugin and tab registration IDs intentionally retain `dsh-mermaid-gui` for now. Do not install a second renamed package alongside the old one. The diagnostics below use the actual installed name. A future identifier migration needs live DSH and Better Sidebar upgrade/rollback checks.
+This branch changes the installed package, Cordis registration, server and client module identity to `dsh-mermaid-studio` while preserving legacy tab/action IDs. Do not load both identities. Use a disposable profile and follow the [migration checklist](PLUGIN_MIGRATION.md) before upgrading.
 
-### Future installed-identifier migration (not executed)
+### Installed-identifier migration candidate (not accepted)
 
 Before changing the legacy installed identity:
 
@@ -56,8 +56,8 @@ Automated browser tests use a mock route service and are not a substitute for th
     Test-Path .\lib\index.js
     Test-Path .\lib\client.js
     $profile = Join-Path $env:USERPROFILE '.dsh\profiles\web'
-    Test-Path (Join-Path $profile 'node_modules\dsh-mermaid-gui\package.json')
-    dsh web --dump-config | Select-String 'dsh-mermaid-gui'
+    Test-Path (Join-Path $profile 'node_modules\dsh-mermaid-studio\package.json')
+    dsh web --dump-config | Select-String 'dsh-mermaid-studio'
 
 If plugin unavailable: check active profile and build output; do not bypass engine version checks. If client fails to load: copy exact browser console error and DSH host log (redact credentials). ReactDOM module resolution requires actual DSH runtime verification.
 

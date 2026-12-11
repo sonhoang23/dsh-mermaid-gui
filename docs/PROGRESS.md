@@ -437,3 +437,8 @@ Parent: 755c6a0269f1cbd7710cc6346ea78969aaa2a656. Checkpoint: commit containing 
 Parent: 1b3e02a0c9d7dc33e59fa1d52fe69fb3c8b85e16. Checkpoint: commit containing this entry.
 - Normalize Cordis patch line endings before identity comparison for Windows Git checkout. Include distribution and release readiness docs in the strict package allowlist; add isolated verifier positive and negative tests (wrong commit, byte tamper, unsafe filename, non-experimental manifest) to CI.
 - New CI pending; no live host checks or publication.
+
+### Session 027 — RL-02 synchronize isolated identity candidate with product readiness
+Parent branch: 49d386dccfa6845ae031e75cc8144593ecdb894c. Integrated main: 746c67fd08f3ba7a058a9be7288a72b35f815900. Checkpoint: commit containing this entry.
+- Original isolated candidate passed CI 48691743111; latest main inline preview/all-family mobile CI passed 48696280691. Merge main into candidate with a two-parent commit, retain all latest UX, QA, documentation and distribution changes, apply installed identity rename only, preserve persisted tab namespace and layout/draft formats. No force-push, no merge into main.
+- New CI pending; live DSH upgrade/rollback and saved-tab restoration remain mandatory. Draft PR #1 stays isolated. See PLUGIN_MIGRATION.md.
