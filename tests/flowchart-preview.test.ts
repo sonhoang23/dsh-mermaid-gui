@@ -6,7 +6,7 @@ import {PRESETS} from '../src/core/diagram-style'
 describe('Studio flowchart static preview',()=>{
   it('renders real text, exact manual positions and custom palette without HTML',()=>{
     const p=readDiagram('flowchart TD\n A[Bat dau] --> B{Kiem tra}\n B --> C[Ket thuc]\n')
-    if(!p.ok||p.kind!=='flowchart')throw Error('fixture')
+    if(!p.ok||p.kind!=='flowchart')throw Error(p.ok?'Unexpected diagram kind':p.reason)
     const svg=renderFlowchartPreview(p.ir,{direction:'TD',positions:{A:{x:123,y:456},B:{x:-50,y:20}}},PRESETS.Ocean)
     expect(svg).toContain('data-node-id="A" transform="translate(123 456)"')
     expect(svg).toContain('data-node-id="B" transform="translate(-50 20)"')
@@ -15,8 +15,8 @@ describe('Studio flowchart static preview',()=>{
     expect(renderFlowchartPreview(p.ir,emptyLayout())).not.toEqual(svg)
   })
   it('keeps Vietnamese labels, classes and groups',()=>{
-    const p=readDiagram('flowchart LR\n subgraph G["Nhom"]\n A["Bắt đầu"] --> B["Kết thúc"]\n end\n style A fill:#123456\n')
-    if(!p.ok||p.kind!=='flowchart')throw Error('fixture')
+    const p=readDiagram('flowchart LR\n subgraph G["Nhom"]\n A["Bắt đầu"]\n B["Kết thúc"]\n end\n A --> B\n classDef accent fill:#123456,stroke:#112233\n class A accent\n')
+    if(!p.ok||p.kind!=='flowchart')throw Error(p.ok?'Unexpected diagram kind':p.reason)
     const svg=renderFlowchartPreview(p.ir,emptyLayout())
     expect(svg).toContain('Bắt đầu');expect(svg).toContain('Kết thúc');expect(svg).toContain('Nhom');expect(svg).toContain('#123456')
   })

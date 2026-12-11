@@ -478,3 +478,8 @@ Parent: a1d4f8b2148716a5bce8cc18fdc200920d799fc0. Checkpoint: commit containing 
 Parent: 587c5661980c3a1d2dad830cb24dc908f3a29919. Checkpoint: commit containing this entry.
 - Session 031 browser smoke passed; Windows/Linux typecheck failed on MiniMap generic node color (CI 48713361789). Narrow unknown data.color to string, preserving custom colors. Correct renderer diagnostic offset for first-line style metadata.
 - Extend existing workspace drag/save/reload browser case to inspect static SVG node transform and visible text before Save and after reload. No host writes from Preview. New CI pending; actual DSH not run.
+
+### Session 033 — ST-04 confirm Visual style and correct grouped preview fixture
+Parent: 27f1b5f977ab241251ee0367feb50434a3173970. Checkpoint: commit containing this entry.
+- User asks to complete Apply style in Visual. Session 031 canvas-specific Chromium regression passed in run 48713361789 (computed palette text/background, handDrawn, same position, undo/redo on desktop and narrow touch). Current Session 032 follow-up typecheck passed on Linux/Windows, but its new grouped preview unit fixture incorrectly places a link inside a subgraph; strict editor intentionally requires separate node declarations and root links. Correct fixture to existing supported grammar and exercise actual class fill. No parser relaxation or production behavior changes.
+- New CI pending; existing real DSH/mobile acceptance remains not run. Latest integrated browser preview checks still pending at review.
