@@ -488,3 +488,8 @@ Parent: 27f1b5f977ab241251ee0367feb50434a3173970. Checkpoint: commit containing 
 Parent: d84d28c731b3ec8cfb1211222e927da45869aaeb. Checkpoint: commit containing this entry.
 - Baseline full CI 48713943517 passed. Establish bounded versioned advanced design metadata, strict validation, compatible body stripping and format preservation, explicit conversion guard, graph ID reconciliation, per-node size-aware Dagre/group frames, grid and shared connector geometry helpers. No new dependency or arbitrary configuration.
 - Foundation only; UI, shared rendering, reference template and regression follow in next commit. New CI pending; live DSH not run. ELK, direct drag resize/waypoints and obstacle avoidance not yet implemented.
+
+### Session 035 — AD-01–07 object design panel and shared rendering
+Parent: fb1c96d55222b6f3bd72ad854cbb53b91297b10c. Checkpoint: commit containing this entry.
+- Add Advanced Design panel in canvas Tools, node dimensions/position/fill/border/text/size, group frame minima and colors, individual connector color/width/orthogonal bend offset, title/note/text/divider, and grid staging. Apply commits metadata and optional positions to source history; no host write until Save. Visual and Studio SVG use common size/route helpers; existing node drag, graph edits, style and Mermaid auto preview retained.
+- Implemented bounded form controls, not direct resize or drag-waypoint handles. Actual route avoidance and ELK still deferred. New CI pending; next template, tests and review.

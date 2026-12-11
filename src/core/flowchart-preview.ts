@@ -1,4 +1,6 @@
-import {computeLayout,NODE_SIZE} from './dagre'
+import {emptyDesign,nodeSize,nodeSizes,connectorPath} from './diagram-design'
+import type {DiagramDesign} from './diagram-design'
+import {computeLayout} from './dagre'
 import {reconcilePositions} from './layout-memory'
 import type {LayoutMemory} from './layout-memory'
 import type {MermaidIR,IRNode} from './ir-types'
@@ -40,36 +42,40 @@ function labelText(label:string,x:number,y:number,size:number,ink:string,maxWidt
 }
 /** Static SVG for the editable subset, using exactly the canvas world positions.
  * No DOM snapshot, HTML labels, imported CSS or untrusted markup. */
-export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:DiagramStyle):string{
+export function renderFlowchartPreview(ir:MermaidIR,memory:LayoutMemory,style?:DiagramStyle,design:DiagramDesign=emptyDesign()):string{
   if(!ir.nodes.length)throw Error('No flowchart nodes to preview.')
   const appearance=canvasAppearance(style)
   const fill=appearance?.primaryColor??'#ececff',ink=appearance?.primaryTextColor??'#222222',border=appearance?.primaryBorderColor??'#9370db',line=appearance?.lineColor??'#333333',background=appearance?.background??'#ffffff',secondary=appearance?.secondaryColor??'#ffffde'
   const font=appearance?.font??'Arial, sans-serif',size=appearance?.size??13,look=appearance?.look??'classic'
-  const pos=reconcilePositions(memory,ir.direction,computeLayout(ir.nodes,ir.edges,ir.subgraphs,ir.direction))
-  const frames=groupFrames(ir,ir.nodes.map(n=>({id:n.id,position:pos[n.id]})))
-  const rects=[...ir.nodes.map(n=>({...pos[n.id],...NODE_SIZE})),...frames]
+  const pos=reconcilePositions(memory,ir.direction,computeLayout(ir.nodes,ir.edges,ir.subgraphs,ir.direction,undefined,nodeSizes(design)))
+  const frames=groupFrames(ir,ir.nodes.map(n=>({id:n.id,position:pos[n.id]})),design)
+  const rects=[...ir.nodes.map(n=>({...pos[n.id],...nodeSize(design,n.id)})),...frames,...design.annotations]
   const minX=Math.min(...rects.map(r=>r.x))-36,minY=Math.min(...rects.map(r=>r.y))-36
   const width=Math.max(...rects.map(r=>r.x+r.width))-minX+36,height=Math.max(...rects.map(r=>r.y+r.height))-minY+36
   if(![minX,minY,width,height].every(Number.isFinite)||width<=0||height<=0||width>2_100_000||height>2_100_000)throw Error('Flowchart layout is outside the preview bounds.')
-  const groups=frames.map(g=>'<g><rect x="'+num(g.x)+'" y="'+num(g.y)+'" width="'+num(g.width)+'" height="'+num(g.height)+'" rx="8" fill="'+secondary+'" fill-opacity=".2" stroke="'+border+'" stroke-dasharray="6 4"/>'+labelText(g.label,g.x+g.width/2,g.y+14,12,ink,g.width-12)+'</g>').join('')
+  const groups=frames.map(g=>{const d=design.groups[g.id];return '<g><rect x="'+num(g.x)+'" y="'+num(g.y)+'" width="'+num(g.width)+'" height="'+num(g.height)+'" rx="'+(d?.radius??8)+'" fill="'+(d?.fill??secondary)+'" fill-opacity="'+(d?.fill?1:.2)+'" stroke="'+(d?.stroke??border)+'" stroke-width="'+(d?.strokeWidth??1.5)+'" stroke-dasharray="6 4"/>'+labelText(g.label,g.x+g.width/2,g.y+14,12,d?.ink??ink,g.width-12)+'</g>'}).join('')
   const horizontal=ir.direction==='LR'||ir.direction==='RL',reverse=ir.direction==='RL'||ir.direction==='BT'
   const edges=ir.edges.map(e=>{
     const a=pos[e.source],b=pos[e.target];if(!a||!b)return ''
-    const ax=a.x+(horizontal?(reverse?0:160):80),ay=a.y+(horizontal?30:reverse?0:60)
-    const bx=b.x+(horizontal?(reverse?160:0):80),by=b.y+(horizontal?30:reverse?60:0)
-    const mx=(ax+bx)/2,my=(ay+by)/2
-    const d=style?.curve==='linear'?'M'+num(ax)+' '+num(ay)+' L'+num(bx)+' '+num(by):style?.curve==='step'?'M'+num(ax)+' '+num(ay)+(horizontal?' H'+num(mx)+' V'+num(by)+' H'+num(bx):' V'+num(my)+' H'+num(bx)+' V'+num(by)):'M'+num(ax)+' '+num(ay)+' C'+num(horizontal?mx:ax)+' '+num(horizontal?ay:my)+' '+num(horizontal?mx:bx)+' '+num(horizontal?by:my)+' '+num(bx)+' '+num(by)
+    const as=nodeSize(design,e.source),bs=nodeSize(design,e.target),ed=design.edges[e.id]
+    const ax=a.x+(horizontal?(reverse?0:as.width):as.width/2),ay=a.y+(horizontal?as.height/2:reverse?0:as.height)
+    const bx=b.x+(horizontal?(reverse?bs.width:0):bs.width/2),by=b.y+(horizontal?bs.height/2:reverse?bs.height:0)
+    const route=connectorPath(ax,ay,bx,by,horizontal,ed?.route??(style?.curve==='linear'?'straight':style?.curve==='step'?'orthogonal':'curve'),ed?.offset)
+    const mx=route.x,my=route.y
     const marker=e.head==='arrow'?' marker-end="url(#studio-arrow)"':e.head==='circle'?' marker-end="url(#studio-circle)"':e.head==='cross'?' marker-end="url(#studio-cross)"':''
-    return '<g><path d="'+d+'" fill="none" stroke="'+line+'" stroke-width="'+(e.style==='thick'?3:1.5)+'"'+(e.style==='dotted'?' stroke-dasharray="5 4"':'')+marker+'/>'+(e.label?labelText(e.label,mx,my-8,Math.min(size,14),ink,180):'')+'</g>'
+    return '<g><path d="'+route.d+'" fill="none" stroke="'+(ed?.color??line)+'" stroke-width="'+(ed?.width??(e.style==='thick'?3:1.5))+'"'+(ed?.dash==='dashed'?' stroke-dasharray="8 5"':ed?.dash==='dotted'?' stroke-dasharray="2 4"':ed?.dash==='solid'?'':e.style==='dotted'?' stroke-dasharray="5 4"':'')+marker+'/>'+(e.label?labelText(e.label,mx,my-8,Math.min(size,14),ed?.labelColor??ink,180):'')+'</g>'
   }).join('')
   const nodes=ir.nodes.map(n=>{
-    const p=pos[n.id],cls=ir.classes?.find(c=>c.name===n.className)
-    const nodeFill=color(n.color??cls?.fill,fill),nodeBorder=color(n.borderColor??cls?.stroke,border)
-    const maxWidth=n.shape==='circle'?48:n.shape==='rhombus'?104:146
+    const p=pos[n.id],nd=design.nodes[n.id],ns=nodeSize(design,n.id),cls=ir.classes?.find(c=>c.name===n.className)
+    const nodeFill=color(nd?.fill??n.color??cls?.fill,fill),nodeBorder=color(nd?.stroke??n.borderColor??cls?.stroke,border)
+    const maxWidth=ns.width*(n.shape==='circle'?.3:n.shape==='rhombus'?.65:.91)
     // Fit the full label rather than dropping or clipping long text.
-    let fitted=Math.min(size,n.shape==='circle'?12:n.shape==='rhombus'?16:28)
-    while(fitted>5&&labelLines(n.label,Math.max(4,Math.floor(maxWidth/(fitted*.65)))).length*fitted*1.15> (n.shape==='rhombus'?30:48))fitted--
-    return '<g data-node-id="'+esc(n.id)+'" transform="translate('+num(p.x)+' '+num(p.y)+')"><title>'+esc(n.label)+'</title><g fill="'+nodeFill+'" stroke="'+nodeBorder+'" stroke-width="'+(look==='handDrawn'?2:1.5)+'">'+shape(n,look)+'</g>'+labelText(n.label,80,30,fitted,ink,maxWidth)+'</g>'
+    let fitted=Math.min(nd?.fontSize??size,n.shape==='circle'?12:n.shape==='rhombus'?16:40)
+    while(fitted>5&&labelLines(n.label,Math.max(4,Math.floor(maxWidth/(fitted*.65)))).length*fitted*1.15> (ns.height*(n.shape==='rhombus'?.5:.8)))fitted--
+    const rectShape=n.shape==='rect'||n.shape==='round'||n.shape==='stadium'
+    const geometry=rectShape&&nd?.radius!==undefined?'<rect x="1" y="1" width="'+(ns.width-2)+'" height="'+(ns.height-2)+'" rx="'+nd.radius+'"/>':'<g transform="scale('+(ns.width/160)+' '+(ns.height/60)+')">'+shape(n,look)+'</g>'
+    return '<g data-node-id="'+esc(n.id)+'" transform="translate('+num(p.x)+' '+num(p.y)+')"><title>'+esc(n.label)+'</title><g fill="'+nodeFill+'" stroke="'+nodeBorder+'" stroke-width="'+(nd?.strokeWidth??(look==='handDrawn'?2:1.5))+'">'+geometry+'</g>'+labelText(n.label,ns.width/2,ns.height/2,fitted,nd?.ink??ink,maxWidth)+'</g>'
   }).join('')
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[minX,minY,width,height].map(num).join(' ')+'" width="'+num(width)+'" height="'+num(height)+'" font-family="'+esc(font)+'"><defs><marker id="studio-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="'+line+'"/></marker><marker id="studio-circle" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="'+background+'" stroke="'+line+'"/></marker><marker id="studio-cross" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 7 M7 1 L1 7" fill="none" stroke="'+line+'"/></marker></defs><rect x="'+num(minX)+'" y="'+num(minY)+'" width="'+num(width)+'" height="'+num(height)+'" fill="'+background+'"/>'+groups+edges+nodes+'</svg>'
+  const annotations=design.annotations.map(a=>'<g data-annotation-id="'+esc(a.id)+'">'+(a.kind==='divider'?'<path d="M'+a.x+' '+(a.y+a.height/2)+' H'+(a.x+a.width)+'" stroke="'+a.stroke+'" stroke-width="2"/>':(a.kind==='text'?'':'<rect x="'+a.x+'" y="'+a.y+'" width="'+a.width+'" height="'+a.height+'" rx="3" fill="'+a.fill+'" stroke="'+a.stroke+'"/>')+labelText(a.text,a.x+a.width/2,a.y+a.height/2,a.fontSize,a.ink,a.width-12))+'</g>').join('')
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[minX,minY,width,height].map(num).join(' ')+'" width="'+num(width)+'" height="'+num(height)+'" font-family="'+esc(font)+'"><defs><marker id="studio-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="'+line+'"/></marker><marker id="studio-circle" markerWidth="8" markerHeight="8" refX="4" refY="4"><circle cx="4" cy="4" r="3" fill="'+background+'" stroke="'+line+'"/></marker><marker id="studio-cross" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 7 M7 1 L1 7" fill="none" stroke="'+line+'"/></marker></defs><rect x="'+num(minX)+'" y="'+num(minY)+'" width="'+num(width)+'" height="'+num(height)+'" fill="'+background+'"/>'+groups+edges+nodes+annotations+'</svg>'
 }

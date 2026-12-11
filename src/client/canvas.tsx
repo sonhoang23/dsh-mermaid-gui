@@ -7,6 +7,11 @@ import { ReactFlow, Background, Controls, MiniMap, ViewportPortal, MarkerType, a
 import type { Node, Edge, NodeProps, Connection, ReactFlowInstance } from '@xyflow/react'
 import type { MermaidIR, IRNode, Direction, EdgeStyle } from '../core/ir-types'
 import {canvasAppearance,splitStyle} from '../core/diagram-style'
+import {DesignPanel} from './design-panel'
+import {readDesign,nodeSize,nodeSizes,emptyDesign,connectorPath} from '../core/diagram-design'
+import type {DiagramDesign,NodeDesign,EdgeDesign} from '../core/diagram-design'
+import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react'
+import type {EdgeProps} from '@xyflow/react'
 import { computeLayout } from '../core/dagre'
 import { EDITABLE_SHAPES, nextNodeId, safeLabel, safeColor, safeId, setEdgeKind } from '../core/safe-flowchart'
 import { reconcilePositions, recordLayout, stepLayout } from '../core/layout-memory'
@@ -22,7 +27,7 @@ import { groupFrames, translateMembers } from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
-type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string }, 'mermaidNode'>
+type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign }, 'mermaidNode'>
 const polygon:Partial<Record<IRNode['shape'],string>>={
   rhombus:'80,1 159,30 80,59 1,30',
   hexagon:'20,1 140,1 159,30 140,59 20,59 1,30',
@@ -34,7 +39,7 @@ const polygon:Partial<Record<IRNode['shape'],string>>={
 }
 function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   const update=useUpdateNodeInternals()
-  useEffect(()=>{update(id)},[id,data.direction,data.shape,update])
+  useEffect(()=>{update(id)},[id,data.direction,data.shape,data.design?.width,data.design?.height,update])
   const horizontal = data.direction === 'LR' || data.direction === 'RL'
   const reverse = data.direction === 'RL' || data.direction === 'BT'
   const target = horizontal ? (reverse ? Position.Right : Position.Left) : (reverse ? Position.Bottom : Position.Top)
@@ -42,27 +47,36 @@ function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
   const points=polygon[data.shape]
   const vector=Boolean(points)||data.shape==='cylinder'||data.shape==='circle'||data.shape==='subroutine'
   return <div title={data.group?data.group+' / '+data.label:data.label} className={'mg-node mg-shape-' + data.shape + (vector?' mg-vector':'')+(selected ? ' mg-selected' : '')}
-    style={vector?undefined:{backgroundColor:data.color,borderColor:data.borderColor}}>
+    style={{width:data.design?.width,height:data.design?.height,color:data.design?.ink,borderRadius:vector?undefined:data.design?.radius,borderWidth:vector?undefined:data.design?.strokeWidth,...(vector?{}:{backgroundColor:data.design?.fill??data.color,borderColor:data.design?.stroke??data.borderColor})}}>
     <Handle type="target" position={target} />
-    {vector && <svg className="mg-shape-svg" viewBox="0 0 160 60" aria-hidden="true" style={{fill:data.color,stroke:data.borderColor}}>
+    {vector && <svg className="mg-shape-svg" viewBox="0 0 160 60" aria-hidden="true" preserveAspectRatio="none" style={{fill:data.design?.fill??data.color,stroke:data.design?.stroke??data.borderColor,strokeWidth:data.design?.strokeWidth}}>
       {points?<polygon points={points}/>:data.shape==='circle'?<circle cx="80" cy="30" r="28"/>:data.shape==='cylinder'?<><path d="M1 10 Q80 -7 159 10 V50 Q80 67 1 50 Z"/><path d="M1 10 Q80 27 159 10" fill="none"/></>:<><rect x="1" y="1" width="158" height="58" rx="4"/><path d="M14 1V59M146 1V59" fill="none"/></>}
     </svg>}
-    <div className="mg-node-label">{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
+    <div className="mg-node-label" style={{fontSize:data.design?.fontSize,textAlign:data.design?.align,maxWidth:data.design?.width?data.design.width*.8:undefined}}>{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
     <Handle type="source" position={source} />
   </div>
 }
 const nodeTypes = { mermaidNode: MermaidNode }
-function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
-  const auto=computeLayout(ir.nodes, ir.edges, ir.subgraphs, ir.direction)
+function DesignEdge(p:EdgeProps){
+  const d=(p.data?.design??{}) as EdgeDesign
+  const r=connectorPath(p.sourceX,p.sourceY,p.targetX,p.targetY,Boolean(p.data?.horizontal),d.route,d.offset)
+  return <><BaseEdge path={r.d} markerEnd={p.markerEnd} style={p.style} interactionWidth={p.interactionWidth}/>{p.label&&<EdgeLabelRenderer><span className="mg-design-edge-label" style={{transform:'translate(-50%, -50%) translate('+r.x+'px,'+r.y+'px)',color:d.labelColor??'#334155'}}>{p.label}</span></EdgeLabelRenderer>}</>
+}
+const designEdgeTypes={studioDesign:DesignEdge}
+function layout(ir: MermaidIR, memory:LayoutMemory,design:DiagramDesign=emptyDesign()): VisualNode[] {
+  const auto=computeLayout(ir.nodes, ir.edges, ir.subgraphs, ir.direction,undefined,nodeSizes(design))
   const pos=reconcilePositions(memory,ir.direction,auto)
   return ir.nodes.map(n => ({ id: n.id, type: 'mermaidNode', position: pos[n.id] ?? {x:0,y:0},
-    data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
+    data: { design:design.nodes[n.id],label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false,onDesignChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean;onDesignChange:(design:DiagramDesign,positions?:import('../core/ir-types').Positions)=>boolean }) {
+  const designKey=JSON.stringify(readDesign(source))
+  const design=useMemo(()=>readDesign(source),[designKey])
+  const [designOpen,setDesignOpen]=useState(false)
   const appearance=useMemo(()=>canvasAppearance(splitStyle(source).style),[source])
   const appearanceVars=appearance?{'--mg-diagram-fill':appearance.primaryColor,'--mg-diagram-ink':appearance.primaryTextColor,'--mg-diagram-border':appearance.primaryBorderColor,'--mg-diagram-line':appearance.lineColor,'--mg-diagram-secondary':appearance.secondaryColor,'--mg-diagram-tertiary':appearance.tertiaryColor,'--mg-diagram-background':appearance.background,'--mg-diagram-font':appearance.font,'--mg-diagram-size':appearance.size+'px'} as CSSProperties:undefined
-  const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
+  const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current,design))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
   const mounted=useRef(true)
@@ -79,7 +93,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     const result=stepLayout(layoutHistory.current,memory.current,direction)
     if(!result)return
     layoutHistory.current=result.history;memory.current=result.memory
-    setNodes(layout(ir,memory.current));refreshHistory(v=>v+1);onLayoutChange?.()
+    setNodes(layout(ir,memory.current,design));refreshHistory(v=>v+1);onLayoutChange?.()
   }
   const [selected, setSelected] = useState<{ kind:'node'|'edge'; id:string } | null>(null)
   const [issue, setIssue] = useState('')
@@ -141,20 +155,20 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(() => {
     if(memory.current.direction!==ir.direction)memory.current={direction:ir.direction,positions:{}}
     else memory.current={direction:ir.direction,positions:Object.fromEntries(Object.entries(memory.current.positions).filter(([id])=>ir.nodes.some(n=>n.id===id)))}
-    setNodes(layout(ir,memory.current))
+    setNodes(layout(ir,memory.current,design))
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
-  }, [ir,memory])
-  const edges: Edge[] = useMemo(() => ir.edges.map(e => ({ id:e.id, source:e.source, target:e.target,
-    label:e.label, type:appearance?.edgeType, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:appearance?.lineColor}:undefined,
-    labelStyle:appearance?{fill:appearance.primaryTextColor,fontFamily:appearance.font,fontSize:appearance.size}:undefined,
+  }, [ir,memory,design])
+  const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id];return ({ id:e.id, source:e.source, target:e.target,
+    label:e.label, type:d?'studioDesign':appearance?.edgeType,data:d?{design:d,horizontal:ir.direction==='LR'||ir.direction==='RL'}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
+    labelStyle:appearance||d?{fill:d?.labelColor??appearance?.primaryTextColor??'#334155',fontFamily:appearance?.font,fontSize:appearance?.size}:undefined,
     labelBgStyle:appearance?{fill:appearance.background}:undefined,
-    style:{stroke:appearance?.lineColor,strokeDasharray:e.style==='dotted'?'5 4':undefined,strokeWidth:e.style==='thick'?3:1.5},
-    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })), [ir, selected,compact,appearance])
+    style:{stroke:d?.color??appearance?.lineColor,strokeDasharray:d?.dash==='dashed'?'8 5':d?.dash==='dotted'?'2 4':d?.dash==='solid'?undefined:e.style==='dotted'?'5 4':undefined,strokeWidth:d?.width??(e.style==='thick'?3:1.5)},
+    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })}), [ir, selected,compact,appearance,design])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
   const targetGroup=ir.subgraphs.find(g=>g.id===groupTarget)
-  const frames=useMemo(()=>groupFrames(ir,nodes),[ir,nodes])
+  const frames=useMemo(()=>groupFrames(ir,nodes,design),[ir,nodes,design])
   useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('')},[groupTarget,targetGroup])
   const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
     if (busy) return false
@@ -183,7 +197,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     if(!edge||busy)return
     try{if(await onChange(changeEndpoints(ir,edge.id,from,to))){setQuick(undefined);setSelected(null)}}catch(err){setIssue(String(err instanceof Error?err.message:err))}
   }
-  const autoLayout=()=>{if(busy)return;commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current));requestAnimationFrame(()=>void instance?.fitView({padding:.2}))}
+  const autoLayout=()=>{if(busy)return;commitLayout({direction:ir.direction,positions:{}});setNodes(layout(ir,memory.current,design));requestAnimationFrame(()=>void instance?.fitView({padding:.2}))}
   const connect = (c: Connection) => {
     if (!c.source || !c.target || c.source===c.target) return
     mutate(d => { d.edges.push({ id:'new-edge', source:c.source, target:c.target, style:'solid', head:'arrow', length:2 }) })
@@ -330,6 +344,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       {compact&&<><button aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);if(!searchOpen)requestAnimationFrame(()=>searchRef.current?.focus());setSelectionOpen(false);setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}>Search</button><button aria-expanded={toolsOpen} aria-label="Canvas tools" onClick={()=>setToolsOpen(v=>!v)}>Tools</button></>}
       {compact&&toolsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close canvas tools" onClick={()=>setToolsOpen(false)}/>}
       <div className="mg-canvas-tools" hidden={compact&&!toolsOpen} onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)'))setToolsOpen(false)}}>
+      <button type="button" disabled={busy} onClick={()=>setDesignOpen(true)}>Advanced Design</button>
       <button aria-pressed={minimap} onClick={()=>setMinimap(v=>!v)}>Map</button>
       <button aria-pressed={snap} onClick={()=>setSnap(v=>!v)}>Snap</button>
       <button aria-pressed={groupMode} onClick={()=>{switchGroup();setSelectionOpen(!compact);if(compact){setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}}>Multi-select</button>
@@ -353,7 +368,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           const text=await file.text()
           if(!mounted.current||latestSource.current!==source||memory.current!==base)return
           const next=importLayout(text,source,ir.direction,ir.nodes.map(n=>n.id))
-          commitLayout(next);setNodes(layout(ir,next));setIssue('')
+          commitLayout(next);setNodes(layout(ir,next,design));setIssue('')
         }catch(e){if(mounted.current)setIssue(String(e instanceof Error?e.message:e))}
       }}/>
 
@@ -441,7 +456,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
         const x=point.x-80,y=point.y-30
         void add(shape,snap?{x:Math.round(x/18)*18,y:Math.round(y/18)*18}:{x,y})
       }}>
-        <ReactFlow<VisualNode,Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} fitView onInit={setInstance}
+        <ReactFlow<VisualNode,Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={designEdgeTypes} fitView onInit={setInstance}
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
           onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
           onConnect={connect} nodesDraggable={!busy&&!connecting&&(!compact||!panOnly)} nodesConnectable={!busy&&!connecting&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
@@ -452,7 +467,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           onEdgeContextMenu={(event,e)=>openMenu(event,'edge',e.id)}
           onPaneClick={()=>{setNamedAdd(undefined);setQuickGroup(false);setQuick(undefined);setConnecting(undefined);setSelected(null);setGroupIds([]);setMenu(null);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}canvasRef.current?.focus()}} minZoom={0.15} maxZoom={3}>
           <ViewportPortal>
-            {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height}}>
+            {design.annotations.map(a=><div key={a.id} data-annotation-id={a.id} className={'mg-design-annotation mg-annotation-'+a.kind} style={{left:a.x,top:a.y,width:a.width,height:a.height,background:a.kind==='text'?'transparent':a.fill,borderColor:a.kind==='text'?'transparent':a.stroke,color:a.ink,fontSize:a.fontSize}}>{a.text}</div>)}
+            {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke,borderRadius:design.groups[frame.id]?.radius,borderWidth:design.groups[frame.id]?.strokeWidth,color:design.groups[frame.id]?.ink}}>
               <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id}
                 onClick={e=>{e.stopPropagation();selectFrame(frame.id)}}
                 onPointerDown={e=>{
@@ -552,6 +568,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       </aside></>}
     </div>
     {issue&&!inspectorOpen&&<small role="alert">{issue}</small>}
+    {designOpen&&<DesignPanel ir={ir} design={design} positions={Object.fromEntries(nodes.map(n=>[n.id,n.position]))} selected={selected??undefined} onApply={onDesignChange} onClose={()=>setDesignOpen(false)}/>}
     <small className="mg-muted mg-canvas-hint">{ir.nodes.length} nodes · {ir.edges.length} edges · {ir.subgraphs.length} groups · {persistLayout?'Save stores node positions in the Mermaid file.':'Layout is separate from source; export/import JSON to persist manually.'} Double-click a node to edit. Ctrl/⌘+F find; Ctrl/⌘+D duplicate; Delete remove. Multi-select: Ctrl/⌘+C/V uses local copy.</small>
   </div>
 }
