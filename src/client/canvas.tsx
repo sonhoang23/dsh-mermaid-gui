@@ -31,7 +31,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 
 type VisualNode = Node<{ label: string; shape: IRNode['shape']; direction: Direction; color?:string; borderColor?:string; group?:string;design?:NodeDesign;usedPorts?:PortId[];portEnabled?:boolean;resize?:(width:number,height:number,x:number,y:number)=>void }, 'mermaidNode'>
 const polygon=SHAPE_POLYGONS
-function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
+function MermaidNode({ id,data, selected,isConnectable }: NodeProps<VisualNode>) {
   const update=useUpdateNodeInternals()
   const ports=visiblePorts(data.design?.ports??4,data.direction,data.usedPorts)
   const portsKey=ports.join(',')
@@ -45,7 +45,7 @@ function MermaidNode({ id,data, selected }: NodeProps<VisualNode>) {
       {points?<polygon points={points}/>:data.shape==='circle'?<circle cx="80" cy="30" r="28"/>:data.shape==='cylinder'?<><path d="M1 10 Q80 -7 159 10 V50 Q80 67 1 50 Z"/><path d="M1 10 Q80 27 159 10" fill="none"/></>:<><rect x="1" y="1" width="158" height="58" rx="4"/><path d="M14 1V59M146 1V59" fill="none"/></>}
     </svg>}
     <div className="mg-node-label" style={{fontSize:data.design?.fontSize,textAlign:data.design?.align,width:data.design?.align?'100%':undefined,maxWidth:data.design?.width?data.design.width*.8:undefined}}>{data.label}</div>{data.group&&<span className="mg-node-group" title={data.group}>{data.group}</span>}
-    {ports.map(port=>{const side=portSide(port),point=portPoint(data.shape,port,data.design?.width??160,data.design?.height??60,data.design?.radius),position={top:Position.Top,right:Position.Right,bottom:Position.Bottom,left:Position.Left}[side];return <Handle key={port} id={port} type="source" position={position} className="mg-connection-port" data-port={port} aria-label={data.label+' '+port+' connection port'} isConnectable={data.portEnabled!==false} style={{left:point.x,top:point.y,right:'auto',bottom:'auto'}}/>})}
+    {ports.map(port=>{const side=portSide(port),point=portPoint(data.shape,port,data.design?.width??160,data.design?.height??60,data.design?.radius),position={top:Position.Top,right:Position.Right,bottom:Position.Bottom,left:Position.Left}[side];return <Handle key={port} id={port} type="source" position={position} className="mg-connection-port" data-port={port} aria-label={data.label+' '+port+' connection port'} isConnectable={isConnectable&&data.portEnabled!==false} style={{left:point.x,top:point.y,right:'auto',bottom:'auto'}}/>})}
   </div>
 }
 const nodeTypes = { mermaidNode: MermaidNode }

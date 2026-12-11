@@ -695,6 +695,34 @@ try{
       await checkSource(p,/A\s+-->\s+C/)
       await p.getByRole('button',{name:'Visual',exact:true}).click()
       await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      if(name==='desktop'){
+        // Exercise the library's actual edge updater, not a simulated metadata edit.
+        const edge=p.locator('.react-flow__edge[data-id="edge_1_A_C_1"]')
+        const path=edge.locator('.react-flow__edge-path')
+        await visible(path)
+        const point=await path.evaluate(el=>{
+          const m=el.getScreenCTM(),len=el.getTotalLength()
+          for(const fraction of [.5,.35,.65,.2,.8]){
+            const p=el.getPointAtLength(len*fraction).matrixTransform(m)
+            if(document.elementFromPoint(p.x,p.y)?.closest('.react-flow__edge')===el.closest('.react-flow__edge'))return {x:p.x,y:p.y}
+          }
+          return null
+        })
+        assert.ok(point,'Expected a visible selectable connection segment')
+        await p.mouse.click(point.x,point.y)
+        const updater=edge.locator('.react-flow__edgeupdater-target')
+        await visible(updater)
+        const a=await updater.boundingBox(),b=await port('C','right').boundingBox()
+        assert.ok(a&&b)
+        await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:15});await p.mouse.up()
+        await p.waitForFunction(()=>document.querySelector('.react-flow__edge[data-id="edge_1_A_C_1"]')?.getAttribute('data-id')==='edge_1_A_C_1'&&document.querySelector('.react-flow__edge[data-id="edge_1_A_C_1"] .react-flow__edge-path')!==null)
+        await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+        await p.getByRole('button',{name:'Source',exact:true}).click()
+        await checkSource(p,/"sourceSide":"right","targetSide":"right"/)
+        await checkSource(p,/A\s+-->\s+C/)
+        await p.getByRole('button',{name:'Visual',exact:true}).click()
+        await enabled(p.getByRole('button',{name:'Quick add node',exact:true}))
+      }
       if(await compact(p))await p.getByRole('button',{name:'Canvas tools',exact:true}).click()
       await p.getByRole('button',{name:'Advanced Design',exact:true}).click()
       const panel=p.getByRole('region',{name:'Advanced Design'})

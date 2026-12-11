@@ -518,3 +518,8 @@ Parent: 1b562c6e24df0a7af98e2a49ec06468010dead12. Checkpoint: commit containing 
 Parent: 1c3bd4ee2583bd858f9830cd80e7570936941604. Checkpoint: commit containing this entry.
 - Add unit tests for all 13 editable shapes at multiple sizes, port counts and retained referenced ports, canonical IDs on parallel edge creation/reconnect, strict metadata, and exact shared SVG anchors. Add desktop pointer drag and mobile emulated tap connection smoke, 8→2 count transition and metadata checks. Document usage and real DSH acceptance.
 - Session 039 Linux passed at review; other jobs pending. New tests/CI pending. Native reconnect code wired, actual drag reconnect acceptance not yet verified. No native Mermaid style migration or ELK dependency change in this increment.
+
+### Session 041 — CP-04/06/07 native reconnect pointer check and pan guard
+Parent: 3105defca17d835f4e9e0909d648e4fbfe25b695. Checkpoint: commit containing this entry.
+- Session 039 full CI 48733867787 passed; Session 040 Windows/Linux passed with the new geometry and persistence unit tests; browser pending at review. Inspect exact React Flow 12.12.1 EdgeUpdateAnchors/XYHandle APIs: loose mode resolves either handle type, native updater carries original endpoint direction. Add actual desktop edge updater drag regression preserving semantic endpoints and changing target port; respect React Flow NodeProps.isConnectable for pan/busy modes.
+- New CI pending. Native updater drag on a real touch device remains unverified (library updater uses mouse-down); Advanced Design port selector remains accessible fallback. No release or host acceptance claim.
