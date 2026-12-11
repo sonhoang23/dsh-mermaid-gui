@@ -24,3 +24,5 @@ The legacy namespace is deliberate: IDs may be stored in host tab state. Preserv
 ## Automated checks
 
 Package verification asserts identity across package, Cordis, server export and built client module. Standard typecheck, unit, build and browser checks remain required. Browser mocks do not certify host migration.
+
+This candidate is synchronized with the current product QA/distribution work; verify the exact new CI SHA before acceptance. Package verification includes platform-neutral identity checks and candidate manifest integrity.

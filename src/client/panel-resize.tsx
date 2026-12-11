@@ -6,7 +6,7 @@ export function PanelResize({panel,width,onResize}:{panel:Panel;width:number;onR
   const drag=useRef<{id:number;x:number;start:number}|null>(null)
   const limits=PANEL_LIMITS[panel]
   const label=panel==='palette'?'Elements panel width':'Inspector panel width'
-  return <div className="mg-panel-resize" role="separator" aria-orientation="vertical" aria-label={label}
+  return <div className="mg-panel-resize" data-panel={panel} role="separator" aria-orientation="vertical" aria-label={label}
     aria-valuemin={limits.min} aria-valuemax={limits.max} aria-valuenow={width} aria-valuetext={width+' pixels'} tabIndex={0}
     title={label+' — drag or use arrow keys; double-click to reset'}
     onPointerDown={e=>{

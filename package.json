@@ -28,7 +28,9 @@
     "docs/CAPABILITIES.md",
     "docs/DSH_INTEGRATION.md",
     "docs/ACCEPTANCE.md",
-    "docs/HOST_API_AUDIT.md"
+    "docs/HOST_API_AUDIT.md",
+    "docs/DISTRIBUTION.md",
+    "docs/RELEASE_READINESS.md"
   ],
   "dsh": {
     "manifestVersion": 1,
@@ -44,7 +46,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
-    "pack:verify": "node scripts/verify-package.mjs"
+    "pack:verify": "node scripts/verify-package.mjs",
+    "artifact:check": "node scripts/check-artifact.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^1.1.4",

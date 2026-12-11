@@ -9,8 +9,8 @@ import {isMarkdownFile,isDiagramDocument} from '../core/workspace-navigation'
 import {MarkdownWorkspace} from './markdown-workspace'
 import type {WorkspaceContext} from './workspace-picker'
 
-// Stable host tab/action namespace: changing it can break persisted tab restoration.
-// Package and module identity are now dsh-mermaid-studio; never load both packages together.
+// Stable host tab/action namespace: preserve persisted tab identity.
+// The installed package and module identity are dsh-mermaid-studio; no dual install.
 const ID = 'dsh-mermaid-gui'
 const KEY = ID + ':native'
 export const inject: string[] = []

@@ -88,3 +88,6 @@ UX-06 (ED-05/QP-01): shared structured editor controls.
 UX-07 (SD-02–05/ED-01–04): per-family productivity refinements.
 UX-08 (QP-05/06): interaction regression, measured action counts and live acceptance.
 Keep Tab/Shift+Tab for accessibility; do not hijack focus navigation. Implement incrementally; existing safety/revision guards remain mandatory.
+
+## Product completion overlay (P1–P6)
+Track the approved identity, rename, UX, QA, distribution and release work in [RELEASE_READINESS.md](RELEASE_READINESS.md). Existing task IDs and acceptance gates remain authoritative; do not equate implementation with acceptance.

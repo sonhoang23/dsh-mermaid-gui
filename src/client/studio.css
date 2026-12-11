@@ -1,4 +1,4 @@
- .dsh-mermaid-studio{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:320px;min-width:0;overflow:hidden;container-type:inline-size;color:inherit;background:var(--background-primary,Canvas);font:inherit;--mg-border:color-mix(in srgb,currentColor 18%,transparent)}
+ .dsh-mermaid-studio{box-sizing:border-box;display:flex;flex-direction:column;height:100%;min-height:320px;min-width:0;overflow:hidden;container-type:inline-size;container-name:mg-studio;color:inherit;background:var(--background-primary,Canvas);font:inherit;--mg-border:color-mix(in srgb,currentColor 18%,transparent)}
 .dsh-mermaid-studio *{box-sizing:border-box}
 .dsh-mermaid-studio.mg-expanded{position:fixed;inset:0;z-index:1000;height:100dvh;padding:8px}
 .dsh-mermaid-studio .mg-toolbar{display:flex;align-items:center;gap:6px;padding:8px;flex-wrap:wrap;border-bottom:1px solid var(--mg-border);flex-shrink:0}
@@ -28,7 +28,7 @@
 .dsh-mermaid-studio .mg-selected{outline:2px solid #647ee8}
 .dsh-mermaid-studio .mg-preview,.dsh-mermaid-studio .mg-fallback{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .dsh-mermaid-studio .mg-preview img{max-width:100%;max-height:100%;object-fit:contain}
-@container(max-width:680px){.dsh-mermaid-studio .mg-mode-split{flex-direction:column}.dsh-mermaid-studio .mg-mode-split>*{min-height:260px}.dsh-mermaid-studio .mg-visual-body{flex-direction:column}.dsh-mermaid-studio .mg-inspector{width:auto;max-height:180px;border-left:0;border-top:1px solid var(--mg-border)}.dsh-mermaid-studio .mg-inspector form{flex-direction:row;flex-wrap:wrap;align-items:end}}
+@container mg-studio (max-width:680px){.dsh-mermaid-studio .mg-mode-split{flex-direction:column}.dsh-mermaid-studio .mg-mode-split>*{min-height:260px}.dsh-mermaid-studio .mg-visual-body{flex-direction:column}.dsh-mermaid-studio .mg-inspector{width:auto;max-height:180px;border-left:0;border-top:1px solid var(--mg-border)}.dsh-mermaid-studio .mg-inspector form{flex-direction:row;flex-wrap:wrap;align-items:end}}
 
 .dsh-mermaid-studio .mg-inline{display:inline-flex;align-items:center;gap:5px;font-size:12px}
 .dsh-mermaid-studio .mg-vector{position:relative;border:0;background:transparent}
@@ -40,7 +40,7 @@
 .dsh-mermaid-studio .mg-actions{display:flex;gap:5px;flex-wrap:wrap}
 .dsh-mermaid-studio .mg-inspector input,.dsh-mermaid-studio .mg-inspector select{width:100%;min-width:0}
 .dsh-mermaid-studio .mg-inspector label{font-size:12px}
-@container(max-width:680px){.dsh-mermaid-studio .mg-inspector{max-height:220px}.dsh-mermaid-studio .mg-inspector label{max-width:150px}.dsh-mermaid-studio .mg-inspector form{gap:8px}}
+@container mg-studio (max-width:680px){.dsh-mermaid-studio .mg-inspector{max-height:220px}.dsh-mermaid-studio .mg-inspector label{max-width:150px}.dsh-mermaid-studio .mg-inspector form{gap:8px}}
 
 /* FP-01/02: compact, scoped panels; palette remains usable via click on touch. */
 .dsh-mermaid-studio .mg-palette{display:flex;flex-direction:column;gap:8px;width:136px;flex-shrink:0;padding:9px;border-right:1px solid var(--mg-border);overflow:auto}
@@ -58,7 +58,7 @@
 .dsh-mermaid-studio .mg-visual>.mg-toolbar button{font-size:12px;padding:5px 8px}
 .dsh-mermaid-studio .mg-visual>.mg-muted{padding:5px 9px;border-top:1px solid var(--mg-border);flex-shrink:0}
 .dsh-mermaid-studio .react-flow__minimap{max-width:32%;max-height:25%}
-@container(max-width:820px){
+@container mg-studio (max-width:820px){
   .dsh-mermaid-studio .mg-visual-body{flex-direction:column;overflow:auto}
   .dsh-mermaid-studio .mg-palette{width:auto;border-right:0;border-bottom:1px solid var(--mg-border);padding:6px;gap:5px}
   .dsh-mermaid-studio .mg-palette .mg-panel-heading{flex-direction:row;align-items:center;justify-content:space-between}
@@ -119,7 +119,7 @@
 
 /* FP-01: bounded resizable desktop panels; compact/split views retain stacked panels. */
 .dsh-mermaid-studio .mg-panel-resize{display:none}
-@container(min-width:821px){
+@container mg-studio (min-width:821px){
   .dsh-mermaid-studio .mg-palette{width:var(--mg-palette-width,136px);border-right:0}
   .dsh-mermaid-studio .mg-inspector{width:var(--mg-inspector-width,200px);border-left:0}
   .dsh-mermaid-studio .mg-panel-resize{display:block;flex:0 0 8px;align-self:stretch;cursor:col-resize;touch-action:none;position:relative;background:transparent;outline-offset:-2px}
@@ -146,12 +146,12 @@
 .dsh-mermaid-studio .mg-sequence-fragment{border-left:2px solid #7186ae;padding-left:7px;display:flex;flex-direction:column;gap:6px}
 .dsh-mermaid-studio .mg-sequence-branch{padding:5px 0;border-bottom:1px dashed var(--mg-border)}
 .dsh-mermaid-studio .mg-sequence-add{border-top:1px dashed var(--mg-border)}
-@container(max-width:540px){.dsh-mermaid-studio .mg-sequence-editor{padding:6px}.dsh-mermaid-studio .mg-sequence-item{padding:5px}.dsh-mermaid-studio .mg-sequence-fragment{padding-left:3px}}
+@container mg-studio (max-width:540px){.dsh-mermaid-studio .mg-sequence-editor{padding:6px}.dsh-mermaid-studio .mg-sequence-item{padding:5px}.dsh-mermaid-studio .mg-sequence-fragment{padding-left:3px}}
 
 /* ED-01: nested mindmap branch editor */
 .dsh-mermaid-studio .mg-mindmap-node{border:1px solid var(--mg-border);border-radius:7px;padding:7px;min-width:0}
 .dsh-mermaid-studio .mg-mindmap-children{display:flex;flex-direction:column;gap:5px;padding:5px 0 0 9px;border-left:2px solid #7186ae}
-@container(max-width:540px){.dsh-mermaid-studio .mg-mindmap-children{padding-left:3px}.dsh-mermaid-studio .mg-mindmap-node{padding:3px}}
+@container mg-studio (max-width:540px){.dsh-mermaid-studio .mg-mindmap-children{padding-left:3px}.dsh-mermaid-studio .mg-mindmap-node{padding:3px}}
 
 /* ED-02 planning editors */
 .dsh-mermaid-studio .mg-task-status{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -176,7 +176,7 @@
 .dsh-mermaid-studio :is(button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #647ee8;outline-offset:2px}
 .dsh-mermaid-studio .mg-preferences{display:flex;flex:none;gap:8px;padding:4px 8px;border-bottom:1px solid var(--mg-border);flex-wrap:wrap;font-size:12px}
 .dsh-mermaid-studio .mg-preferences label{display:flex;align-items:center;gap:5px}
-@container(max-width:540px){.dsh-mermaid-studio .mg-toolbar{gap:4px;padding:5px}.dsh-mermaid-studio .mg-toolbar button{padding:5px 7px}.dsh-mermaid-studio .mg-sequence-fields label{flex:1 1 125px}.dsh-mermaid-studio .mg-preferences{gap:5px}.dsh-mermaid-studio .mg-candidate{max-height:55%}}
+@container mg-studio (max-width:540px){.dsh-mermaid-studio .mg-toolbar{gap:4px;padding:5px}.dsh-mermaid-studio .mg-toolbar button{padding:5px 7px}.dsh-mermaid-studio .mg-sequence-fields label{flex:1 1 125px}.dsh-mermaid-studio .mg-preferences{gap:5px}.dsh-mermaid-studio .mg-candidate{max-height:55%}}
 @media(pointer:coarse){.dsh-mermaid-studio button,.dsh-mermaid-studio select,.dsh-mermaid-studio summary{min-height:40px}.dsh-mermaid-studio summary{display:flex;align-items:center}.dsh-mermaid-studio input,.dsh-mermaid-studio textarea,.dsh-mermaid-studio select{font-size:16px}}
 
 /* QP-01 canvas-first compact layout. The measured host pane selects the mode. */
@@ -273,3 +273,148 @@
 .dsh-mermaid-studio .mg-named-add{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:11;background:var(--background-primary,Canvas);border:1px solid var(--mg-border);border-radius:9px;box-shadow:0 4px 16px #0004;width:min(300px,calc(100% - 16px));padding:8px;display:flex;flex-direction:column;gap:7px}.dsh-mermaid-studio .mg-named-add label{display:flex;flex-direction:column;gap:3px}.dsh-mermaid-studio .mg-named-add input,.dsh-mermaid-studio .mg-named-add select{font-size:16px;min-width:0}.dsh-mermaid-studio[data-compact=true] .mg-named-add button{min-height:44px}
 
 .dsh-mermaid-studio .mg-connection-list{display:flex;flex-direction:column}.dsh-mermaid-studio .mg-connection-list button{text-align:left;overflow-wrap:anywhere;min-height:36px}.dsh-mermaid-studio[data-compact=true] .mg-connection-list button{min-height:44px}
+
+/* FP-01/QP-01: desktop docked panes should not use a phone-sized toolbar.
+   Preserve the wide workbench as an opt-out and use full-width canvas in focus mode. */
+.dsh-mermaid-studio .mg-quick-expand{display:inline-flex;align-items:center}
+.dsh-mermaid-studio .mg-menu-expand{display:none}
+.dsh-mermaid-studio[data-compact=true] .mg-quick-expand{display:none}
+.dsh-mermaid-studio[data-compact=true] .mg-menu-expand{display:inline-flex;align-items:center}
+@container mg-studio (min-width:600px){
+  .dsh-mermaid-studio[data-compact=true] .mg-quick-expand{display:inline-flex}
+  .dsh-mermaid-studio[data-compact=true] .mg-menu-expand{display:none}
+}
+@media (pointer:fine){
+  @container mg-studio (min-width:600px){
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-header{min-height:36px;padding:4px 6px;gap:6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-document-title{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 7px;min-width:0}
+    .dsh-mermaid-studio[data-compact=true] .mg-document-title strong{font-size:12px;flex:none}
+    .dsh-mermaid-studio[data-compact=true] .mg-document-title span{font-size:11px;min-width:0;max-width:100%}
+    .dsh-mermaid-studio[data-compact=true] .mg-document-title .mg-save-reason{flex:0 1 100%;font-size:10px}
+    .dsh-mermaid-studio[data-compact=true] :is(.mg-primary-actions,.mg-mode-tabs,.mg-canvas-toolbar,.mg-split-switch) button{min-height:30px;padding:4px 9px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-mode-tabs,.dsh-mermaid-studio[data-compact=true] .mg-canvas-toolbar{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;padding:3px 6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-canvas-toolbar>button:not(.mg-menu-backdrop){font-size:12px;padding:4px 8px}
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-actions{left:auto;right:6px;width:min(420px,calc(100% - 12px));max-height:min(calc(var(--mg-pane-height,100dvh) - 46px),520px)}
+    .dsh-mermaid-studio[data-compact=true] .mg-canvas-tools{left:6px;right:auto;width:min(410px,calc(100% - 12px));max-height:min(calc(var(--mg-pane-height,100dvh) - 110px),420px)}
+    .dsh-mermaid-studio[data-compact=true] :is(.mg-studio-actions,.mg-canvas-tools) button{min-height:32px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-preferences select{min-height:30px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-search-bar{top:38px;left:6px;right:auto;width:min(420px,calc(100% - 12px))}
+    .dsh-mermaid-studio[data-compact=true] .mg-search-bar input{font-size:13px}
+    .dsh-mermaid-studio[data-compact=true] .mg-palette{top:6px;bottom:auto;left:6px;right:auto;width:min(238px,calc(100% - 12px));max-height:calc(100% - 12px)}
+    .dsh-mermaid-studio[data-compact=true] .mg-palette-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector{top:6px;bottom:auto;left:auto;right:6px;width:min(290px,calc(100% - 12px));max-height:calc(100% - 12px)}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector form{flex-direction:column;align-items:stretch}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector label{flex:auto}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector input,.dsh-mermaid-studio[data-compact=true] .mg-inspector select{min-height:30px;font-size:13px}
+    .dsh-mermaid-studio[data-compact=true] .mg-touch-connect button{min-height:30px}
+    .dsh-mermaid-studio[data-compact=true] .mg-group-bar{left:auto;right:6px;width:min(420px,calc(100% - 12px))}
+    .dsh-mermaid-studio[data-compact=true] .mg-quick-selection{left:50%;right:auto;transform:translateX(-50%);flex-wrap:nowrap}
+    .dsh-mermaid-studio[data-compact=true] :is(.mg-quick-add,.mg-quick-selection,.mg-quick-connect,.mg-quick-panel,.mg-named-add,.mg-connection-list) button{min-height:30px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-quick-panel input,.dsh-mermaid-studio[data-compact=true] .mg-quick-panel select{font-size:13px}
+    .dsh-mermaid-studio[data-compact=true] .react-flow__controls button{width:30px;height:30px;min-height:30px;padding:6px}
+    .dsh-mermaid-studio[data-compact=true] .react-flow__handle{width:10px;height:10px;min-width:10px;min-height:10px}
+    .dsh-mermaid-studio[data-compact=true] > :is(.mg-template-picker,.mg-inspection,.mg-candidate){left:auto;right:6px;bottom:26px;width:min(520px,calc(100% - 12px));max-height:80%}
+  }
+}
+/* Long filenames never force the primary action row to overflow. */
+.dsh-mermaid-studio[data-compact=true] .mg-document-title{overflow:hidden}
+
+/* Shared structured editor navigation: local overlay, never resizes the editor. */
+.dsh-mermaid-studio .mg-structured-nav{align-items:center;flex-wrap:nowrap;overflow-x:auto}
+.dsh-mermaid-studio .mg-structured-nav button{flex:none;white-space:nowrap}
+.dsh-mermaid-studio .mg-structured-jumps{max-height:min(75%,420px);overflow:hidden;gap:6px}
+.dsh-mermaid-studio .mg-structured-search{display:flex;align-items:center;gap:5px;flex:none}
+.dsh-mermaid-studio .mg-structured-search input{flex:1;min-width:0;width:100%;font-size:16px}
+.dsh-mermaid-studio .mg-structured-results{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.dsh-mermaid-studio .mg-structured-results button{flex:none;white-space:normal;overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-structured-content .mg-sequence-item-head strong{min-width:0;overflow-wrap:anywhere}
+.dsh-mermaid-studio .mg-structured-content :is(.mg-panel-heading,.mg-sequence-item-head):focus-visible{outline:2px solid var(--mg-accent,#7186ae);outline-offset:-2px}
+@container mg-studio (max-width:540px){
+  .dsh-mermaid-studio .mg-structured-nav button{padding-inline:8px}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-fields label{max-width:100%}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-fields :is(input,select,textarea){max-width:100%;font-size:16px}
+  .dsh-mermaid-studio .mg-structured-content .mg-sequence-item-head>.mg-actions{max-width:100%}
+}
+
+/* MG-202 / FP-01 — compact property editor. Keep all fields in the same
+   validated form; only presentation changes. No extra Apply or hidden writes. */
+.dsh-mermaid-studio .mg-inspector{gap:7px;padding:8px}
+.dsh-mermaid-studio .mg-inspector-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;min-width:0;padding-bottom:5px;border-bottom:1px solid var(--mg-border)}
+.dsh-mermaid-studio .mg-inspector-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;min-width:0;flex:1;font-size:12px}
+.dsh-mermaid-studio .mg-inspector-identity strong{font-weight:600}
+.dsh-mermaid-studio .mg-inspector-identity small,.dsh-mermaid-studio .mg-inspector-group{font-size:11px;opacity:.75;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;max-width:100%}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-close{display:grid;place-items:center;flex:none;min-width:28px;width:28px;min-height:28px;padding:0;font-size:20px;line-height:1}
+.dsh-mermaid-studio .mg-inspector form.mg-inspector-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px;width:100%;min-width:0}
+.dsh-mermaid-studio .mg-inspector label.mg-inspector-field{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:5px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-colors label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector :is(input,select){padding:4px 7px;min-width:0}
+.dsh-mermaid-studio .mg-inspector-actions{display:flex;flex-wrap:wrap;gap:4px}
+.dsh-mermaid-studio .mg-inspector-actions button{flex:1 1 auto;min-width:0;padding:4px 6px;font-size:11px}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-apply:not(:disabled){background:color-mix(in srgb,#647ee8 20%,var(--background-secondary,Canvas));border-color:#647ee8}
+.dsh-mermaid-studio .mg-inspector button.mg-inspector-delete:not(:disabled){color:var(--text-error,inherit)}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:end;padding-top:6px}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:none}
+.dsh-mermaid-studio .mg-inspector .mg-touch-connect button{padding:4px 7px}
+@media(pointer:fine){
+  @container mg-studio (min-width:600px){
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector{width:min(264px,calc(100% - 12px));padding:7px;gap:6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector button.mg-inspector-close{min-height:26px;height:26px;width:26px;min-width:26px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector :is(input,select){min-height:28px;font-size:12px}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector-actions button,.dsh-mermaid-studio[data-compact=true] .mg-touch-connect button{min-height:28px}
+    /* Recover a few more pixels in short desktop panes (previous 1400x570
+       geometry missed the 77% acceptance threshold). */
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-header{min-height:34px;padding:3px 6px}
+    .dsh-mermaid-studio[data-compact=true] :is(.mg-mode-tabs,.mg-canvas-toolbar){padding:2px 6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-studio-footer{padding:3px 6px}
+  }
+}
+@media(pointer:coarse){
+  .dsh-mermaid-studio .mg-inspector button.mg-inspector-close{min-height:44px;min-width:44px;width:44px}
+  .dsh-mermaid-studio .mg-inspector :is(input,select){min-height:44px;font-size:16px}
+  .dsh-mermaid-studio .mg-inspector-actions button,.dsh-mermaid-studio .mg-inspector .mg-touch-connect button{min-height:44px;font-size:13px}
+}
+
+/* Width is an independent layout budget. Use the actual panel width instead
+   of the fixed dock overlay width; preserve one mounted form on orientation changes. */
+.dsh-mermaid-studio .mg-inspector{box-sizing:border-box;container:mg-properties / inline-size}
+.dsh-mermaid-studio .mg-inspector-heading .mg-inspector-orientation{display:none}
+.dsh-mermaid-studio .mg-inspector :is(input,select){box-sizing:border-box}
+.dsh-mermaid-studio .mg-inspector .mg-inspector-actions{min-width:0}
+@container mg-properties (max-width:210px){
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-field{grid-template-columns:34px minmax(0,1fr);gap:4px;font-size:11px}
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-actions button{font-size:10px;padding-inline:4px}
+  .dsh-mermaid-studio .mg-inspector .mg-inspector-colors{gap:4px}
+  .dsh-mermaid-studio .mg-inspector :is(input,select){padding-inline:5px}
+}
+@media(pointer:fine){
+  @container mg-studio (min-width:600px){
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector{width:min(var(--mg-inspector-width,200px),calc(100% - 12px))}
+    .dsh-mermaid-studio[data-compact=true] .mg-inspector-heading .mg-inspector-orientation{display:grid;place-items:center;flex:none;width:24px;min-width:24px;height:26px;min-height:26px;padding:0;font-size:16px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]{display:block;position:absolute;top:6px;right:calc(var(--mg-inspector-width,200px) + 6px);width:8px;height:min(260px,calc(100% - 12px));z-index:13;cursor:col-resize;touch-action:none;outline-offset:-2px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]::after{content:"";position:absolute;inset:0 3px;background:var(--mg-border)}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=false]>.mg-panel-resize[data-panel=inspector]:is(:hover,:focus-visible)::after{background:#647ee8}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector{left:6px;right:6px;top:6px;bottom:auto;width:auto;max-height:48%;padding:7px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector form.mg-inspector-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-field{grid-template-columns:38px minmax(0,1fr)}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-colors{grid-column:span 2}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-colors label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-inspector-actions{align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-touch-connect{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true]>.mg-inspector .mg-touch-connect label{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center}
+    .dsh-mermaid-studio[data-compact=true] .mg-visual-body[data-inspector-horizontal=true] .mg-quick-add{top:auto;bottom:60px}
+  }
+}
+@media(pointer:coarse){
+  @container mg-properties (min-width:260px){
+    .dsh-mermaid-studio .mg-inspector form.mg-inspector-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .dsh-mermaid-studio .mg-inspector .mg-inspector-label,.dsh-mermaid-studio .mg-inspector .mg-inspector-colors,.dsh-mermaid-studio .mg-inspector .mg-inspector-actions{grid-column:1/-1}
+    .dsh-mermaid-studio .mg-inspector :is(.mg-inspector-shape,.mg-inspector-class){grid-template-columns:minmax(0,1fr);gap:3px}
+  }
+}
+
+/* Inline structured preview keeps uncontrolled edit forms mounted. */
+.dsh-mermaid-studio .mg-structured-content[hidden]{display:none}
+.dsh-mermaid-studio .mg-structured-preview{display:flex;flex:1;min-height:0;min-width:0;overflow:hidden}
+.dsh-mermaid-studio .mg-structured-preview>.mg-preview{flex:1}
+.dsh-mermaid-studio .mg-structured-nav button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,var(--background-secondary,Canvas))}

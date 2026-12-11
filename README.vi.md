@@ -63,7 +63,7 @@ Sáu nhóm Wardley, Venn, Ishikawa, Event modeling, Railroad và Swimlane có tr
 
 ## Cài đặt
 
-> Nhánh thử nghiệm chuyển tên plugin. Chưa dùng với profile đang hoạt động cho tới khi kiểm thử thực tế đạt.
+> Nhánh thử nghiệm đổi tên plugin; không cài vào profile đang hoạt động trước khi nghiệm thu thực tế.
 
 Yêu cầu DSH `>=0.2.2-0 <0.3.0` (web profile), Node.js từ 24.9 và pnpm. Tích hợp workspace cần Better Sidebar 0.32.1 tùy chọn, với DSH 0.2.2-rc.2+ trong dòng 0.2.2.
 
@@ -93,7 +93,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ nguyên thay đổi local. **Nhánh thử nghiệm đổi tên:** package là `dsh-mermaid-studio`, giữ ID tab/action cũ. Không cài đồng thời với `dsh-mermaid-gui`; thực hiện [checklist chuyển đổi và rollback](docs/PLUGIN_MIGRATION.md) trong profile thử nghiệm trước.
+Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ nguyên thay đổi local. Package thử nghiệm là `dsh-mermaid-studio`, giữ ID tab/action cũ. Không cài đồng thời với `dsh-mermaid-gui`; xem [checklist chuyển đổi](docs/PLUGIN_MIGRATION.md).
 
 ## Sử dụng nhanh
 
@@ -102,6 +102,7 @@ Sau đó thực hiện bước cài và khởi động lại phía trên. Giữ 
 | Tạo biểu đồ | Mở tab Mermaid Studio → New / Templates. |
 | Chỉnh sửa flowchart | Nhấn +, kéo node, chọn node để sửa/kết nối hoặc chọn dây để chèn/sửa/xóa. |
 | Sửa mã Mermaid | Source hoặc Split; xem kết quả ở Preview. |
+| Xem trước khi chỉnh sửa form | Diagram preview → Back to editor; giữ nguyên nội dung chưa Apply. |
 | Mở tệp workspace | Với Better Sidebar, mở tệp trong Files hoặc More → Open from Workspace. |
 | Sửa biểu đồ Markdown | Files → Edit Mermaid blocks → chọn khối → Save. |
 | Lưu vị trí node | Kéo node trong flowchart workspace → Save; mở lại cùng tệp để khôi phục bố cục Studio. |
@@ -116,6 +117,7 @@ Không tự động ghi đè hoặc lưu tệp. Khi xung đột, so sánh bản 
 - [Cài đặt và tích hợp DSH](docs/DSH_INTEGRATION.md)
 - [Ma trận hỗ trợ biểu đồ](docs/CAPABILITIES.md)
 - [Danh sách kiểm thử nghiệm thu](docs/ACCEPTANCE.md)
+- [Phân phối và kiểm tra gói cài](docs/DISTRIBUTION.md) · [Tiến độ hoàn thiện và phát hành](docs/RELEASE_READINESS.md)
 - [Roadmap](docs/ROADMAP.md) · [Tiến độ](docs/PROGRESS.md) · [Changelog](CHANGELOG.md)
 - [Nhận diện sản phẩm và ảnh demo](docs/PRODUCT_IDENTITY.md)
 - [Hướng dẫn phát triển](README.md#development-and-roadmap)

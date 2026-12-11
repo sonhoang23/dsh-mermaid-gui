@@ -398,8 +398,47 @@ Parent: ad99cb09c2438d0a02d9436d96c98a5cbb562aed. Checkpoint: commit containing 
 - Add product identity/media checklist with GitHub About text/topics and real DSH capture instructions; link bilingual READMEs. Repository About editing and real DSH media remain blocked in current environment.
 - New CI pending. Next prepare a separate installed-name migration candidate; do not replace main identity before live clean install, upgrade and rollback acceptance.
 
-### Session 021 — RL-02 installed identity migration candidate (separate branch)
+### Session 021 — FP-01/QP-01/QP-05 desktop docked canvas-first
 Parent: 97063da1c6139e70567cfee8220f18a8e413b4b0. Checkpoint: commit containing this entry.
-- Implement package, Cordis, server export and module loader rename together; maintain native/Better Sidebar tab/action namespace and file format markers to minimize persisted-state risk. Build derives module identity from package metadata. Package verifier asserts identity consistency.
-- Document migration matrix and clean-install/upgrade/rollback acceptance in PLUGIN_MIGRATION.md. Candidate stays separate from main until host acceptance; no dual install or stable release.
-- Static review of identity-bearing files; no live DSH, upgrade, rollback or actual mobile tests executed. CI pending via draft PR. Next validate candidate in disposable DSH profile and record evidence before merging.
+- Canonical repository dsh-mermaid-studio; prior CI 48691523612 completed successfully. User supplied live desktop screenshot with toolbars and both panels crowding the right-side embedded canvas. Old compact threshold 720x460 was too narrow.
+- Added pane policy (<1180 width or <620 height), dense fine-pointer desktop docked styling, non-layout-shifting side overlays, primary Expand/Restore and wide Focus canvas toggle; retain mobile touch controls and full wide workbench. Fit refreshes on expansion/restoration. Added policy unit tests and four real embedded desktop geometry checks, overlay invariance, expand/restore and wide mode switching in Chromium. CI pending. Actual host screenshot/acceptance not run. No source/save or host changes. Next verify CI and retest real DSH.
+
+### Session 022 — UX-06/UX-08/QP-01 shared structured editor navigation
+Parent: fe1a38a4cc55d4cd5b55fc9ffe82848fa1bdd891. Checkpoint: commit containing this entry.
+- Previous packaging correction CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48691523612. Isolated identity candidate CI passed: https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48691743111; draft PR #1 remains host-gated. Preserve Session 021 docked canvas work; its CI was running when reviewed.
+- All 27 non-flowchart families use StructuredEditorShell. Add searchable section and add-action navigation, including named actions; filter disabled/hidden destinations, open details on explicit jump, focus the actual control without executing mutations, Escape/close and focus restoration. Keep forms mounted, no parallel mutation path. Narrow form font and width constraints reduce zoom/overflow risk; navigation overlay keeps editor geometry.
+- Added Chromium desktop and narrow-touch regression for Sequence, Mindmap, Pie section/add navigation, no-match, Escape, no implicit named-child creation and unchanged editor geometry. Existing desktop all-family mutation suite retained. New CI pending; actual DSH/mobile acceptance and broader per-family UX polish remain outstanding. Next verify CI, assess remaining structured form friction and P4 host acceptance.
+
+### Session 023 — MG-202/FP-01/UX-01/QP-01/QP-05 compact Inspector
+Parent: 86af340b5a4ac90d63c3b9f03054e2c01fc6514a. Checkpoint: commit containing this entry.
+- User confirmed desktop canvas layout improvement and supplied Inspector screenshot: full-width Close, repeated heading/ID, vertical label/input rows and large connection form. Replaced with compact identity header and accessible close icon, inline property rows, paired color/edge style controls, grouped action row and compact connection form. Fine-pointer overlay width 264px, touch targets remain 44px. Existing explicit Apply, validation, mutation and workspace Save unchanged; no auto-write.
+- Previous CI 48692690392 failed short 1400x570 canvas height target (435.5/570 = 76.4%, threshold 77%); other desktop sizes 78.3–82.1% passed. Reduced fine-pointer header/mode/tool/footer padding without lowering the threshold. Session 022 CI 48692881317 failed Jump to add locator during editor readiness; smoke now waits for actual enabled Add control before opening navigation, retains checks for disabled filtering. New CI pending. Added desktop inspector bounding-box, edit/apply source, color and canvas invariance assertions. Actual DSH/mobile remains separate. Next verify CI and real device feedback.
+
+### Session 024 — FP-01/MG-202/QP-01/QP-05 Inspector horizontal layout budget
+Parent: 1562c08721a09a071c90d3340fe436b590febaab. Checkpoint: commit containing this entry.
+- User clarifies horizontal optimization. Desktop compact side panel now uses existing width state, default 200px (previous 264px), drag/keyboard 180–300px; alternate horizontal top overlay arranges fields across the canvas instead of hiding its right side. Switch preserves the mounted form and unsaved input. Narrow touch sheet pairs Shape/Class when space allows, keeps 44px controls. No mutation/save changes.
+- Prior CI 48695060464 check passed 304 tests; browser verified all desktop geometry and compact Inspector 264x293, but failed waiting for a visible Pie Add button inside closed details. Wait for actual Add summary for Pie; retain enabled checks for Sequence/Mindmap. New CI pending. Added checks for side width, resize, horizontal bounds, input preservation and canvas invariance. Real DSH/iOS not executed.
+
+- Session 024 follow-up: named the outer Studio query container and explicitly scoped existing pane queries to it, so the nested Inspector's own width container cannot shadow desktop/touch pane conditions. CI pending; no new source behavior.
+
+### Session 025 — UX-06/UX-08/QP-01/QP-05 inline preview and all-family mobile coverage
+Parent: 47de9e9bb346b629ffb35cdd780c0dbf43db3d38. Checkpoint: commit containing this entry.
+- Session 024 follow-up CI 48695862439: check/package and browser jobs completed successfully. Preserve desktop dock, side/horizontal Inspector and existing layout changes.
+- Add Diagram preview / Back to editor to the shared structured editor shell for 27 non-flowchart families. Render the existing sanitized local SVG preview and keep edit forms mounted; no implicit Apply or Save. Preview shows the last committed Mermaid source, not unapplied form drafts.
+- Extend Chromium narrow-touch coverage to all 28 templates, decoded preview, zoom/fit, return to editor, and Sequence unapplied draft preservation/source invariance. Existing desktop mutation and mock workspace regressions retained. New CI pending; real DSH/mobile and migration acceptance remain outstanding. Next package distribution and release evidence gate.
+
+### Session 026 — QP-05/QP-06/RL-01/RL-02/RL-03 product QA and distribution readiness
+Parent: 755c6a0269f1cbd7710cc6346ea78969aaa2a656. Checkpoint: commit containing this entry.
+- Add Linux/Windows frozen-install check/package CI matrix, exact commit in candidate manifest, package/Cordis/server/client identity assertions and portable SHA-256/commit verification. Preserve private package version and main's legacy identity; no automatic publication.
+- Add distribution/rollback guide, P1–P6 readiness matrix, draft release notes and evidence record. Update bilingual quick-start, changelog and stale historical integration/acceptance descriptions (workspace picker and Markdown actions are implemented, live acceptance pending). Keep all technical roadmap gates.
+- Validation: Session 024 latest CI passed (48695862439); Session 025 CI pending at implementation. New matrix, artifact verifier and expanded all-family mobile checks await CI. Actual DSH, Windows filesystem host, actual mobile, migration upgrade/rollback, GitHub About writes and real demo media still require external evidence. P6 stable publication is blocked by these gates; no release/tag/publish performed.
+
+### Session 026 follow-up — RL-02 platform and artifact verifier hardening
+Parent: 1b3e02a0c9d7dc33e59fa1d52fe69fb3c8b85e16. Checkpoint: commit containing this entry.
+- Normalize Cordis patch line endings before identity comparison for Windows Git checkout. Include distribution and release readiness docs in the strict package allowlist; add isolated verifier positive and negative tests (wrong commit, byte tamper, unsafe filename, non-experimental manifest) to CI.
+- New CI pending; no live host checks or publication.
+
+### Session 027 — RL-02 synchronize isolated identity candidate with product readiness
+Parent branch: 49d386dccfa6845ae031e75cc8144593ecdb894c. Integrated main: 746c67fd08f3ba7a058a9be7288a72b35f815900. Checkpoint: commit containing this entry.
+- Original isolated candidate passed CI 48691743111; latest main inline preview/all-family mobile CI passed 48696280691. Merge main into candidate with a two-parent commit, retain all latest UX, QA, documentation and distribution changes, apply installed identity rename only, preserve persisted tab namespace and layout/draft formats. No force-push, no merge into main.
+- New CI pending; live DSH upgrade/rollback and saved-tab restoration remain mandatory. Draft PR #1 stays isolated. See PLUGIN_MIGRATION.md.

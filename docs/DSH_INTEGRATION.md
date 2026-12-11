@@ -6,9 +6,9 @@ The canonical repository is [dsh-mermaid-studio](https://github.com/sonhoang23/d
 
     git remote set-url origin https://github.com/sonhoang23/dsh-mermaid-studio.git
 
-This migration candidate changes the installed package, Cordis plugin, server export and client module identity to `dsh-mermaid-studio`. Native and Better Sidebar tab/action IDs intentionally retain the legacy namespace for saved-tab compatibility; file formats are unchanged. Do not load both packages simultaneously. Test only in a disposable profile until the [migration checklist](PLUGIN_MIGRATION.md) passes.
+This branch changes the installed package, Cordis registration, server and client module identity to `dsh-mermaid-studio` while preserving legacy tab/action IDs. Do not load both identities. Use a disposable profile and follow the [migration checklist](PLUGIN_MIGRATION.md) before upgrading.
 
-### Installed-identifier migration candidate (live checks not executed)
+### Installed-identifier migration candidate (not accepted)
 
 Before changing the legacy installed identity:
 
@@ -37,7 +37,7 @@ Fully restart your existing dsh web process, hard refresh (Ctrl+F5). Open the ri
 
 ## Workspace behavior
 - Native standalone Studio: import/download, no direct workspace save.
-- File-backed viewer and dedicated tab: edit original .mmd/.mermaid; Save or Ctrl+S; Reload; download a draft without overwriting. File name/path displayed. No automatic save, file creation or Save As.
+- File-backed viewer and dedicated tab: edit original .mmd/.mermaid; Save or Ctrl+S; Reload; download a draft without overwriting. File name/path displayed. No automatic save. Explicit workspace creation and Save As are available via the optional picker (see below).
 - Authenticated session-bound read/write routes from Better Sidebar. Verify expectedMtimeMs enforcement in the live host; preflight is not an atomic compare-and-swap.
 - Unsupported valid Mermaid stays source-only; source editing and saving remain available even if preview is invalid. No markdown viewer interception.
 - Save disabled if baseline mtime missing; on conflict the draft remains editable/exportable. Reload after resolving or exporting the draft.
@@ -61,8 +61,8 @@ Automated browser tests use a mock route service and are not a substitute for th
 
 If plugin unavailable: check active profile and build output; do not bypass engine version checks. If client fails to load: copy exact browser console error and DSH host log (redact credentials). ReactDOM module resolution requires actual DSH runtime verification.
 
-## Future Markdown fence workflow (not integrated)
-The pure DW-02 index/replacement helper can prepare a proposed Markdown document after exact snapshot and mtime checks. No .md/.markdown path access, Markdown viewer hook or workspace write permission has been added. Verify host APIs, atomic revision enforcement and parser/container semantics before integrating; live acceptance remains outstanding.
+## Markdown fence workflow (experimental)
+The DW-02 helper is used by explicit Better Sidebar Markdown file/tab actions and standalone import/export. It edits one supported top-level fence with whole-document snapshot/mtime checks. No automatic Markdown viewer interception or chat-inline editing; live acceptance remains outstanding.
 
 ## Conflict review (experimental)
 After a stale save, select Compare disk, inspect original/current/draft, then manually resolve overlap or review a non-overlapping merge. Adopt resolved draft rereads the file and updates only local draft/baseline; it never writes. Verify that Save separately checks the latest revision and that another external edit after review is rejected. This is tested against mock host routes; live Better Sidebar atomicity remains unverified.
@@ -79,7 +79,9 @@ With Better Sidebar 0.32.1, native Studio's More menu offers Open from Workspace
 If Save encounters an explicit Better Sidebar EPERM/EBUSY temp-file rename failure, Studio retries up to three times (100/250/500 ms) after verifying the exact original disk snapshot. It never bypasses expectedMtimeMs. Other write errors and conflicts are not retried. If the file is still locked, the draft remains available: close other editors, check read-only/permissions, then Save again, or export MMD / Save As. For a disposable Windows test file, hold a sharing-denied lock during Save and release it promptly; verify success when the lock clears, no overwrite if the file changes, and draft retention if the lock persists. This is a client mitigation, not a change to Better Sidebar or a guarantee against all filesystem races.
 
 ## Save availability
-The file header explains whether Save is ready, applying a visual edit, performing I/O, missing a reliable file revision, or unchanged. A label/property form must be applied before saving; adding/removing nodes and connections changes Mermaid text. Dragging nodes or changing their canvas positions alone does not alter Mermaid source: use canvas Tools → Layout ↓ to export the separate layout JSON (Layout ↑ to restore). Reload a missing revision only after exporting any unsaved draft. Save As is an explicit alternative and never overwrites an existing name. A disabled Save is not evidence that a rename retry failed: the write route is only called after a committed source change with a valid original revision.
+The file header explains whether Save is ready, applying a visual edit, performing I/O, missing a reliable file revision, or unchanged. A label/property form must be applied before saving; adding/removing nodes and connections changes Mermaid text. Dragging nodes in a bound workspace flowchart updates the in-file layout metadata draft and enables Save. For standalone or Markdown diagrams, use canvas Tools → Layout ↓ to export separate layout JSON (Layout ↑ to restore). Reload a missing revision only after exporting any unsaved draft. Save As is an explicit alternative and never overwrites an existing name. A disabled Save is not evidence that a rename retry failed: the write route is only called after a committed source change with a valid original revision.
 
 ## Saving flowchart positions (Session 017)
-For workspace .mmd/.mermaid flowcharts, drag nodes or change layout, then press the same Save button. Studio stores positions in a versioned inert Mermaid comment in the original file and restores them when reopened. No additional file is created. The official Mermaid preview and external renderers still use their own automatic layout. Markdown blocks and standalone diagrams retain separate manual layout JSON export/import. This supersedes the layout-only Save restriction described above for workspace Mermaid flowchart files.
+For workspace .mmd/.mermaid flowcharts, drag nodes or change layout, then press the same Save button. Studio stores positions in a versioned inert Mermaid comment in the original file and restores them when reopened. No additional file is created. The official Mermaid preview and external renderers still use their own automatic layout. Markdown blocks and standalone diagrams retain separate manual layout JSON export/import. This behavior applies to workspace Mermaid flowchart files only.
+
+See [distribution and checksum verification](DISTRIBUTION.md) and [release readiness](RELEASE_READINESS.md).

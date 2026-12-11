@@ -109,7 +109,7 @@ These examples illustrate diagram output rather than the plugin UI.
 
 ## Installation
 
-> This branch is a migration candidate. Do not install it into an existing production profile until the live migration checks pass.
+> This branch is an experimental identity migration candidate. Do not install into a production profile before live migration acceptance.
 
 ### Requirements
 
@@ -149,7 +149,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-Then follow the install/restart steps above. Preserve local changes. **Migration candidate:** the installed package is now `dsh-mermaid-studio`; existing tab/action IDs are intentionally retained. Do not install alongside `dsh-mermaid-gui`. For an existing install, follow the [migration and rollback checklist](docs/PLUGIN_MIGRATION.md) first, using a disposable profile.
+Then follow the install/restart steps above. Preserve local changes. The candidate installed identity is `dsh-mermaid-studio`; tab/action IDs remain stable. Do not install alongside `dsh-mermaid-gui`. Follow the [migration checklist](docs/PLUGIN_MIGRATION.md) in a disposable profile.
 
 See [installation, update and troubleshooting](docs/DSH_INTEGRATION.md).
 
@@ -160,6 +160,7 @@ See [installation, update and troubleshooting](docs/DSH_INTEGRATION.md).
 | Create a diagram | Open the DSH Studio tab → New / Templates → select a diagram type. |
 | Edit a flowchart | Add a node with +, drag to position, select nodes to edit/connect; select edges to insert/style/delete. |
 | Edit Mermaid text | Switch to Source or Split, then Preview. |
+| Preview while editing structured fields | Use Diagram preview → Back to editor; unapplied form input stays intact. |
 | Open a workspace diagram | With Better Sidebar, open a Mermaid file in Files or choose More → Open from Workspace. |
 | Edit a Markdown diagram | In Files, choose Edit Mermaid blocks, select a supported fence and Save. |
 | Save node positions | Drag nodes in a bound workspace flowchart → Save; reopen the same file to restore its Studio layout. |
@@ -177,6 +178,8 @@ Workspace writes are explicit and revision-checked; no silent overwrite or autom
 | [Diagram capability matrix](docs/CAPABILITIES.md) | Supported grammar and limitations by family |
 | [Acceptance checklist](docs/ACCEPTANCE.md) | Desktop, mobile, DSH and release verification |
 | [Host API audit](docs/HOST_API_AUDIT.md) | Host boundaries and known limitations |
+| [Distribution](docs/DISTRIBUTION.md) | Candidate artifacts, integrity checks and rollback |
+| [Release readiness](docs/RELEASE_READINESS.md) | Product completion and actual acceptance gates |
 | [Changelog](CHANGELOG.md) | Project changes |
 
 ## Development and roadmap
