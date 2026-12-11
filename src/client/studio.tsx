@@ -86,7 +86,9 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [layoutChanged,setLayoutChanged]=useState(false)
   const [baselineTime,setBaselineTime]=useState(workspace?.initial.mtimeMs)
   const [mode,setMode]=useState<Mode>('Visual')
-  const {ref:studioRef,compact}=useCompactPane()
+  const [focusCanvas,setFocusCanvas]=useState(false)
+  const [expanded,setExpanded]=useState(false)
+  const {ref:studioRef,compact,autoCompact}=useCompactPane(focusCanvas||expanded)
   const [actionsOpen,setActionsOpen]=useState(false)
   const [workspacePicker,setWorkspacePicker]=useState<'open'|'save'>()
   const [commandsOpen,setCommandsOpen]=useState(false)
@@ -114,7 +116,6 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [exportBusy,setExportBusy]=useState(false)
   const [jump,setJump]=useState<LineRequest>()
   const [busy,setBusy]=useState(false)
-  const [expanded,setExpanded]=useState(false)
   const [templatesOpen,setTemplatesOpen]=useState(false)
   const [markdownOpen,setMarkdownOpen]=useState(false)
   const [markdownBinding,setMarkdownBinding]=useState<MarkdownBinding>()
@@ -296,6 +297,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {id:'png',label:'Export PNG',disabled:exportBusy||preview.source!==source||!preview.svg,run:()=>void exportPng()},
     {id:'copy',label:'Copy Mermaid source',run:()=>void copy(source)},
     {id:'expand',label:expanded?'Restore Studio':'Expand Studio',run:()=>setExpanded(v=>!v)},
+    {id:'focus-canvas',label:focusCanvas?'Standard layout':'Focus canvas',disabled:autoCompact||expanded,run:()=>setFocusCanvas(v=>!v)},
     ...(['host','light','dark'] as Theme[]).map(theme=>({id:'theme-'+theme,label:'Theme '+theme,run:()=>setTheme(theme)}))
   ]
   return <section ref={studioRef} tabIndex={-1} data-compact={compact?'true':'false'} lang={locale} data-mg-theme={theme} className={'dsh-mermaid-studio'+(expanded?' mg-expanded':'')} onKeyDown={e=>{
@@ -320,6 +322,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <div className="mg-primary-actions">{!workspace&&workspaceContext&&<button type="button" aria-label="Quick save to workspace" disabled={busy||fileBusy} onClick={()=>openPicker('save')}>Save</button>}{workspace&&<button disabled={saveDisabled} title={saveLabel} onClick={()=>void save()}>{t(fileState==='saving'?'Saving…':'Save')}</button>}
       <button onClick={undo} disabled={!history.past.length||busy||fileBusy} >{t('Undo')}</button>
       <button onClick={redo} disabled={!history.future.length||busy||fileBusy} >{t('Redo')}</button>
+      {!autoCompact&&!expanded&&<button type="button" className="mg-focus-toggle" aria-pressed={focusCanvas} onClick={()=>setFocusCanvas(v=>!v)}>{focusCanvas?'Standard layout':'Focus canvas'}</button>}
+      <button type="button" className="mg-quick-expand" aria-pressed={expanded} title={t(expanded?'Restore':'Expand')} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
       {compact&&<button type="button" aria-expanded={actionsOpen} aria-label="Studio actions" onClick={()=>setActionsOpen(v=>!v)}>More</button>}</div>
       {compact&&actionsOpen&&<button type="button" className="mg-menu-backdrop" aria-label="Close Studio actions" onClick={()=>setActionsOpen(false)}/>}
       <div className="mg-studio-actions" hidden={compact&&!actionsOpen} aria-label="Studio action panel" onClick={e=>{if(compact&&e.target instanceof Element&&e.target.closest('button:not(:disabled)')&&!e.target.closest('[data-keep-menu]')){setActionsOpen(false);setExportOpen(false)}}}>
@@ -361,7 +365,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <button disabled={exportBusy||preview.source!==source||!preview.svg} onClick={()=>void exportPng()}>{exportBusy?'PNG…':'PNG ↓'}</button>
       <button onClick={()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')}>MD ↓</button>
       <button onClick={()=>void copy(source)} >{t('Copy MMD')}</button><button onClick={()=>void copy(markdownFence(source))} >{t('Copy MD')}</button></div>
-      <button aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
+      <button className="mg-menu-expand" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
 
       <button type="button" aria-pressed={inspectionOpen} onClick={()=>setInspectionOpen(v=>!v)} >{t('Inspect')}</button><button type="button" aria-pressed={Boolean(candidateBase)} disabled={busy||fileBusy} onClick={()=>setCandidateBase(v=>v?undefined:scope())} >{t('Review change')}</button>
           <div className="mg-preferences"><label>{t('Language')} <select aria-label={t('Language')} value={locale} onChange={e=>setLocale(e.target.value as Locale)}><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label><label>{t('Theme')} <select aria-label={t('Theme')} value={theme} onChange={e=>setTheme(e.target.value as Theme)}><option value="host">{t('Host')}</option><option value="light">{t('Light')}</option><option value="dark">{t('Dark')}</option></select></label></div>
@@ -405,7 +409,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {preview.source===source && preview.error && <div className="mg-status" role="status"><strong>Mermaid validation: </strong>{preview.error}{errorLine&&<button type="button" onClick={()=>{if(mode!=='Source'&&mode!=='Split')setMode('Source');setSplitPane('source');setJump(prev=>({line:errorLine,request:(prev?.request??0)+1}))}}>Go to line {errorLine}</button>}</div>}
     <main className={'mg-workspace mg-mode-'+mode.toLowerCase()}>
       {(mode==='Visual'||mode==='Split'&&(!compact||splitPane==='visual')) && (flow.ok ?
-        (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source} onLayoutChange={updateLayoutDraft} persistLayout={persistLayout}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
+        (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} fitKey={expanded} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source} onLayoutChange={updateLayoutDraft} persistLayout={persistLayout}/>:<StructuredEditorShell key={documentKey+':'+flow.kind}>{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')} >{t('Open Source')}</button></div>)}
       {(mode==='Source'||mode==='Split'&&(!compact||splitPane==='source')) && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
       {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}

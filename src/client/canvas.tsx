@@ -58,7 +58,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory): VisualNode[] {
     data: { label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean }) {
   const [nodes, setNodes] = useState<VisualNode[]>(() => layout(ir,memory.current))
   const layoutInput=useRef<HTMLInputElement>(null)
   const latestSource=useRef(source);latestSource.current=source
@@ -120,7 +120,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   useEffect(()=>()=>{if(hold.current)clearTimeout(hold.current.timer)},[])
   useEffect(()=>{if(!selected){setQuick(undefined);setConnecting(undefined)}},[selected])
   useEffect(()=>{setConnectTarget('')},[selected?.id])
-  useEffect(()=>{if(!instance)return;const id=requestAnimationFrame(()=>void instance.fitView({padding:.2}));return ()=>cancelAnimationFrame(id)},[compact,instance])
+  useEffect(()=>{if(!instance)return;const id=requestAnimationFrame(()=>void instance.fitView({padding:.2}));return ()=>cancelAnimationFrame(id)},[compact,instance,fitKey])
   useEffect(()=>{setPaletteOpen(!compact);setInspectorOpen(!compact);setToolsOpen(false);setSearchOpen(false);setGroupsOpen(false);setClassesOpen(false)},[compact])
   const [paletteWidth,setPaletteWidth]=useState<number>(PANEL_LIMITS.palette.initial)
   const [inspectorWidth,setInspectorWidth]=useState<number>(PANEL_LIMITS.inspector.initial)

@@ -432,6 +432,56 @@ try{
       await page.getByRole('button',{name:'Canvas tools',exact:true}).click()
     }finally{await context.close()}
   }
+  // Desktop docked panes: reproduce the actual embedded layout, not a mobile viewport.
+  const dock=await browser.newContext({viewport:{width:1600,height:960}})
+  const dockPage=await dock.newPage()
+  dockPage.on('pageerror',e=>errors.push('desktop dock: '+e.message))
+  try{
+    await dockPage.goto(url)
+    const root=dockPage.locator('.dsh-mermaid-studio'),canvas=dockPage.locator('.mg-canvas')
+    const size=async(width,height)=>{
+      await dockPage.locator('#root').evaluate((el,s)=>{el.style.width=s.width+'px';el.style.height=s.height+'px';el.style.marginLeft='auto'}, {width,height})
+      await dockPage.waitForFunction(()=>document.querySelector('.dsh-mermaid-studio')?.getAttribute('data-compact')==='true')
+      await visible(canvas)
+      const [r,c]=await Promise.all([root.boundingBox(),canvas.boundingBox()])
+      assert.ok(c.width>=r.width-8,'desktop dock canvas width '+JSON.stringify({r,c}))
+      assert.ok(c.height/r.height>=.77,'desktop dock canvas height '+JSON.stringify({r,c}))
+      assert.ok(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'no horizontal root overflow')
+      assert.equal(await dockPage.getByRole('complementary',{name:'Shape palette'}).isVisible(),false)
+      assert.equal(await dockPage.getByRole('complementary',{name:'Inspector'}).isVisible(),false)
+      console.log('DESKTOP DOCK GEOMETRY',JSON.stringify({width,height,studio:r,canvas:c,heightRatio:c.height/r.height,areaRatio:c.height*c.width/(r.height*r.width)}))
+      return c
+    }
+    for(const [w,h] of [[780,750],[960,700],[1100,620],[1400,570]]){
+      const before=await size(w,h)
+      await dockPage.getByRole('button',{name:'Elements',exact:true}).click()
+      await visible(dockPage.getByRole('complementary',{name:'Shape palette'}))
+      const palette=await canvas.boundingBox();assert.equal(palette.width,before.width);assert.equal(palette.height,before.height)
+      await dockPage.getByRole('button',{name:'Close elements',exact:true}).click()
+      await dockPage.getByRole('button',{name:'Inspector',exact:true}).click()
+      await visible(dockPage.getByRole('complementary',{name:'Inspector'}))
+      const inspector=await canvas.boundingBox();assert.equal(inspector.width,before.width);assert.equal(inspector.height,before.height)
+      await dockPage.getByRole('button',{name:'Close inspector',exact:true}).click()
+      await dockPage.screenshot({path:join(output,'desktop-dock-'+w+'x'+h+'.png')})
+    }
+    await size(780,750)
+    await dockPage.getByRole('button',{name:'Expand',exact:true}).click()
+    await dockPage.waitForFunction(()=>document.querySelector('.mg-expanded')?.getBoundingClientRect().width>=1500)
+    await visible(dockPage.getByRole('button',{name:'Restore',exact:true}))
+    const full=await canvas.boundingBox();assert.ok(full.width>1400)
+    await dockPage.screenshot({path:join(output,'desktop-expanded.png')})
+    await dockPage.getByRole('button',{name:'Restore',exact:true}).click()
+    await dockPage.waitForFunction(()=>!document.querySelector('.mg-expanded'))
+    await size(780,750)
+    await dockPage.locator('#root').evaluate(el=>{el.style.width='1440px';el.style.height='900px'})
+    await dockPage.waitForFunction(()=>document.querySelector('.dsh-mermaid-studio')?.getAttribute('data-compact')==='false')
+    await dockPage.getByRole('button',{name:'Focus canvas',exact:true}).click()
+    await dockPage.waitForFunction(()=>document.querySelector('.dsh-mermaid-studio')?.getAttribute('data-compact')==='true')
+    const focused=await canvas.boundingBox();assert.ok(focused.width>=1432)
+    await dockPage.getByRole('button',{name:'Standard layout',exact:true}).click()
+    await dockPage.waitForFunction(()=>document.querySelector('.dsh-mermaid-studio')?.getAttribute('data-compact')==='false')
+    console.log('PASS DESKTOP DOCK: overlay panels, expanded focus, restored pane, wide workbench toggle')
+  }finally{await dock.close()}
   const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true})
   const page=await context.newPage()
   page.on('pageerror',error=>errors.push('workspace: '+error.message))

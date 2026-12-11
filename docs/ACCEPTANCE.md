@@ -59,3 +59,6 @@ On actual Better Sidebar 0.32.1: open from native More or Workspace Mermaid Stud
 
 ### Session 014 interaction and productivity
 Retest on actual desktop and iOS: quick add, selection toolbar, edit label, connected next/previous, insert, reverse/reconnect, deletion, tap-to-connect, hold node/hold add, group selection, scoped shortcuts and command palette. Each successful composite edit is one undo; no extra fixed canvas rows. Check recent paths remain session-scoped, default Save As parent, Save and open, unified import, template search/favorites, structured Jump to add and named/rapid entry/table edits. Compare actual action counts; automated click/tap paths are not user research. Preserve Tab focus navigation and test keyboard accessibility.
+
+### Session 021 desktop docked pane
+Resize actual DSH right pane through approximately 780, 960 and 1100 CSS px wide, including short panes. Check default canvas occupies full width and most height; Elements/Inspector are side overlays that do not resize canvas. More, Tools, Search, Save and quick actions remain accessible. Expand/Restore is directly available on desktop; wide workbench Focus canvas toggle keeps document and selection. Verify actual DSH fullscreen stacking, pointer and keyboard behavior, and mobile regression. Chromium fixture checks geometry but does not establish host stacking acceptance.

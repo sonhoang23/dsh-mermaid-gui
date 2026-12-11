@@ -397,3 +397,8 @@ Parent: ad99cb09c2438d0a02d9436d96c98a5cbb562aed. Checkpoint: commit containing 
 - Session 019 CI run https://github.com/sonhoang23/dsh-mermaid-studio/actions/runs/48691201978: pnpm check and browser smoke passed; pack verification failed on unexpected README.vi.md (npm includes README variants). Explicitly include both READMEs in package files and strict required/allowed verification. No runtime changes.
 - Add product identity/media checklist with GitHub About text/topics and real DSH capture instructions; link bilingual READMEs. Repository About editing and real DSH media remain blocked in current environment.
 - New CI pending. Next prepare a separate installed-name migration candidate; do not replace main identity before live clean install, upgrade and rollback acceptance.
+
+### Session 021 — FP-01/QP-01/QP-05 desktop docked canvas-first
+Parent: 97063da1c6139e70567cfee8220f18a8e413b4b0. Checkpoint: commit containing this entry.
+- Canonical repository dsh-mermaid-studio; prior CI 48691523612 completed successfully. User supplied live desktop screenshot with toolbars and both panels crowding the right-side embedded canvas. Old compact threshold 720x460 was too narrow.
+- Added pane policy (<1180 width or <620 height), dense fine-pointer desktop docked styling, non-layout-shifting side overlays, primary Expand/Restore and wide Focus canvas toggle; retain mobile touch controls and full wide workbench. Fit refreshes on expansion/restoration. Added policy unit tests and four real embedded desktop geometry checks, overlay invariance, expand/restore and wide mode switching in Chromium. CI pending. Actual host screenshot/acceptance not run. No source/save or host changes. Next verify CI and retest real DSH.
