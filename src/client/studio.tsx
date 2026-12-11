@@ -4,6 +4,8 @@ import styles from './studio.css'
 import {DiagramFamilies} from './diagram-families'
 import {FAMILIES,familyByKind} from '../core/diagram-families'
 import {StyleStudio} from './style-studio'
+import {renderFlowchartPreview} from '../core/flowchart-preview'
+import {sanitizeStaticSvg} from './svg-safety'
 import {splitStyle,withStyle} from '../core/diagram-style'
 import {StructuredEditorShell} from './structured-editor-shell'
 import { Canvas } from './canvas'
@@ -59,7 +61,7 @@ function download(name: string, data: string|Blob, type: string) {
   const a = document.createElement('a'); a.href=url; a.download=name; a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-function Preview({ svg }: {svg:string}) {
+function Preview({ svg,layoutChoice,onLayoutChoice }: {svg:string;layoutChoice?:'studio'|'mermaid';onLayoutChoice?:(v:'studio'|'mermaid')=>void}) {
   const [url,setUrl]=useState('')
   const [zoom,setZoom]=useState(1)
   useEffect(() => {setZoom(1)},[svg])
@@ -69,6 +71,7 @@ function Preview({ svg }: {svg:string}) {
     setUrl(u);return ()=>URL.revokeObjectURL(u)
   },[svg])
   return <div className="mg-preview">
+    {layoutChoice&&<div className="mg-preview-layout" aria-label="Preview layout"><button type="button" aria-pressed={layoutChoice==='studio'} onClick={()=>onLayoutChoice?.('studio')}>Studio layout</button><button type="button" aria-pressed={layoutChoice==='mermaid'} onClick={()=>onLayoutChoice?.('mermaid')}>Mermaid auto layout</button></div>}
     {url&&<div className="mg-preview-controls" aria-label="Preview controls">
       <button type="button" aria-label="Preview zoom out" disabled={zoom<=1} onClick={()=>setZoom(v=>Math.max(1,v-.5))}>−</button>
       <button type="button" onClick={()=>setZoom(1)}>Fit preview</button>
@@ -90,6 +93,10 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const [reloading,setReloading]=useState(false)
   const [fileStatus,setFileStatus]=useState('')
   const [layoutChanged,setLayoutChanged]=useState(false)
+  const [layoutRevision,setLayoutRevision]=useState(0)
+  const layoutVersion=useRef(0)
+  const bumpLayout=()=>{layoutVersion.current++;setLayoutRevision(layoutVersion.current)}
+  const [previewLayout,setPreviewLayout]=useState<'studio'|'mermaid'>('studio')
   const [baselineTime,setBaselineTime]=useState(workspace?.initial.mtimeMs)
   const [mode,setMode]=useState<Mode>('Visual')
   const [focusCanvas,setFocusCanvas]=useStudioPreference('focusCanvas')
@@ -169,7 +176,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   }
   const updateLayoutDraft=()=>{
     if(filePending.current||mutationPending.current)return
-    setLayoutChanged(true)
+    setLayoutChanged(true);bumpLayout()
     if(!persistLayout)return
     try{
       const next=writeEmbeddedLayout(sourceRef.current,memory.current)
@@ -191,7 +198,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   const openDocument=(next:string,name:string)=>{
     memory.current=restoreEmbeddedLayout(next);layoutIdentity.current=embeddedLayoutIdentity(next);layoutHistory.current=emptyLayoutHistory();setLayoutChanged(false);setDocumentKey(k=>k+1)
     sourceRef.current=next;revision.current++;savedSource.current=next;setSaved(next);setHistory({past:[],current:next,future:[]})
-    setStyleOpen(false);setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
+    bumpLayout();setPreviewLayout('studio');setStyleOpen(false);setFilename(name);setIssue('');setExportStatus('');setJump(undefined);setConflictReview(undefined);setCandidateBase(undefined);setWorkspacePicker(undefined);setMarkdownBinding(undefined);setMarkdownOpen(false);setMarkdownFile(undefined)
   }
   useEffect(()=>{
     if(visible===false)return
@@ -204,6 +211,13 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     return ()=>{controller.abort();clearTimeout(timer)}
   },[source,visible])
   const canEdit=flow.ok && preview.source===source && !preview.error && Boolean(preview.svg)
+  const layoutPreviewAvailable=flow.ok&&flow.kind==='flowchart'&&flow.ir.nodes.length>0
+  const studioSvg=useMemo(()=>{
+    if(!layoutPreviewAvailable||!flow.ok||flow.kind!=='flowchart'||preview.source!==source||preview.error||!preview.svg)return ''
+    try{return sanitizeStaticSvg(renderFlowchartPreview(flow.ir,memory.current,splitStyle(source).style))}catch{return ''}
+  },[flow,source,preview,layoutRevision,layoutPreviewAvailable])
+  const wantsStudio=layoutPreviewAvailable&&previewLayout==='studio'
+  const exportSvg=wantsStudio?studioSvg:preview.source===source?preview.svg:''
   const errorLine=preview.source===source&&preview.error?diagnosticLine(preview.error,source):null
   const baseName=filename.replace(/\.[^.]+$/,'')
   const copy=async(text:string)=>{
@@ -211,9 +225,9 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     catch(err){setExportStatus(String(err instanceof Error?err.message:err))}
   }
   const exportPng=async()=>{
-    if(exportBusy||preview.source!==source||!preview.svg)return
-    const base=revision.current;setExportBusy(true);setExportStatus('')
-    try{const blob=await svgToPng(preview.svg);if(revision.current!==base){setExportStatus('Draft changed during export. Export again.');return}download(baseName+'.png',blob,'image/png');setExportStatus('PNG created.')}
+    if(exportBusy||!exportSvg)return
+    const base=revision.current,layoutBase=layoutVersion.current;setExportBusy(true);setExportStatus('')
+    try{const blob=await svgToPng(exportSvg);if(revision.current!==base||layoutVersion.current!==layoutBase){setExportStatus('Draft changed during export. Export again.');return}download(baseName+'.png',blob,'image/png');setExportStatus('PNG created.')}
     catch(err){setExportStatus(String(err instanceof Error?err.message:err))}finally{setExportBusy(false)}
   }
   const mutate=async (ir:DiagramIR,placement?:NodePlacement):Promise<boolean>=>{
@@ -226,7 +240,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       if(persistLayout&&flow.kind==='flowchart'&&positioned)next=writeEmbeddedLayout(next,positioned)
       ensureTextSize(next);await validate(next)
       if(sourceRef.current!==base||revision.current!==baseRevision||filePending.current)return false
-      if(positioned){memory.current=positioned;layoutIdentity.current=embeddedLayoutIdentity(next);setLayoutChanged(true)}
+      if(positioned){memory.current=positioned;layoutIdentity.current=embeddedLayoutIdentity(next);setLayoutChanged(true);bumpLayout()}
       commit(next);return true
     }catch(e){setIssue(String(e instanceof Error?e.message:e));return false}
     finally{mutationPending.current=false;setBusy(false)}
@@ -308,8 +322,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
     {id:'review',label:'Review / format / convert diagram',disabled:busy||fileBusy,run:()=>setCandidateBase(scope())},
     {id:'mmd',label:'Export Mermaid MMD',run:()=>download(filename,source,'text/plain;charset=utf-8')},
     {id:'md',label:'Export Markdown',run:()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')},
-    {id:'svg',label:'Export SVG',disabled:preview.source!==source||!preview.svg,run:()=>download(baseName+'.svg',preview.svg,'image/svg+xml')},
-    {id:'png',label:'Export PNG',disabled:exportBusy||preview.source!==source||!preview.svg,run:()=>void exportPng()},
+    {id:'svg',label:'Export SVG',disabled:!exportSvg,run:()=>download(baseName+'.svg',exportSvg,'image/svg+xml')},
+    {id:'png',label:'Export PNG',disabled:exportBusy||!exportSvg,run:()=>void exportPng()},
     {id:'copy',label:'Copy Mermaid source',run:()=>void copy(source)},
     {id:'expand',label:expanded?'Restore Studio':'Expand Studio',run:()=>setExpanded(v=>!v)},
     {id:'focus-canvas',label:focusCanvas?'Standard layout':'Focus canvas',disabled:autoCompact||expanded,run:()=>setFocusCanvas(v=>!v)},
@@ -378,8 +392,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
       <button type="button" data-keep-menu aria-expanded={exportOpen} onClick={()=>setExportOpen(v=>!v)}>Export</button>
       <div className="mg-export-options" hidden={compact&&!exportOpen}>
       <button onClick={()=>download(filename,source,'text/plain;charset=utf-8')}>MMD ↓</button>
-      <button disabled={preview.source!==source||!preview.svg} onClick={()=>download(filename.replace(/\.[^.]+$/,'')+'.svg',preview.svg,'image/svg+xml')}>SVG ↓</button>
-      <button disabled={exportBusy||preview.source!==source||!preview.svg} onClick={()=>void exportPng()}>{exportBusy?'PNG…':'PNG ↓'}</button>
+      <button disabled={!exportSvg} onClick={()=>download(filename.replace(/\.[^.]+$/,'')+'.svg',exportSvg,'image/svg+xml')}>SVG ↓</button>
+      <button disabled={exportBusy||!exportSvg} onClick={()=>void exportPng()}>{exportBusy?'PNG…':'PNG ↓'}</button>
       <button onClick={()=>download(baseName+'.md',markdownFence(source),'text/markdown;charset=utf-8')}>MD ↓</button>
       <button onClick={()=>void copy(source)} >{t('Copy MMD')}</button><button onClick={()=>void copy(markdownFence(source))} >{t('Copy MD')}</button></div>
       <button className="mg-menu-expand" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{t(expanded?'Restore':'Expand')}</button>
@@ -431,7 +445,7 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
         (flow.kind==='flowchart'?<Canvas commandsRef={canvasCommands} compact={compact} fitKey={expanded} key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit} memory={memory} layoutHistory={layoutHistory} source={source} onLayoutChange={updateLayoutDraft} persistLayout={persistLayout}/>:<StructuredEditorShell key={documentKey+':'+flow.kind} preview={<Preview svg={preview.source===source?preview.svg:''}/>} >{flow.kind==='sequence'?<SequenceEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='state'?<StateEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='mindmap'?<MindmapEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gantt'||flow.kind==='kanban'?<PlanningEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='architecture'||flow.kind==='block'?<LayoutDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='pie'||flow.kind==='xy'||flow.kind==='radar'||flow.kind==='sankey'||flow.kind==='quadrant'?<ChartEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='journey'||flow.kind==='timeline'?<StoryEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='gitgraph'||flow.kind==='packet'||flow.kind==='treemap'?<DataDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:flow.kind==='requirement'||flow.kind==='c4'?<SystemDiagramEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:'betaRows' in flow.ir?<BetaEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>:<RecordEditor key={documentKey} ir={flow.ir} onChange={mutate} busy={busy||fileBusy||!canEdit}/>}</StructuredEditorShell>) :
         <div className="mg-fallback"><p>{flow.reason}</p><button onClick={()=>setMode('Source')} >{t('Open Source')}</button></div>)}
       {(mode==='Source'||mode==='Split'&&(!compact||splitPane==='source')) && <SourceEditor source={source} onChange={commit} readOnly={fileBusy} jump={jump}/>}
-      {mode==='Preview' && <Preview svg={preview.source===source?preview.svg:''}/>}
+      {mode==='Preview' && <Preview svg={exportSvg} layoutChoice={layoutPreviewAvailable?previewLayout:undefined} onLayoutChoice={setPreviewLayout}/>}
     </main>
     <footer className="mg-toolbar mg-muted mg-studio-footer"><span>{flow.label} · {t(flow.ok?'Visual adapter':'Source only')}</span><span className="mg-render-status">{t(preview.source!==source?'Validating…':preview.error?'Preview unavailable':'Mermaid valid · Local rendering')}</span>
       <span className="mg-file-state">{t(workspace?(dirty?'Workspace · Unsaved changes':'Workspace · Saved baseline'):'Standalone draft · Import/export')}</span></footer>

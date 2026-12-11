@@ -484,3 +484,5 @@
 .dsh-mermaid-studio .mg-canvas[data-diagram-look=handDrawn] .mg-node:not(.mg-vector){border-radius:9px 5px 8px 4px;border-width:2px}
 .dsh-mermaid-studio .mg-canvas[data-diagram-look=handDrawn] .mg-shape-svg{stroke-width:2;stroke-linejoin:round}
 .dsh-mermaid-studio .mg-canvas[data-diagram-look] .react-flow__edge.selected .react-flow__edge-path{stroke:#647ee8!important;stroke-width:3!important}
+
+.dsh-mermaid-studio .mg-preview-layout{display:flex;justify-content:center;gap:5px;flex:none;flex-wrap:wrap}.dsh-mermaid-studio .mg-preview-layout button[aria-pressed=true]{border-color:#647ee8;background:color-mix(in srgb,#647ee8 18%,var(--background-secondary,Canvas))}.dsh-mermaid-studio[data-compact=true] .mg-preview-layout button{min-height:40px}

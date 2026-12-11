@@ -38,7 +38,7 @@ flowchart LR
 
 ## Tính năng
 
-**Style Studio:** chọn theme, look, tám bảng màu, font và đường nối Flowchart; xem trước rồi Apply. Style lưu trong comment của tệp Mermaid và áp dụng khi xuất SVG/PNG. Canvas Flowchart ở chế độ Trực quan cũng đổi màu và font; Preview/xuất ảnh là kết xuất chính thức. Mermaid bên ngoài bỏ qua metadata Studio; mức hỗ trợ tùy loại biểu đồ.
+**Style Studio:** chọn theme, look, tám bảng màu, font và đường nối Flowchart; xem trước rồi Apply. Style lưu trong comment của tệp Mermaid và áp dụng khi xuất SVG/PNG. Canvas Flowchart ở chế độ Trực quan cũng đổi màu và font; Preview mặc định giữ bố cục Studio, có tùy chọn Mermaid tự bố trí; SVG/PNG theo bố cục đang chọn. Mermaid bên ngoài bỏ qua metadata Studio; mức hỗ trợ tùy loại biểu đồ.
 
 | Tính năng | Mô tả |
 | --- | --- |

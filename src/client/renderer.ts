@@ -15,7 +15,7 @@ function run<T>(source: string, job: (mermaid:Awaited<ReturnType<typeof getMerma
     assertRenderSafe(source)
     const mermaid=await getMermaid();signal?.throwIfAborted()
     mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
-        maxTextSize: 100_000, maxEdges: 1000, flowchart: { htmlLabels: false }, ...styleConfig(splitStyle(source).style) } as Parameters<typeof mermaid.initialize>[0])
+        maxTextSize: 100_000, maxEdges: 1000, htmlLabels: false, flowchart: { htmlLabels: false }, ...styleConfig(splitStyle(source).style) } as Parameters<typeof mermaid.initialize>[0])
     return job(mermaid)
   },signal)
 }

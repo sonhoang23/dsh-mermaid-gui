@@ -185,3 +185,6 @@ Diagram style is distinct from Studio UI theme. One strict versioned first-line 
 
 ## ST-04 canvas appearance
 Flowchart Visual derives scoped canvas appearance from validated style metadata without mutating graph IR, explicit node/class styles or layout. Palette values are exact for custom colors, approximate for named official themes; React Flow look and curve rendering is not pixel-identical to Mermaid. Style-only source changes retain adapter identity and positions. Official Preview and export remain authoritative; structured non-flowchart Visual uses forms.
+
+## Session 032 preview contract
+Editable flowcharts default to Studio layout static SVG from the same fixed node sizes, Dagre and manual coordinate memory as Visual. Use SVG text, escaped labels and safe palette only; no HTML or host DOM capture. Mermaid auto layout remains explicit alternative; source-only/other families use official rendering. Export SVG/PNG uses selected preview variant, with layout revision check for PNG. Global and flowchart htmlLabels false keeps official labels in static SVG without relaxing sanitization. Preview fit may change scale/origin, not relative node coordinates. Edge routing/look approximate canvas; no pixel identity claim.
