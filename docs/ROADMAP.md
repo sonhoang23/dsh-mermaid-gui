@@ -108,3 +108,6 @@ CP-01 four visible handles; CP-02 shared shape geometry; CP-03 native loose-mode
 
 ### Native Mermaid portability follow-up
 NP-01 audit Studio metadata against the exact pinned Mermaid grammar; NP-02 safely emit supported native per-object styles where parser/renderer can round-trip; NP-03 reviewed allowlisted native diagram theme/config migration without arbitrary directives; NP-04 external Mermaid round-trip tests. Do not silently migrate existing files. Keep editor-only coordinates, port IDs, resize and annotation geometry in bounded metadata.
+
+## Group usability (GR-01–05)
+GR-01 explicit direct membership versus root/subgroup creation; GR-02 tree in manager and Inspector; GR-03 opt-in drag reparenting and node drop with safe rollback; GR-04 view-only collapse and group context actions; GR-05 tests and real desktop/mobile acceptance. Native Mermaid subgraph semantics retained; empty groups and cycles rejected.

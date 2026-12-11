@@ -24,8 +24,10 @@ import {quickAdd,quickConnect,changeEndpoints} from '../core/quick-graph'
 import type {AddMode} from '../core/quick-graph'
 import { findNodes, canvasCommand } from '../core/canvas-commands'
 import { copyFragment, pasteFragment, deleteNodes, arrangeNodes } from '../core/graph-actions'
-import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath, descendantNodeIds, reparentSubgraph } from '../core/subgraph-actions'
-import { groupFrames, translateMembers } from '../core/group-frames'
+import {GroupTree} from './group-tree'
+import { createSubgraph, moveNodesToGroup, dissolveSubgraph, groupPath, descendantNodeIds, reparentSubgraph,groupDropTarget,hiddenByGroups } from '../core/subgraph-actions'
+import { groupFrames, translateMembers }
+import type {GroupFrame} from '../core/group-frames' from '../core/group-frames'
 import type { GraphFragment, Arrangement } from '../core/graph-actions'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 
@@ -76,7 +78,7 @@ function layout(ir: MermaidIR, memory:LayoutMemory,design:DiagramDesign=emptyDes
     data: { design:design.nodes[n.id],label: n.label, shape: n.shape, direction: ir.direction,color:n.color??ir.classes?.find(c=>c.name===n.className)?.fill,borderColor:n.borderColor??ir.classes?.find(c=>c.name===n.className)?.stroke,group:n.subgraph?groupPath(ir,n.subgraph):undefined } }))
 }
 
-export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false,onDesignChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement,ports?:PortEdit) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean;onDesignChange:(design:DiagramDesign,positions?:import('../core/ir-types').Positions)=>boolean }) {
+export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, compact=false,commandsRef,onLayoutChange,persistLayout=false,fitKey=false,onDesignChange }: { ir: MermaidIR; onChange: (next: MermaidIR,placement?:NodePlacement,ports?:PortEdit,groupPositions?:import('../core/ir-types').Positions) => Promise<boolean>; busy: boolean;memory:MutableRefObject<LayoutMemory>;layoutHistory:MutableRefObject<LayoutHistory>;source:string;compact?:boolean;commandsRef?:MutableRefObject<Command[]>;onLayoutChange?:()=>void;persistLayout?:boolean;fitKey?:boolean;onDesignChange:(design:DiagramDesign,positions?:import('../core/ir-types').Positions)=>boolean }) {
   const designKey=JSON.stringify(readDesign(source))
   const design=useMemo(()=>readDesign(source),[designKey])
   const [designOpen,setDesignOpen]=useState(false)
@@ -113,12 +115,20 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
   const [groupsOpen,setGroupsOpen]=useState(false)
   const [classesOpen,setClassesOpen]=useState(false)
   const [groupTarget,setGroupTarget]=useState('')
-  const dragFrame=useRef<{id:string;pointer:number;x:number;y:number;zoom:number;start:Record<string,{x:number;y:number}>}|null>(null)
+  const [createParent,setCreateParent]=useState('')
+  const [collapsed,setCollapsed]=useState<Set<string>>(()=>new Set())
+  const [dropMembership,setDropMembership]=useState(false)
+  const [dropHighlight,setDropHighlight]=useState<string>()
+  const [groupContext,setGroupContext]=useState<string>()
+  const nodeDrag=useRef<{frames:GroupFrame[];start:import('../core/ir-types').Positions}|null>(null)
+  const hidden=useMemo(()=>hiddenByGroups(ir,collapsed),[ir,collapsed])
+  const toggleCollapsed=(id:string)=>{setCollapsed(prev=>{const next=new Set(prev);if(next.has(id))next.delete(id);else next.add(id);return next});setGroupIds([]);setSelected(null)}
+  const dragFrame=useRef<{id:string;pointer:number;x:number;y:number;zoom:number;start:Record<string,{x:number;y:number}>;frames:GroupFrame[]}|null>(null)
   const [newGroupLabel,setNewGroupLabel]=useState('')
   const [groupIds,setGroupIds]=useState<string[]>([])
   const [clipboard,setClipboard]=useState<GraphFragment|null>(null)
   const usedPorts=useMemo(()=>{const byId=new Map<string,PortId[]>();for(const e of ir.edges){const sides=connectorSides(ir.direction,design.edges[e.id]);for(const [id,port] of [[e.source,sides.source],[e.target,sides.target]] as const){const list=byId.get(id)??[];if(!list.includes(port))list.push(port);byId.set(id,list)}}return byId},[ir,design])
-  const displayNodes=useMemo(()=>nodes.map(n=>({...n,data:{...n.data,usedPorts:usedPorts.get(n.id),portEnabled:!busy,resize:!busy&&!groupMode&&selected?.kind==='node'&&selected.id===n.id?(width:number,height:number,x:number,y:number)=>{const next=structuredClone(design);next.nodes[n.id]={...next.nodes[n.id],width:Math.round(width),height:Math.round(height)};if(!onDesignChange(next,{[n.id]:{x,y}}))setNodes(layout(ir,memory.current,design))}:undefined},selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected,busy,design,onDesignChange,ir,memory,usedPorts])
+  const displayNodes=useMemo(()=>nodes.map(n=>({...n,hidden:hidden.nodes.has(n.id),data:{...n.data,usedPorts:usedPorts.get(n.id),portEnabled:!busy,resize:!busy&&!groupMode&&selected?.kind==='node'&&selected.id===n.id?(width:number,height:number,x:number,y:number)=>{const next=structuredClone(design);next.nodes[n.id]={...next.nodes[n.id],width:Math.round(width),height:Math.round(height)};if(!onDesignChange(next,{[n.id]:{x,y}}))setNodes(layout(ir,memory.current,design))}:undefined},selected:groupMode?groupIds.includes(n.id):selected?.kind==='node'&&selected.id===n.id})),[nodes,groupMode,groupIds,selected,busy,design,onDesignChange,ir,memory,usedPorts,hidden])
   useEffect(()=>{setGroupIds(prev=>prev.filter(id=>ir.nodes.some(n=>n.id===id)))},[ir])
   const [menu,setMenu]=useState<{kind:'node'|'edge';id:string;x:number;y:number}|null>(null)
   const matches=useMemo(()=>findNodes(ir.nodes,query),[ir.nodes,query])
@@ -167,18 +177,21 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
     setNodes(layout(ir,memory.current,design))
     setSelected(prev => prev && (prev.kind === 'node' ? ir.nodes : ir.edges).some(n => n.id === prev.id) ? prev : null)
   }, [ir,memory,design])
-  const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id],sides=connectorSides(ir.direction,d),custom=Boolean(d)||selected?.kind==='edge'&&selected.id===e.id;return ({ id:e.id, source:e.source, target:e.target,
+  const edges: Edge[] = useMemo(() => ir.edges.map(e => {const d=design.edges[e.id],sides=connectorSides(ir.direction,d),custom=Boolean(d)||selected?.kind==='edge'&&selected.id===e.id;return ({ id:e.id, source:e.source, target:e.target,hidden:hidden.nodes.has(e.source)||hidden.nodes.has(e.target),
     label:e.label, sourceHandle:sides.source,targetHandle:sides.target,reconnectable:!busy&&selected?.kind==='edge'&&selected.id===e.id,type:custom?'studioDesign':appearance?.edgeType,data:custom?{design:d??{route:appearance?.edgeType==='straight'?'straight':appearance?.edgeType==='smoothstep'?'orthogonal':'curve'},horizontal:portSide(sides.source)==='left'||portSide(sides.source)==='right',obstacles:d?.route==='avoid'?nodes.filter(n=>n.id!==e.source&&n.id!==e.target).map(n=>({...n.position,...nodeSize(design,n.id)})):[],onRoute:busy?undefined:(points:Waypoint[])=>{const next=structuredClone(design);next.edges[e.id]={...next.edges[e.id],waypoints:points};onDesignChange(next)}}:undefined, markerEnd:e.head==='arrow'?{type:MarkerType.ArrowClosed,color:d?.color??appearance?.lineColor}:undefined,
     labelStyle:appearance||d?{fill:d?.labelColor??appearance?.primaryTextColor??'#334155',fontFamily:appearance?.font,fontSize:appearance?.size}:undefined,
     labelBgStyle:appearance?{fill:appearance.background}:undefined,
     style:{stroke:d?.color??appearance?.lineColor,strokeDasharray:d?.dash==='dashed'?'8 5':d?.dash==='dotted'?'2 4':d?.dash==='solid'?undefined:e.style==='dotted'?'5 4':undefined,strokeWidth:d?.width??(e.style==='thick'?3:1.5)},
-    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })}), [ir, selected,compact,appearance,design,onDesignChange,busy,nodes])
+    interactionWidth:compact?32:20,ariaLabel:'Connection '+e.source+' to '+e.target,selected:selected?.kind==='edge' && selected.id===e.id })}), [ir, selected,compact,appearance,design,onDesignChange,busy,nodes,hidden])
   const node = selected?.kind==='node' ? ir.nodes.find(n => n.id===selected.id) : undefined
   const edge = selected?.kind==='edge' ? ir.edges.find(e => e.id===selected.id) : undefined
   const selectedNodeIds=groupMode?groupIds:node?[node.id]:[]
   const targetGroup=ir.subgraphs.find(g=>g.id===groupTarget)
   const frames=useMemo(()=>groupFrames(ir,nodes,design),[ir,nodes,design])
-  useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('')},[groupTarget,targetGroup])
+  useEffect(()=>{if(groupTarget&&!targetGroup)setGroupTarget('');if(createParent&&!ir.subgraphs.some(g=>g.id===createParent))setCreateParent('');setCollapsed(prev=>{const next=new Set([...prev].filter(id=>ir.subgraphs.some(g=>g.id===id)));return next.size===prev.size?prev:next})},[groupTarget,targetGroup,createParent,ir])
+  const visibleFrames=frames.filter(f=>!hidden.groups.has(f.id))
+  const moveMembership=async(ids:readonly string[],parent?:string)=>{if(busy||!ids.length)return false;const next=moveNodesToGroup(ir,ids,parent);if(!next)return false;const result=await onChange(next);if(result)setIssue('');return result}
+  const showCreate=(parent='')=>{setCreateParent(parent);setGroupsOpen(true);setGroupContext(undefined);if(compact){setPaletteOpen(false);setInspectorOpen(false);setSelectionOpen(false);setToolsOpen(false)}requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.mg-group-create input')?.focus())}
   const mutate = async (fn: (draft: MermaidIR) => void,placement?:NodePlacement) => {
     if (busy) return false
     setIssue('')
@@ -368,6 +381,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       <button aria-pressed={smartAlign} onClick={()=>{setSmartAlign(v=>!v);setGuides({})}}>Smart guides</button>
       <button aria-pressed={groupMode} onClick={()=>{switchGroup();setSelectionOpen(!compact);if(compact){setPaletteOpen(false);setInspectorOpen(false);setGroupsOpen(false);setClassesOpen(false)}}}>Multi-select</button>
       <button aria-pressed={classesOpen} onClick={()=>{setClassesOpen(v=>!v);if(compact){setSelectionOpen(false);setGroupsOpen(false);setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}}}>Classes ({ir.classes?.length??0})</button>
+      <button aria-pressed={dropMembership} onClick={()=>{setDropMembership(v=>!v);setDropHighlight(undefined)}} title="Opt in: dropping changes membership; off: only move positions">Drag into groups</button>
       <button aria-pressed={groupsOpen} onClick={()=>{setGroupsOpen(v=>!v);if(compact){setSelectionOpen(false);setClassesOpen(false);setPaletteOpen(false);setInspectorOpen(false);setSearchOpen(false)}}}>Groups ({ir.subgraphs.length})</button>
       <label className="mg-inline">Direction <select disabled={busy} value={ir.direction} onChange={e => mutate(d => {d.direction=e.target.value as Direction})}>
         {['TD','TB','LR','RL','BT'].map(s => <option key={s}>{s}</option>)}
@@ -413,15 +427,17 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       <div className="mg-group-nodes" aria-label="Select nodes">{ir.nodes.map(n=><button key={n.id} type="button" aria-pressed={groupIds.includes(n.id)} onClick={()=>toggleGroup(n.id)} title={n.label}>{n.id} · {n.label}</button>)}</div>
       <small className="mg-muted">Click nodes to toggle selection. Copy is local to this canvas; only internal connections are copied.</small>
     </div>}
-    {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">{compact&&<button onClick={()=>setGroupsOpen(false)}>Close groups</button>}
+    {groupsOpen&&<div className="mg-group-bar" aria-label="Subgraph manager">{groupContext&&<div className="mg-actions" role="group" aria-label="Group context actions"><button type="button" onClick={()=>showCreate(groupContext)}>Create subgroup from selection</button><button type="button" onClick={()=>{void moveMembership(selectedNodeIds,groupContext);setGroupContext(undefined)}} disabled={busy||!selectedNodeIds.length}>Add nodes directly</button><button type="button" onClick={()=>setGroupContext(undefined)}>Close menu</button></div>}{compact&&<button onClick={()=>setGroupsOpen(false)}>Close groups</button>}
       <div className="mg-actions">
         <label className="mg-inline">Group <select value={targetGroup?.id??''} onChange={e=>setGroupTarget(e.target.value)}>
           <option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}
         </select></label>
-        <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>{const next=moveNodesToGroup(ir,selectedNodeIds,targetGroup?.id);if(next)void onChange(next)}}>Move selected here</button>
+        <button type="button" disabled={busy||!selectedNodeIds.length} onClick={()=>void moveMembership(selectedNodeIds,targetGroup?.id)}>{targetGroup?'Add selected nodes to group':'Move selected to root'}</button>
         <button type="button" disabled={!targetGroup} onClick={()=>{if(!targetGroup)return;setGroupMode(true);setSelected(null);setGroupIds(descendantNodeIds(ir,targetGroup.id))}}>Select members</button>
         <button type="button" disabled={busy||!targetGroup} onClick={()=>{if(targetGroup)void onChange(dissolveSubgraph(ir,targetGroup.id))}}>Dissolve group</button>
       </div>
+      <GroupTree ir={ir} active={groupTarget} collapsed={collapsed} onGroup={id=>setGroupTarget(id)} onNode={id=>{setGroupMode(false);setGroupIds([]);setSelected({kind:'node',id});if(!hidden.nodes.has(id))locate(id)}} onToggle={toggleCollapsed}/>
+      {targetGroup&&<div className="mg-actions"><button type="button" onClick={()=>showCreate(targetGroup.id)}>Create child group</button><button type="button" onClick={()=>toggleCollapsed(targetGroup.id)}>{collapsed.has(targetGroup.id)?'Expand group':'Collapse group'}</button></div>}
       {targetGroup&&<form className="mg-actions" key={targetGroup.id+targetGroup.label} onSubmit={e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('groupLabel')).trim();if(!safeLabel(label)){setIssue('Use a plain-text group label.');return}void mutate(d=>{d.subgraphs.find(g=>g.id===targetGroup.id)!.label=label})}}>
         <label className="mg-inline">Label <input name="groupLabel" defaultValue={targetGroup.label} maxLength={160} required/></label><button disabled={busy}>Rename</button>
       </form>}
@@ -434,11 +450,11 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
         <button type="button" disabled={!instance} onClick={()=>void instance?.fitView({nodes:descendantNodeIds(ir,targetGroup.id).map(id=>({id})),padding:0.4,duration:200})}>Fit group</button>
         {([['←',-18,0],['↑',0,-18],['↓',0,18],['→',18,0]] as const).map(([label,dx,dy])=><button key={label} type="button" disabled={busy} aria-label={'Move group '+label} onClick={()=>nudgeFrame(targetGroup.id,dx,dy)}>{label}</button>)}
       </div>}
-      <form className="mg-actions" onSubmit={async e=>{e.preventDefault();const result=createSubgraph(ir,selectedNodeIds,newGroupLabel.trim(),targetGroup?.id);if(!result){setIssue('Select nodes and enter a valid group label.');return}if(await onChange(result.ir)){setNewGroupLabel('');setGroupTarget(result.id);setIssue('')}}}>
-        <label className="mg-inline">New group <input value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
-        <button disabled={busy||!selectedNodeIds.length}>Group selected</button>
+      <form className="mg-actions mg-group-create" onSubmit={async e=>{e.preventDefault();const result=createSubgraph(ir,selectedNodeIds,newGroupLabel.trim(),createParent||undefined);if(!result){setIssue('Select nodes and enter a valid group label.');return}if(await onChange(result.ir)){setNewGroupLabel('');setCreateParent('');setGroupTarget(result.id);setIssue('')}}}>
+        <label className="mg-inline">Create inside <select aria-label="Create group inside" value={createParent} onChange={e=>setCreateParent(e.target.value)}><option value="">Root (new standalone group)</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}</select></label><label className="mg-inline">New group <input value={newGroupLabel} onChange={e=>setNewGroupLabel(e.target.value)} placeholder="Group name" maxLength={160} required/></label>
+        <button disabled={busy||!selectedNodeIds.length}>{createParent?'Create subgroup':'Create group with selected nodes'}</button>
       </form>
-      <small className="mg-muted">Choose a parent to create a nested group. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>
+      <small className="mg-muted">Add selected nodes to group adds direct members without creating a group. Create inside is independent of the selected group and defaults to Root. Dissolve moves direct children and nodes to the parent. Empty groups are rejected; dissolve before moving the final member. Drag a group header or use the arrow buttons to move all descendants. Auto layout clusters group members.</small>
     </div>}
     {classesOpen&&<div className="mg-group-bar" aria-label="Class manager">{compact&&<button onClick={()=>setClassesOpen(false)}>Close classes</button>}
       <form className="mg-actions" onSubmit={async e=>{
@@ -477,8 +493,12 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
       }}>
         <ReactFlow<VisualNode,Edge> nodes={displayNodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={designEdgeTypes} fitView onInit={setInstance}
           onNodesChange={changes => setNodes(prev => applyNodeChanges(changes.filter(c => c.type==='position'||c.type==='select'||c.type==='dimensions'),prev))}
-          onNodeDrag={(_,n)=>{if(smartAlign){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));setGuides(aligned)}}}
-          onNodeDragStop={(_,n,dragged)=>{const positions=Object.fromEntries((dragged?.length?dragged:[n]).map(item=>[item.id,{...item.position}]));if(smartAlign&&(!dragged||dragged.length<=1)){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));positions[n.id]={x:aligned.x,y:aligned.y};setNodes(prev=>prev.map(v=>v.id===n.id?{...v,position:positions[n.id]}:v))}setGuides({});commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})}}
+          onNodeDragStart={()=>{nodeDrag.current={frames:visibleFrames.filter(f=>!collapsed.has(f.id)).map(f=>({...f})),start:Object.fromEntries(nodes.map(n=>[n.id,{...n.position}]))}}}
+          onNodeDrag={(_,n)=>{if(dropMembership&&nodeDrag.current){const size=nodeSize(design,n.id);setDropHighlight(groupDropTarget(ir,nodeDrag.current.frames,{x:n.position.x+size.width/2,y:n.position.y+size.height/2}))}if(smartAlign){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));setGuides(aligned)}}}
+          onNodeDragStop={async(_,n,dragged)=>{const snapshot=nodeDrag.current;nodeDrag.current=null;setDropHighlight(undefined);const items=dragged?.length?dragged:[n],positions=Object.fromEntries(items.map(item=>[item.id,{...item.position}]));if(smartAlign&&items.length===1){const aligned=alignedPosition({id:n.id,...n.position,...nodeSize(design,n.id)},nodes.map(v=>({id:v.id,...v.position,...nodeSize(design,v.id)})));positions[n.id]={x:aligned.x,y:aligned.y};setNodes(prev=>prev.map(v=>v.id===n.id?{...v,position:positions[n.id]}:v))}setGuides({});
+            if(dropMembership&&snapshot&&!busy){const size=nodeSize(design,n.id),p=positions[n.id],parent=groupDropTarget(ir,snapshot.frames,{x:p.x+size.width/2,y:p.y+size.height/2});if(items.some(item=>ir.nodes.find(v=>v.id===item.id)?.subgraph!==parent)){const next=moveNodesToGroup(ir,items.map(item=>item.id),parent);if(next&&await onChange(next,undefined,undefined,positions)){setIssue('');return}setNodes(prev=>prev.map(v=>snapshot.start[v.id]?{...v,position:snapshot.start[v.id]}:v));setIssue('Cannot change group membership. Empty groups are not supported; dissolve the group first.');return}}
+            commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})
+          }}
           connectionMode={ConnectionMode.Loose} connectOnClick onConnect={connect} onReconnect={reconnect} edgesReconnectable={!busy} isValidConnection={c=>!busy&&c.source!==c.target} nodesDraggable={!busy&&!connecting&&(!compact||!panOnly)} nodesConnectable={!busy&&!connecting&&(!compact||!panOnly)} deleteKeyCode={null} snapToGrid={snap} snapGrid={[18,18]}
           onNodeClick={(event,n)=>{if(consumeHold())return;setMenu(null);if(selected?.id!==n.id){setQuick(undefined);setNamedAdd(undefined)};if(connecting){void connectPick(n.id);return}if(event.shiftKey&&!groupMode){setGroupIds(prev=>[...new Set([...prev,...(node?[node.id]:[]),n.id])]);setSelected(null);setGroupMode(true);setSelectionOpen(!compact);return}if(groupMode)toggleGroup(n.id);else {setSelected({kind:'node',id:n.id});if(compact&&inspectorOpen)setPaletteOpen(false)}canvasRef.current?.focus()}}
           onNodeDoubleClick={(_,n)=>{if(held.current||connecting||groupMode)return;setSelected({kind:'node',id:n.id});setQuick('label')}}
@@ -489,15 +509,15 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           <ViewportPortal>
             {guides.guideX!==undefined&&<div className="mg-smart-guide mg-smart-guide-x" style={{left:guides.guideX}}/>}{guides.guideY!==undefined&&<div className="mg-smart-guide mg-smart-guide-y" style={{top:guides.guideY}}/>}
             {design.annotations.map(a=><div key={a.id} data-annotation-id={a.id} className={'mg-design-annotation mg-annotation-'+a.kind} style={{left:a.x,top:a.y,width:a.width,height:a.height,background:a.kind==='text'?'transparent':a.fill,borderColor:a.kind==='text'?'transparent':a.stroke,color:a.ink,fontSize:a.fontSize}}>{a.text}{!busy&&<><BoxHandle label={'Move annotation '+a.id} zoom={instance?.getZoom()??1} onCommit={(dx,dy)=>{const next=structuredClone(design);next.annotations=next.annotations.map(n=>n.id===a.id?{...n,x:Math.max(-1000000,Math.min(1000000,n.x+dx)),y:Math.max(-1000000,Math.min(1000000,n.y+dy))}:n);onDesignChange(next)}}/><BoxHandle resize label={'Resize annotation '+a.id} zoom={instance?.getZoom()??1} onCommit={(dx,dy)=>{const next=structuredClone(design);next.annotations=next.annotations.map(n=>n.id===a.id?{...n,width:Math.max(20,Math.min(4000,n.width+dx)),height:Math.max(10,Math.min(4000,n.height+dy))}:n);onDesignChange(next)}}/></>}</div>)}
-            {frames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')} style={{left:frame.x,top:frame.y,width:frame.width,height:frame.height,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke,borderRadius:design.groups[frame.id]?.radius,borderWidth:design.groups[frame.id]?.strokeWidth,color:design.groups[frame.id]?.ink}}>
-              <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group" aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id} style={{color:design.groups[frame.id]?.ink,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke}}
+            {visibleFrames.map(frame=><div key={frame.id} className={'mg-group-frame'+(groupTarget===frame.id?' mg-frame-active':'')+(dropHighlight===frame.id?' mg-group-drop':'')+(collapsed.has(frame.id)?' mg-group-collapsed':'')} style={{left:frame.x,top:frame.y,width:collapsed.has(frame.id)?Math.min(frame.width,240):frame.width,height:collapsed.has(frame.id)?40:frame.height,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke,borderRadius:design.groups[frame.id]?.radius,borderWidth:design.groups[frame.id]?.strokeWidth,color:design.groups[frame.id]?.ink}}>
+              <button type="button" className="mg-frame-title nodrag nopan" title="Select or drag group; right-click for actions" onContextMenu={e=>{e.preventDefault();e.stopPropagation();selectFrame(frame.id);setGroupContext(frame.id)}} aria-label={'Group '+frame.label} aria-pressed={groupTarget===frame.id} style={{color:design.groups[frame.id]?.ink,background:design.groups[frame.id]?.fill,borderColor:design.groups[frame.id]?.stroke}}
                 onClick={e=>{e.stopPropagation();selectFrame(frame.id)}}
                 onPointerDown={e=>{
                   if(busy||e.button!==0)return
                   e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)
                   const ids=new Set(descendantNodeIds(ir,frame.id))
-                  dragFrame.current={id:frame.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,zoom:instance?.getZoom()??1,start:Object.fromEntries(nodes.filter(n=>ids.has(n.id)).map(n=>[n.id,{...n.position}]))}
-                  selectFrame(frame.id)
+                  dragFrame.current={id:frame.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,zoom:instance?.getZoom()??1,start:Object.fromEntries(nodes.filter(n=>ids.has(n.id)).map(n=>[n.id,{...n.position}])),frames:visibleFrames.filter(f=>!collapsed.has(f.id)).map(f=>({...f}))}
+                  setGroupTarget(frame.id)
                 }}
                 onPointerMove={e=>{
                   const drag=dragFrame.current
@@ -505,21 +525,24 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
                   e.stopPropagation()
                   let dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom
                   if(snap){dx=Math.round(dx/18)*18;dy=Math.round(dy/18)*18}
+                  if(dropMembership&&instance)setDropHighlight(groupDropTarget(ir,drag.frames,instance.screenToFlowPosition({x:e.clientX,y:e.clientY}),frame.id))
                   setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:{x:drag.start[n.id].x+dx,y:drag.start[n.id].y+dy}}:n))
                 }}
-                onPointerUp={e=>{
+                onPointerUp={async e=>{
                   const drag=dragFrame.current
                   if(!drag||drag.pointer!==e.pointerId)return
-                  e.stopPropagation();dragFrame.current=null
+                  e.stopPropagation();dragFrame.current=null;setDropHighlight(undefined)
                   let dx=(e.clientX-drag.x)/drag.zoom,dy=(e.clientY-drag.y)/drag.zoom
                   if(snap){dx=Math.round(dx/18)*18;dy=Math.round(dy/18)*18}
                   const positions=Object.fromEntries(Object.entries(drag.start).map(([id,p])=>[id,{x:p.x+dx,y:p.y+dy}]))
+                  if(dropMembership&&instance&&(Math.abs(dx)+Math.abs(dy)>3)){const parent=groupDropTarget(ir,drag.frames,instance.screenToFlowPosition({x:e.clientX,y:e.clientY}),frame.id),oldParent=ir.subgraphs.find(g=>g.id===frame.id)?.parent;if(parent!==oldParent){const next=reparentSubgraph(ir,frame.id,parent);if(next&&await onChange(next,undefined,undefined,positions)){setIssue('');return}setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:drag.start[n.id]}:n));setIssue('Cannot move group here; the source hierarchy must remain valid.');return}}
                   commitLayout({direction:ir.direction,positions:{...memory.current.positions,...positions}})
                   setNodes(prev=>prev.map(n=>positions[n.id]?{...n,position:positions[n.id]}:n))
                 }}
-                onPointerCancel={e=>{const drag=dragFrame.current;if(drag?.pointer===e.pointerId){dragFrame.current=null;setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:drag.start[n.id]}:n))}}}
-              >{frame.label}</button>
-              {!busy&&groupTarget===frame.id&&<BoxHandle resize label={'Resize group '+frame.label} zoom={instance?.getZoom()??1} onCommit={(dx,dy)=>{const next=structuredClone(design);next.groups[frame.id]={...next.groups[frame.id],width:Math.max(100,Math.min(4000,Math.round(frame.width+dx))),height:Math.max(80,Math.min(4000,Math.round(frame.height+dy)))};onDesignChange(next)}}/>}
+                onPointerCancel={e=>{const drag=dragFrame.current;if(drag?.pointer===e.pointerId){dragFrame.current=null;setDropHighlight(undefined);setNodes(prev=>prev.map(n=>drag.start[n.id]?{...n,position:drag.start[n.id]}:n))}}}
+               >{frame.label}{collapsed.has(frame.id)?' ('+descendantNodeIds(ir,frame.id).length+' hidden)':''}</button>
+              <button type="button" className="mg-frame-toggle nodrag nopan" aria-label={(collapsed.has(frame.id)?'Expand group ':'Collapse group ')+frame.label} onClick={e=>{e.stopPropagation();toggleCollapsed(frame.id)}}>{collapsed.has(frame.id)?'+':'−'}</button>
+              {!collapsed.has(frame.id)&&!busy&&groupTarget===frame.id&&<BoxHandle resize label={'Resize group '+frame.label} zoom={instance?.getZoom()??1} onCommit={(dx,dy)=>{const next=structuredClone(design);next.groups[frame.id]={...next.groups[frame.id],width:Math.max(100,Math.min(4000,Math.round(frame.width+dx))),height:Math.max(80,Math.min(4000,Math.round(frame.height+dy)))};onDesignChange(next)}}/>}
             </div>)}
           </ViewportPortal>
           <Background gap={18} color={appearance?.primaryBorderColor} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor={n=>typeof n.data.color==='string'?n.data.color:appearance?.primaryBorderColor??"#7186ae"}/>}
@@ -557,6 +580,8 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
           {compact&&<button type="button" className="mg-inspector-orientation" aria-label={horizontalInspector?'Side inspector':'Horizontal inspector'} title={horizontalInspector?'Side inspector':'Horizontal inspector'} aria-pressed={horizontalInspector} onClick={()=>setHorizontalInspector(v=>!v)}>{horizontalInspector?'▥':'▤'}</button>}
           <button type="button" className="mg-inspector-close" aria-label="Close inspector" title="Close inspector" onClick={()=>setInspectorOpen(false)}>×</button>
         </div>
+        {ir.subgraphs.length>0&&<details className="mg-inspector-hierarchy"><summary>Group hierarchy</summary><GroupTree ir={ir} active={groupTarget} collapsed={collapsed} onGroup={selectFrame} onNode={id=>{setSelected({kind:'node',id});if(!hidden.nodes.has(id))locate(id)}} onToggle={toggleCollapsed}/></details>}
+        {node&&ir.subgraphs.length>0&&<label className="mg-inspector-field">Member of<select aria-label="Node group" disabled={busy} value={node.subgraph??''} onChange={e=>void moveMembership([node.id],e.target.value||undefined)}><option value="">Root / ungrouped</option>{ir.subgraphs.map(g=><option key={g.id} value={g.id}>{groupPath(ir,g.id)}</option>)}</select></label>}
         {node?.subgraph&&<small className="mg-inspector-group" title={groupPath(ir,node.subgraph)}>{groupPath(ir,node.subgraph)}</small>}
         {node ? <form className="mg-inspector-form" key={JSON.stringify(node)} onSubmit={e => {
           e.preventDefault()

@@ -520,3 +520,11 @@
 .dsh-mermaid-studio .mg-connection-port.react-flow__handle-right::after{left:100%}
 .dsh-mermaid-studio .mg-connection-port:hover::after,.dsh-mermaid-studio .mg-connection-port.connectingto::after{background:#647ee8;box-shadow:0 0 0 3px #647ee844}
 @media(pointer:coarse){.dsh-mermaid-studio .mg-canvas .react-flow__handle.mg-connection-port{width:22px;height:22px;min-width:22px;min-height:22px}}
+
+.dsh-mermaid-studio .mg-group-tree{max-height:200px;overflow:auto;font-size:12px;border:1px solid var(--mg-border);border-radius:5px;padding:4px}
+.dsh-mermaid-studio .mg-group-tree ul{list-style:none;margin:0;padding-left:12px}.dsh-mermaid-studio .mg-group-tree>ul{padding-left:0}
+.dsh-mermaid-studio .mg-group-tree-row{display:flex;align-items:center;gap:4px}.dsh-mermaid-studio .mg-group-tree-row button,.dsh-mermaid-studio .mg-group-tree-node{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding:3px 6px}
+.dsh-mermaid-studio .mg-group-tree-row button[aria-pressed=true]{border-color:#647ee8}.dsh-mermaid-studio .mg-inspector-hierarchy{min-width:0}
+.dsh-mermaid-studio .mg-frame-toggle{position:absolute;top:3px;right:5px;pointer-events:auto;min-width:22px;padding:2px 5px;z-index:2}
+.dsh-mermaid-studio button.mg-frame-title{max-width:calc(100% - 42px)}
+.dsh-mermaid-studio .mg-group-drop{outline:3px solid #647ee8;outline-offset:3px}.dsh-mermaid-studio .mg-group-collapsed{border-style:solid;background:var(--background-primary,Canvas)}

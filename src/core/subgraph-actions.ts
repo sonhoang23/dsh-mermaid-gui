@@ -54,3 +54,16 @@ export function reparentSubgraph(ir:MermaidIR,id:string,parent?:string):MermaidI
   if(parent)group.parent=parent;else delete group.parent
   return next
 }
+
+/** Drop into the deepest visible eligible group using its pre-drag frame.
+ * Moving a frame must never select itself or any of its descendants. */
+export function groupDropTarget(ir:MermaidIR,frames:readonly {id:string;x:number;y:number;width:number;height:number}[],point:{x:number;y:number},movingGroup?:string):string|undefined{
+  const valid=frames.filter(f=>point.x>=f.x&&point.x<=f.x+f.width&&point.y>=f.y&&point.y<=f.y+f.height&&(!movingGroup||Boolean(reparentSubgraph(ir,movingGroup,f.id))))
+  const depth=(id:string)=>{let d=0,g=ir.subgraphs.find(x=>x.id===id);const seen=new Set<string>();while(g&&!seen.has(g.id)){seen.add(g.id);d++;g=ir.subgraphs.find(x=>x.id===g?.parent)}return d}
+  return valid.sort((a,b)=>depth(b.id)-depth(a.id)||a.width*a.height-b.width*b.height||a.id.localeCompare(b.id))[0]?.id
+}
+export function hiddenByGroups(ir:MermaidIR,collapsed:ReadonlySet<string>){
+  const nodes=new Set<string>(),groups=new Set<string>()
+  for(const id of collapsed){for(const node of descendantNodeIds(ir,id))nodes.add(node);for(const g of ir.subgraphs){let p=g.parent;const seen=new Set<string>();while(p&&!seen.has(p)){if(p===id){groups.add(g.id);break}seen.add(p);p=ir.subgraphs.find(x=>x.id===p)?.parent}}}
+  return {nodes,groups}
+}
