@@ -573,6 +573,27 @@ try{
     await enabled(saveButton)
     const movedPosition=await nodeA.evaluate(el=>el.style.transform)
     assert.notEqual(movedPosition,beforePosition)
+    const verifyMovedPreview=async()=>{
+      await page.getByRole('button',{name:'Preview',exact:true}).click()
+      const image=page.getByRole('img',{name:'Mermaid diagram preview'})
+      await imageReady(image)
+      const svg=await image.evaluate(async el=>await (await fetch(el.src)).text())
+      const coords=movedPosition.match(/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/)
+      assert.ok(coords,'Expected React Flow translate coordinates: '+movedPosition)
+      const actual=await image.evaluate(async el=>{
+        const doc=new DOMParser().parseFromString(await (await fetch(el.src)).text(),'image/svg+xml')
+        const node=doc.querySelector('[data-node-id="A"]')
+        return {transform:node?.getAttribute('transform'),label:node?.querySelector('text')?.textContent}
+      })
+      const p=actual.transform?.match(/translate\((-?[\d.]+)\s+(-?[\d.]+)\)/)
+      assert.ok(p,'Expected preview node transform')
+      assert.ok(Math.abs(Number(p[1])-Number(coords[1]))<.01&&Math.abs(Number(p[2])-Number(coords[2]))<.01,'Preview must retain dragged position')
+      assert.ok(actual.label?.trim(),'Preview must retain node label')
+      assert.doesNotMatch(svg,/foreignObject/)
+      await page.getByRole('button',{name:'Visual',exact:true}).click()
+      await ready(page)
+    }
+    await verifyMovedPreview()
     await saveButton.click()
     await visible(page.getByText('Saved to workspace.',{exact:true}))
     assert.equal(writes,1)
@@ -580,6 +601,7 @@ try{
     assert.match(disk.content,/%% dsh-mermaid-layout-v1 [0-9a-f]+/)
     await page.reload();await ready(page)
     assert.equal(await nodeA.evaluate(el=>el.style.transform),movedPosition)
+    await verifyMovedPreview()
     assert.equal(await saveButton.isDisabled(),true)
     disk={content:initial,mtimeMs:disk.mtimeMs+1};writes=0
     await page.getByRole('button',{name:'Reload',exact:true}).click()

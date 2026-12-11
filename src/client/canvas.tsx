@@ -484,7 +484,7 @@ export function Canvas({ ir, onChange, busy, memory, layoutHistory, source, comp
               >{frame.label}</button>
             </div>)}
           </ViewportPortal>
-          <Background gap={18} color={appearance?.primaryBorderColor} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor={n=>n.data.color??appearance?.primaryBorderColor??"#7186ae"}/>}
+          <Background gap={18} color={appearance?.primaryBorderColor} /><Controls showInteractive={false}/>{minimap&&<MiniMap pannable zoomable nodeColor={n=>typeof n.data.color==='string'?n.data.color:appearance?.primaryBorderColor??"#7186ae"}/>}
         </ReactFlow>
         <div className="mg-quick-add"><button type="button" aria-label="Quick add node" title="Add process (N)" disabled={busy} onClick={()=>{if(!consumeHold())void quickAction('standalone')}}>＋</button><button type="button" aria-label="Add named node" title="Choose label and shape" disabled={busy} onClick={()=>{setNamedAdd('standalone');setQuick(undefined);if(compact){setPaletteOpen(false);setInspectorOpen(false)}}}>＋…</button><button type="button" aria-label="Quick auto layout" title="Auto layout" disabled={busy} onClick={autoLayout}>Layout</button></div>
         {namedAdd&&<form className="mg-named-add" aria-label="Create named node" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void quickAction(namedAdd,String(f.get('shape')) as IRNode['shape'],String(f.get('label')??'').trim())}}>

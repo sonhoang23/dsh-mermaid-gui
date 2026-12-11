@@ -218,7 +218,8 @@ export function Studio({workspace,workspaceContext,onChooseFence,visible,onToolb
   },[flow,source,preview,layoutRevision,layoutPreviewAvailable])
   const wantsStudio=layoutPreviewAvailable&&previewLayout==='studio'
   const exportSvg=wantsStudio?studioSvg:preview.source===source?preview.svg:''
-  const errorLine=preview.source===source&&preview.error?diagnosticLine(preview.error,source):null
+  const rendererLine=preview.source===source&&preview.error?diagnosticLine(preview.error,adapterSource):null
+  const errorLine=rendererLine&&adapterSource!==source?rendererLine+1:rendererLine
   const baseName=filename.replace(/\.[^.]+$/,'')
   const copy=async(text:string)=>{
     try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable; use MMD or Markdown download.');await navigator.clipboard.writeText(text);setExportStatus('Copied to clipboard.')}
